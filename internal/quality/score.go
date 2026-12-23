@@ -1,6 +1,7 @@
 package quality
 
 import (
+	"cmp"
 	"math"
 	"slices"
 
@@ -68,6 +69,9 @@ func (s *Scorer) Score(readings []upstream.Reading, hist *History) []Scored {
 			reference[metric] = slices.DeleteFunc(group, capped)
 		}
 	}
+	for metric, group := range reference {
+		reference[metric] = latestPerSensor(group)
+	}
 
 	// Observe every in-range reading before judging any, so a rule that needs a
 	// sibling metric (humidity vs temperature) sees this poll's value of it.
@@ -117,6 +121,15 @@ func (s *Scorer) neighboursOf(r upstream.Reading, population []upstream.Reading)
 		neighbours = append(neighbours, Neighbour{Lon: other.Lon, Lat: other.Lat, Value: other.Value})
 	}
 	return neighbours
+}
+
+// latestPerSensor keeps each sensor's latest reading (the lower value on a tie),
+// so a neighbour counts once however often it reports. It reorders group.
+func latestPerSensor(group []upstream.Reading) []upstream.Reading {
+	slices.SortFunc(group, func(a, b upstream.Reading) int {
+		return cmp.Or(cmp.Compare(a.SensorID, b.SensorID), b.Timestamp.Compare(a.Timestamp), cmp.Compare(a.Value, b.Value))
+	})
+	return slices.CompactFunc(group, func(a, b upstream.Reading) bool { return a.SensorID == b.SensorID })
 }
 
 type sensorMetric struct {
