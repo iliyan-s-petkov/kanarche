@@ -18,7 +18,7 @@ import (
 const writeChunkSize = 2000
 
 // StalenessWarnThreshold equals store.official_freshness_window; older EEA rows drop out of the snapshot.
-const StalenessWarnThreshold = 12 * time.Hour
+const StalenessWarnThreshold = 13 * time.Hour
 
 // fileFetchTTL bounds how long a URL's entry is kept in lastFileFetch once
 // the collector stops seeing it. The upstream file list rotates (dated file

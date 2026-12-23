@@ -384,7 +384,7 @@ func TestRunOnceFlagsAnImplausibleReadingAndKeepsItOutOfAggregates(t *testing.T)
 
 // TestRunOnceWarnsWhenNewestRowIsStale covers #616: prod kept serving
 // sensor.community everywhere because the EEA feed's newest row had fallen
-// behind store.official_freshness_window (12h), so the snapshot layer
+// behind store.official_freshness_window (13h), so the snapshot layer
 // excluded it, and nothing said so. The fixture's row timestamp is fixed at
 // 2026-09-09T09:00Z; the clock here is pushed five days past it.
 func TestRunOnceWarnsWhenNewestRowIsStale(t *testing.T) {

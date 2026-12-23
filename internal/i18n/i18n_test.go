@@ -83,7 +83,7 @@ func TestCopyHasNoContrastSlogans(t *testing.T) {
 	}
 	// Plain numeric comparisons, not slogans.
 	allow := map[string]bool{
-		"bg about_faq.a5": true, // "не е подал данни 2 часа, а при официалните станции 12 часа"
+		"bg about_faq.a5": true, // "не е подал данни 2 часа, а при официалните станции 13 часа"
 		// Reworded in the wind-pollen-faq PR. Remove these two entries once it lands.
 		"bg about.start.pollen.body": true,
 		"en about.start.pollen.body": true,

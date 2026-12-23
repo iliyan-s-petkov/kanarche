@@ -79,7 +79,7 @@ func TestCommittedOfficialFreshnessWindowCoversEEALag(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadFile(airbg.yaml) error = %v, want nil", err)
 	}
-	if got, want := cfg.Store.OfficialFreshnessWindow, 12*time.Hour; got < want {
+	if got, want := cfg.Store.OfficialFreshnessWindow, 13*time.Hour; got < want {
 		t.Errorf("store.official_freshness_window = %v, want at least %v", got, want)
 	}
 }
