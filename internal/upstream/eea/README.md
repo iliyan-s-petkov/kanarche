@@ -103,6 +103,23 @@ existing `quality` column rather than adding a new one:
 and is deliberately left unchanged: `"source_invalid"` rows are stored but
 never averaged.
 
+## Time stamps
+
+`Start` and `End` are UTC+1 all year, summer included, and the file does not
+say so: the column is a bare int96. `int96Time` in `parquet.go` subtracts the
+hour, and everything after it is UTC. `Start` is the time a reading is stored
+under.
+
+Versions before this rule read the stamps as UTC and stored every reading one
+hour late. The first import after a restart re-reads every file in full and
+repairs that: each reading is written to its real hour, which also overwrites
+the late copy of the reading before it. Where the file has no reading for the
+next hour (before a gap, and at the end of the file) nothing overwrites the
+late copy, so `storeRows` deletes it, in `reading` and in `reading_hourly`,
+only when it holds the same value as the reading just written one hour earlier.
+The number removed is `misplaced` in the cycle log line. It is about the number
+of gaps on the first import and close to 0 after it.
+
 ## Operational notes
 
 - `Client.FetchFile` uses conditional `GET` with `If-Modified-Since`, set from
@@ -145,3 +162,8 @@ never averaged.
 - Readings are written in chunks of `writeChunkSize` (2000) rather than one
   `pgx.Batch` per file. Each chunk is a separate `WriteStationReadings` call, so
   a failure partway through leaves earlier chunks durably written.
+- `WriteStationReadings` recomputes `reading_hourly` for the hours it was given,
+  in the same transaction. Files arrive hours late and are corrected later, and
+  `RollupBacklog` goes back only one hour behind its watermark. All given hours
+  are recomputed, not only the changed ones, so an hour missing from
+  `reading_hourly` is filled the next time its file is read.

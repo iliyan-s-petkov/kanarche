@@ -47,11 +47,14 @@ type fileRow struct {
 // timestamp's day word is expressed against.
 const julianEpochDay = 2440588
 
+// stampOffset: EEA stamps are UTC+1 all year, and the file carries no zone.
+const stampOffset = time.Hour
+
 // int96Time reads Parquet's deprecated int96 timestamp: nanoseconds-within-day
 // in the low two 32-bit words, Julian day number in the third.
 func int96Time(v deprecated.Int96) time.Time {
 	nanos := int64(uint64(v[0]) | uint64(v[1])<<32)
-	return time.Unix((int64(v[2])-julianEpochDay)*86400, nanos).UTC()
+	return time.Unix((int64(v[2])-julianEpochDay)*86400, nanos).Add(-stampOffset).UTC()
 }
 
 // twoToThe128 is the modulus for two's-complement sign recovery below.

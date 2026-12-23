@@ -47,6 +47,7 @@ type Stats struct {
 	OutOfRange       int
 	UnknownPollutant int
 	UntrustedURL     int
+	Misplaced        int
 	NewestRow        time.Time
 }
 
@@ -295,7 +296,32 @@ func (c *Collector) storeRows(ctx context.Context, rows []Row, ids map[string]in
 			return err
 		}
 	}
-	return nil
+
+	n, err := c.store.DeleteMisplacedReadings(ctx, misplaced(readings))
+	st.Misplaced += int(n)
+	return err
+}
+
+// misplaced lists where older versions, which read the stamps as UTC, left a
+// copy of a reading one hour late with no newer reading to overwrite it.
+func misplaced(readings []store.StationReading) []store.StationReading {
+	type key struct {
+		sensorID int64
+		metric   string
+		at       int64
+	}
+	have := make(map[key]bool, len(readings))
+	for _, r := range readings {
+		have[key{r.SensorID, r.Metric, r.Timestamp.Unix()}] = true
+	}
+	var out []store.StationReading
+	for _, r := range readings {
+		r.Timestamp = r.Timestamp.Add(stampOffset)
+		if !have[key{r.SensorID, r.Metric, r.Timestamp.Unix()}] {
+			out = append(out, r)
+		}
+	}
+	return out
 }
 
 // staleWarnInterval is the shortest gap between two "eea data stale" warnings.
@@ -344,7 +370,7 @@ func (c *Collector) Loop(ctx context.Context) {
 			"written", s.Written, "unplaceable", s.Unplaceable,
 			"invalid", s.Invalid, "out_of_range", s.OutOfRange,
 			"unknown_pollutant", s.UnknownPollutant,
-			"untrusted_url", s.UntrustedURL)
+			"untrusted_url", s.UntrustedURL, "misplaced", s.Misplaced)
 	}
 
 	run()

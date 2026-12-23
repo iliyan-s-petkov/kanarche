@@ -222,6 +222,9 @@ type StationReading struct {
 // overwrites — the WHERE guard only skips the write when the resubmitted row
 // is byte-identical to what is already stored, so a genuine revision still
 // lands. Returns the number of rows actually written or updated.
+//
+// Each chunk commits with its hourly rows. RollupBacklog never returns to an
+// hour this old, and every hour given is recomputed, so a gap heals itself.
 func (s *Store) WriteStationReadings(ctx context.Context, rs []StationReading) (int64, error) {
 	var written int64
 	for start := 0; start < len(rs); start += writeBatchLimit {
@@ -245,13 +248,45 @@ func (s *Store) WriteStationReadings(ctx context.Context, rs []StationReading) (
 		if batch.Len() == 0 {
 			continue
 		}
-		n, err := execBatchCountRows(s.pool.SendBatch(ctx, batch), batch.Len())
-		written += n
+		var n int64
+		err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+			var err error
+			if n, err = execBatchCountRows(tx.SendBatch(ctx, batch), batch.Len()); err != nil {
+				return err
+			}
+			return rollupStations(ctx, tx, chunk)
+		})
 		if err != nil {
 			return written, err
 		}
+		written += n
 	}
 	return written, nil
+}
+
+// DeleteMisplacedReadings removes the raw and hourly rows at the given times
+// that hold exactly the given values, and returns how many rows it removed.
+func (s *Store) DeleteMisplacedReadings(ctx context.Context, rs []StationReading) (int64, error) {
+	if len(rs) == 0 {
+		return 0, nil
+	}
+	batch := &pgx.Batch{}
+	for _, r := range rs {
+		batch.Queue(`DELETE FROM reading WHERE sensor_id = $1 AND metric = $2 AND time = $3 AND value = $4`,
+			r.SensorID, r.Metric, r.Timestamp, r.Value)
+		batch.Queue(`DELETE FROM reading_hourly WHERE sensor_id = $1 AND metric = $2 AND bucket = $3 AND avg_value = $4`,
+			r.SensorID, r.Metric, r.Timestamp, r.Value)
+	}
+	var n int64
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		var err error
+		n, err = execBatchCountRows(tx.SendBatch(ctx, batch), batch.Len())
+		return err
+	})
+	if err != nil {
+		return 0, err
+	}
+	return n, nil
 }
 
 // TruncateHour returns the UTC hour bucket containing t.
