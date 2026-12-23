@@ -93,18 +93,75 @@ func (s *Store) rollupBucket(ctx context.Context, tx pgx.Tx, bucket time.Time) (
 // so it shares the quality filter rather than restating it. Set-based because
 // the alternative is one round trip per hour, and the backfill this exists for
 // spans thousands of them.
-const rollupAllSQL = `INSERT INTO reading_hourly
+const rollupAllSQL = rollupSetSelectSQL + rollupSetUpsertSQL
+
+const rollupSetSelectSQL = `INSERT INTO reading_hourly
 	     (bucket, sensor_id, metric, avg_value, min_value, max_value, sample_count)
 	 SELECT time_bucket('1 hour', time), sensor_id, metric,
 	        avg(value), min(value), max(value), count(*)
 	 FROM reading
-	 WHERE quality = ANY($1::quality_flag[])
+	 WHERE quality = ANY($1::quality_flag[])`
+
+const rollupSetUpsertSQL = `
 	 GROUP BY 1, 2, 3
 	 ON CONFLICT (sensor_id, metric, bucket) DO UPDATE
 	   SET avg_value = EXCLUDED.avg_value,
 	       min_value = EXCLUDED.min_value,
 	       max_value = EXCLUDED.max_value,
 	       sample_count = EXCLUDED.sample_count`
+
+// rollupStationsSQL is rollupAllSQL for the given sensors and hours, leaving
+// unchanged rows alone.
+const rollupStationsSQL = rollupSetSelectSQL + `
+	   AND sensor_id = ANY($2) AND time >= $3 AND time < $4
+	   AND time_bucket('1 hour', time) = ANY($5)` + rollupSetUpsertSQL + `
+	 WHERE (reading_hourly.avg_value, reading_hourly.min_value, reading_hourly.max_value, reading_hourly.sample_count)
+	    IS DISTINCT FROM (EXCLUDED.avg_value, EXCLUDED.min_value, EXCLUDED.max_value, EXCLUDED.sample_count)`
+
+// rollupDropUnusableSQL removes hours whose raw readings are all unusable. An
+// hour with no raw readings at all is kept: raw retention is the shorter one.
+const rollupDropUnusableSQL = `DELETE FROM reading_hourly h
+	 USING (SELECT time_bucket('1 hour', time) AS bucket, sensor_id, metric
+	          FROM reading
+	         WHERE sensor_id = ANY($2) AND time >= $3 AND time < $4
+	           AND time_bucket('1 hour', time) = ANY($5)
+	         GROUP BY 1, 2, 3
+	        HAVING bool_and(quality <> ALL($1::quality_flag[]))) u
+	 WHERE h.bucket = u.bucket AND h.sensor_id = u.sensor_id AND h.metric = u.metric
+	   AND h.bucket >= $3 AND h.bucket < $4`
+
+// rollupStations recomputes the hours the readings fall in. The faulty rule is
+// not applied: EEA judges each of its own hours.
+func rollupStations(ctx context.Context, tx pgx.Tx, rs []StationReading) error {
+	if len(rs) == 0 {
+		return nil
+	}
+	seen := map[int64]bool{}
+	hours := make([]time.Time, 0, len(rs))
+	var ids []int64
+	from, to := rs[0].Timestamp, rs[0].Timestamp
+	for _, r := range rs {
+		hours = append(hours, TruncateHour(r.Timestamp))
+		if !seen[r.SensorID] {
+			seen[r.SensorID] = true
+			ids = append(ids, r.SensorID)
+		}
+		if r.Timestamp.Before(from) {
+			from = r.Timestamp
+		}
+		if r.Timestamp.After(to) {
+			to = r.Timestamp
+		}
+	}
+	from, to = TruncateHour(from), TruncateHour(to).Add(time.Hour)
+
+	for _, sql := range []string{rollupDropUnusableSQL, rollupStationsSQL} {
+		if _, err := tx.Exec(ctx, sql, usableQuality, ids, from, to, hours); err != nil {
+			return err
+		}
+	}
+	return nil
+}
 
 // RollupAll recomputes the hourly aggregate for every bucket that raw readings
 // cover, regardless of the watermark.

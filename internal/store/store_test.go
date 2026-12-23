@@ -23,7 +23,7 @@ func testStoreConfig() config.Store {
 	return config.Store{
 		CoverageThreshold:       3,
 		FreshnessWindow:         2 * time.Hour,
-		OfficialFreshnessWindow: 12 * time.Hour,
+		OfficialFreshnessWindow: 13 * time.Hour,
 		Faulty:                  config.Faulty{Window: 24 * time.Hour, Share: 0.5, MinReadings: 6},
 	}
 }
@@ -290,14 +290,14 @@ func TestWriteStationReadingsUpsertsOnRerun(t *testing.T) {
 
 	if _, err := s.WriteStationReadings(ctx, []store.StationReading{
 		{SensorID: id, Metric: "P1", Value: 31.5, Timestamp: at, Quality: "ok"},
-	}); err != nil {
+	}, true); err != nil {
 		t.Fatal(err)
 	}
 	// The same hour re-fetched with a corrected value must overwrite, not
 	// duplicate: the agency revises its own near-real-time data.
 	if _, err := s.WriteStationReadings(ctx, []store.StationReading{
 		{SensorID: id, Metric: "P1", Value: 33.0, Timestamp: at, Quality: "ok"},
-	}); err != nil {
+	}, true); err != nil {
 		t.Fatal(err)
 	}
 
@@ -337,7 +337,7 @@ func TestLatestSensorsCarriesEEASourceAndStationFields(t *testing.T) {
 
 	if _, err := s.WriteStationReadings(ctx, []store.StationReading{
 		{SensorID: id, Metric: "P1", Value: 31.5, Timestamp: time.Now().UTC(), Quality: "ok"},
-	}); err != nil {
+	}, true); err != nil {
 		t.Fatal(err)
 	}
 

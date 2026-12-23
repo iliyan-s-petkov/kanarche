@@ -70,7 +70,8 @@ func TestCommittedConfigDecodesStrictly(t *testing.T) {
 }
 
 // The official window must cover the real EEA publication lag. Measured on
-// 2026-09-20, the newest USABLE hour per station was 6.6 h to 11.6 h old, so a
+// 2026-09-20, the newest USABLE hour per station was 6.6 h to 11.6 h old by stamps
+// read one hour late (7.6 h to 12.6 h in real time), so a
 // 6 h window left the official layer empty for most stations (OpenProject #500).
 func TestCommittedOfficialFreshnessWindowCoversEEALag(t *testing.T) {
 	t.Setenv(DatabaseURLEnv, "postgres://user:pass@localhost:5432/airbg")
@@ -78,7 +79,7 @@ func TestCommittedOfficialFreshnessWindowCoversEEALag(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadFile(airbg.yaml) error = %v, want nil", err)
 	}
-	if got, want := cfg.Store.OfficialFreshnessWindow, 12*time.Hour; got < want {
+	if got, want := cfg.Store.OfficialFreshnessWindow, 13*time.Hour; got < want {
 		t.Errorf("store.official_freshness_window = %v, want at least %v", got, want)
 	}
 }

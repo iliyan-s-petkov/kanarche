@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"math/big"
 	"testing"
+	"time"
 
 	"github.com/parquet-go/parquet-go"
 	"github.com/parquet-go/parquet-go/deprecated"
@@ -123,5 +124,14 @@ func TestDecodeRowsSkipsNullPollutant(t *testing.T) {
 	}
 	if decoded[0].Samplingpoint != "BG/OK" {
 		t.Errorf("Samplingpoint = %q, want BG/OK", decoded[0].Samplingpoint)
+	}
+}
+
+// Midnight UTC+1 is 23:00 UTC the day before.
+func TestInt96TimeReadsStampsAsUTCPlusOne(t *testing.T) {
+	const julianDay2020 = 2458850
+	want := time.Date(2019, 12, 31, 23, 0, 0, 0, time.UTC)
+	if got := int96Time(deprecated.Int96{0, 0, julianDay2020}); !got.Equal(want) {
+		t.Errorf("int96Time = %v, want %v", got, want)
 	}
 }

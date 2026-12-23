@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"math"
+	"slices"
 	"sort"
 	"strconv"
 	"time"
@@ -82,9 +83,10 @@ type hourCells struct {
 	tiers map[float64]map[axial]float64
 }
 
-// frameRing is one metric's recent hours, oldest first, carried between cycles:
-// a past hour's rollup does not change.
+// frameRing is one metric's recent hours, oldest first, carried between cycles.
+// end is the span end it was last read in full for.
 type frameRing struct {
+	end   time.Time
 	hours []hourCells
 }
 
@@ -135,8 +137,8 @@ func timelapseKey(metric, span string, resKM float64) string {
 
 func formatTier(resKM float64) string { return strconv.FormatFloat(resKM, 'g', -1, 64) }
 
-// buildTimelapse extends the previous cycle's rings and re-encodes the bodies.
-// prev is nil only on the first build after a restart, which reads a whole week.
+// buildTimelapse refreshes the previous cycle's rings and re-encodes the bodies.
+// prev is nil only on the first build after a restart.
 func buildTimelapse(ctx context.Context, st *store.Store, prev, snap *Snapshot, now time.Time) error {
 	// The hour in progress has only part of its samples, so it is left out.
 	end := now.Truncate(time.Hour)
@@ -151,7 +153,7 @@ func buildTimelapse(ctx context.Context, st *store.Store, prev, snap *Snapshot, 
 		if prev != nil {
 			carried = prev.frames[metric]
 		}
-		ring, err := extendRing(ctx, st, metric, carried, oldest, end)
+		ring, err := refreshRing(ctx, st, metric, carried, oldest, end)
 		if err != nil {
 			return err
 		}
@@ -171,35 +173,31 @@ func buildTimelapse(ctx context.Context, st *store.Store, prev, snap *Snapshot, 
 	return nil
 }
 
-// extendRing drops the hours that have fallen out of the longest span and reads
-// only the hours the carried ring does not already have.
-func extendRing(ctx context.Context, st *store.Store, metric string, carried *frameRing, oldest, end time.Time) (*frameRing, error) {
-	ring := &frameRing{}
+// refreshRing reads the whole span once per hour, because official hours arrive
+// late and get corrected. Within the hour it reads only past the last hour held,
+// however far a metric lags, so an hour rolled up after the first build appears.
+func refreshRing(ctx context.Context, st *store.Store, metric string, carried *frameRing, oldest, end time.Time) (*frameRing, error) {
 	since := oldest
-	if carried != nil {
-		for _, h := range carried.hours {
-			if !h.bucket.Before(oldest) {
-				ring.hours = append(ring.hours, h)
-			}
-		}
-		if n := len(ring.hours); n > 0 {
-			since = ring.hours[n-1].bucket.Add(time.Hour)
+	var held []hourCells
+	if carried != nil && carried.end.Equal(end) {
+		held = carried.hours
+		since = end.Add(-time.Hour)
+		if n := len(held); n > 0 {
+			since = held[n-1].bucket.Add(time.Hour)
 		}
 	}
 	if !since.Before(end) {
-		return ring, nil
+		return carried, nil
 	}
 
 	readings, err := st.FrameReadings(ctx, metric, since, end)
 	if err != nil {
 		return nil, fmt.Errorf("snapshot: timelapse %s: %w", metric, err)
 	}
-	ring.hours = append(ring.hours, foldHours(readings)...)
-	return ring, nil
+	return &frameRing{end: end, hours: slices.Concat(held, foldHours(readings))}, nil
 }
 
-// foldHours bins each hour's readings onto the grid, in bucket order — which is
-// what lets extendRing resume from the last one.
+// foldHours bins each hour's readings onto the grid, in bucket order.
 func foldHours(readings []store.FrameReading) []hourCells {
 	byHour := map[time.Time]map[float64]map[axial][]float64{}
 	var order []time.Time

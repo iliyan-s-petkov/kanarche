@@ -222,7 +222,11 @@ type StationReading struct {
 // overwrites — the WHERE guard only skips the write when the resubmitted row
 // is byte-identical to what is already stored, so a genuine revision still
 // lands. Returns the number of rows actually written or updated.
-func (s *Store) WriteStationReadings(ctx context.Context, rs []StationReading) (int64, error) {
+//
+// Each chunk commits with its hourly rows, because RollupBacklog never returns
+// to an hour this old. everyHour recomputes all hours given, which fills gaps
+// in reading_hourly; otherwise only the hours of rows that changed.
+func (s *Store) WriteStationReadings(ctx context.Context, rs []StationReading, everyHour bool) (int64, error) {
 	var written int64
 	for start := 0; start < len(rs); start += writeBatchLimit {
 		end := start + writeBatchLimit
@@ -245,13 +249,64 @@ func (s *Store) WriteStationReadings(ctx context.Context, rs []StationReading) (
 		if batch.Len() == 0 {
 			continue
 		}
-		n, err := execBatchCountRows(s.pool.SendBatch(ctx, batch), batch.Len())
-		written += n
+		var changed []StationReading
+		err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+			var err error
+			if changed, err = changedReadings(tx.SendBatch(ctx, batch), chunk); err != nil {
+				return err
+			}
+			if everyHour {
+				return rollupStations(ctx, tx, chunk)
+			}
+			return rollupStations(ctx, tx, changed)
+		})
 		if err != nil {
 			return written, err
 		}
+		written += int64(len(changed))
 	}
 	return written, nil
+}
+
+// changedReadings closes br and returns the readings whose upsert wrote a row.
+func changedReadings(br pgx.BatchResults, rs []StationReading) ([]StationReading, error) {
+	defer br.Close()
+	var changed []StationReading
+	for _, r := range rs {
+		tag, err := br.Exec()
+		if err != nil {
+			return nil, err
+		}
+		if tag.RowsAffected() > 0 {
+			changed = append(changed, r)
+		}
+	}
+	return changed, nil
+}
+
+// DeleteMisplacedReadings removes the raw and hourly rows at the given times
+// that hold exactly the given values, and returns how many rows it removed.
+func (s *Store) DeleteMisplacedReadings(ctx context.Context, rs []StationReading) (int64, error) {
+	if len(rs) == 0 {
+		return 0, nil
+	}
+	batch := &pgx.Batch{}
+	for _, r := range rs {
+		batch.Queue(`DELETE FROM reading WHERE sensor_id = $1 AND metric = $2 AND time = $3 AND value = $4`,
+			r.SensorID, r.Metric, r.Timestamp, r.Value)
+		batch.Queue(`DELETE FROM reading_hourly WHERE sensor_id = $1 AND metric = $2 AND bucket = $3 AND avg_value = $4`,
+			r.SensorID, r.Metric, r.Timestamp, r.Value)
+	}
+	var n int64
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		var err error
+		n, err = execBatchCountRows(tx.SendBatch(ctx, batch), batch.Len())
+		return err
+	})
+	if err != nil {
+		return 0, err
+	}
+	return n, nil
 }
 
 // TruncateHour returns the UTC hour bucket containing t.

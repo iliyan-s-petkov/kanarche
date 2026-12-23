@@ -95,7 +95,7 @@ func TestStaleWarningKeepsMessageAndFields(t *testing.T) {
 
 	newest := time.Date(2026, 9, 9, 9, 0, 0, 0, time.UTC)
 	(&Collector{}).warnIfStale(newest, newest.Add(20*time.Hour))
-	for _, want := range []string{"level=WARN", `msg="eea data stale"`, "age=20h0m0s", "newest_row=", "threshold=12h0m0s"} {
+	for _, want := range []string{"level=WARN", `msg="eea data stale"`, "age=20h0m0s", "newest_row=", "threshold=13h0m0s"} {
 		if !strings.Contains(buf.String(), want) {
 			t.Errorf("log missing %q:\n%s", want, buf.String())
 		}

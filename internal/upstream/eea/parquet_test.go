@@ -45,10 +45,10 @@ func TestDecodeRowsReadsARealFile(t *testing.T) {
 		t.Errorf("End %v is not after Start %v", r.End, r.Start)
 	}
 	// Exact value pinned against an independent decode of the same file with
-	// pyarrow; a one-day Julian offset error shifts both Start and End
+	// pyarrow, less the UTC+1 offset; a one-day Julian offset error shifts both Start and End
 	// together, so the range and ordering checks above miss it.
-	wantStart := time.Date(2025, 1, 1, 8, 0, 0, 0, time.UTC)
-	wantEnd := time.Date(2025, 1, 1, 9, 0, 0, 0, time.UTC)
+	wantStart := time.Date(2025, 1, 1, 7, 0, 0, 0, time.UTC)
+	wantEnd := time.Date(2025, 1, 1, 8, 0, 0, 0, time.UTC)
 	if !r.Start.Equal(wantStart) {
 		t.Errorf("Start = %v, want %v", r.Start, wantStart)
 	}

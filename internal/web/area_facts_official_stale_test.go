@@ -8,8 +8,8 @@ import (
 )
 
 const (
-	officialStaleBG = "Официалните станции не са подали данни през последните 12 часа."
-	officialStaleEN = "The official stations have not reported in the last 12 hours."
+	officialStaleBG = "Официалните станции не са подали данни през последните 13 часа."
+	officialStaleEN = "The official stations have not reported in the last 13 hours."
 )
 
 func shumenWith(fresh int, stations ...string) *snapshot.Snapshot {

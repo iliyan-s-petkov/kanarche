@@ -38,6 +38,11 @@ type obs struct {
 // parquetFile writes one EEA-shaped file, every value 10 µg/m³, on 2020-01-01.
 func parquetFile(t *testing.T, observations ...obs) []byte {
 	t.Helper()
+	return parquetFileOf(t, func(obs) int64 { return 10 }, observations...)
+}
+
+func parquetFileOf(t *testing.T, valueOf func(obs) int64, observations ...obs) []byte {
+	t.Helper()
 	const julianDay2020 = 2458850
 	rows := make([]eea.FileRowForTesting, 0, len(observations))
 	for _, o := range observations {
@@ -46,7 +51,7 @@ func parquetFile(t *testing.T, observations ...obs) []byte {
 			pollutant = 5
 		}
 		var value [16]byte
-		new(big.Int).Mul(big.NewInt(10), big.NewInt(1e18)).FillBytes(value[:])
+		new(big.Int).Mul(big.NewInt(valueOf(o)), big.NewInt(1e18)).FillBytes(value[:])
 		nanos := uint64(time.Duration(o.hour) * time.Hour)
 		at := deprecated.Int96{uint32(nanos), uint32(nanos >> 32), julianDay2020}
 		rows = append(rows, eea.FileRowForTesting{
@@ -114,7 +119,7 @@ func TestRunOnceSumsCountersAcrossFiles(t *testing.T) {
 	if st.Files != 2 || st.Rows != 6 || st.Written != 4 || st.Invalid != 2 || st.Unplaceable != 1 {
 		t.Errorf("stats = %+v, want Files 2, Rows 6, Written 4, Invalid 2, Unplaceable 1", st)
 	}
-	if want := time.Date(2020, 1, 1, 4, 0, 0, 0, time.UTC); !st.NewestRow.Equal(want) {
+	if want := time.Date(2020, 1, 1, 3, 0, 0, 0, time.UTC); !st.NewestRow.Equal(want) {
 		t.Errorf("NewestRow = %v, want %v", st.NewestRow, want)
 	}
 	if n := strings.Count(logs.String(), "has no coordinates"); n != 1 {
@@ -167,8 +172,8 @@ func TestRunOnceRefetchesAFileWhoseStoreWriteFailed(t *testing.T) {
 	}
 }
 
-// A known file that changed keeps its old Last-Modified when the write fails.
-func TestRunOnceKeepsThePreviousLastModifiedWhenAStoreWriteFails(t *testing.T) {
+// A known file whose write failed counts as not read, Last-Modified included.
+func TestRunOnceForgetsAKnownFileWhenAStoreWriteFails(t *testing.T) {
 	const older, newer = "Wed, 01 Jan 2020 12:00:00 GMT", "Wed, 01 Jan 2020 13:00:00 GMT"
 	empty, changed := parquetFile(t), parquetFile(t, obs{pointA, 1, 1})
 	var mu sync.Mutex
@@ -200,7 +205,7 @@ func TestRunOnceKeepsThePreviousLastModifiedWhenAStoreWriteFails(t *testing.T) {
 	}
 	mu.Lock()
 	defer mu.Unlock()
-	if want := []string{"", older, older}; !slices.Equal(sinceA, want) {
+	if want := []string{"", older, ""}; !slices.Equal(sinceA, want) {
 		t.Errorf("If-Modified-Since per request = %q, want %q", sinceA, want)
 	}
 }

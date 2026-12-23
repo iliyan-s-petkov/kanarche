@@ -347,7 +347,7 @@ func TestLatestSensorsKeepsOfficialStationsPastTheCommunityWindow(t *testing.T) 
 
 	now := time.Now().UTC().Truncate(time.Minute)
 	const officialID = store.OfficialSensorIDFloor + 7
-	// Older than freshness_window (2h), inside official_freshness_window (12h).
+	// Older than freshness_window (2h), inside official_freshness_window (13h).
 	seedOfficialSensorReading(t, ctx, pool, officialID, 23.0, 42.0, "P1", 21, now.Add(-3*time.Hour))
 	seedSensorReading(t, ctx, pool, 61, 23.0, 42.0, "P1", 15, "ok", now.Add(-3*time.Hour))
 
@@ -365,7 +365,7 @@ func TestLatestSensorsKeepsOfficialStationsPastTheCommunityWindow(t *testing.T) 
 		}
 	}
 	if !sawOfficial {
-		t.Errorf("official station %d absent with a 3h-old reading; official_freshness_window (12h) must admit it", officialID)
+		t.Errorf("official station %d absent with a 3h-old reading; official_freshness_window (13h) must admit it", officialID)
 	}
 	// The wider window is for official stations only. Applying it to citizen
 	// devices would leave dead sensors on the map for six hours.

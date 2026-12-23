@@ -384,7 +384,7 @@ func TestRunOnceFlagsAnImplausibleReadingAndKeepsItOutOfAggregates(t *testing.T)
 
 // TestRunOnceWarnsWhenNewestRowIsStale covers #616: prod kept serving
 // sensor.community everywhere because the EEA feed's newest row had fallen
-// behind store.official_freshness_window (12h), so the snapshot layer
+// behind store.official_freshness_window (13h), so the snapshot layer
 // excluded it, and nothing said so. The fixture's row timestamp is fixed at
 // 2026-09-09T09:00Z; the clock here is pushed five days past it.
 func TestRunOnceWarnsWhenNewestRowIsStale(t *testing.T) {
@@ -431,7 +431,7 @@ func TestRunOnceWarnsWhenNewestRowIsStale(t *testing.T) {
 		t.Fatalf("RunOnce: %v", err)
 	}
 
-	wantNewest := time.Date(2026, 9, 9, 9, 0, 0, 0, time.UTC)
+	wantNewest := time.Date(2026, 9, 9, 8, 0, 0, 0, time.UTC)
 	if !st.NewestRow.Equal(wantNewest) {
 		t.Errorf("NewestRow = %v, want %v", st.NewestRow, wantNewest)
 	}
@@ -474,7 +474,7 @@ func TestRunOnceDoesNotWarnWhenNewestRowIsFresh(t *testing.T) {
 
 	c := eea.NewCollector(cfg, s, shippedScorer(t))
 	c.SetClockForTesting(func() time.Time {
-		return time.Date(2026, 9, 9, 10, 0, 0, 0, time.UTC) // fixture row + 1h
+		return time.Date(2026, 9, 9, 9, 0, 0, 0, time.UTC) // fixture row + 1h
 	})
 
 	var buf bytes.Buffer
