@@ -472,3 +472,58 @@ func TestLoneCapReadingStaysOutOfHistory(t *testing.T) {
 		t.Errorf("capped reading was observed into history")
 	}
 }
+
+func TestLoneCapFlagsOnlyReadingsAboveCap(t *testing.T) {
+	q := testQuality()
+	q.LoneCaps = map[string]float64{"P2": 500}
+	q.ClampSentinels = map[string]float64{"P2": 999.9}
+	scored := NewScorer(q).Score([]upstream.Reading{
+		at(1, "P2", 200, 0),
+		at(1, "P2", 600, 0),
+		at(1, "P2", 500, 0),
+		at(1, "P2", 999.9, 0),
+	}, NewHistory(12))
+	want := []Flag{FlagNoNeighbours, FlagOutOfRange, FlagNoNeighbours, FlagClamped}
+	for i, sc := range scored {
+		if sc.Flag != want[i] {
+			t.Errorf("%v flag = %v, want %v", sc.Reading.Value, sc.Flag, want[i])
+		}
+	}
+}
+
+func TestLoneCapKeepsReadingsBelowCapInHistory(t *testing.T) {
+	hist := NewHistory(3)
+	for range 3 {
+		loneCapScorer().Score([]upstream.Reading{at(1, "P2", 300, 0), at(1, "P2", 970, 0)}, hist)
+	}
+	if v, ok := hist.Constant(1, "P2"); !ok || v != 300 {
+		t.Errorf("history = %v, %v, want 300, true", v, ok)
+	}
+}
+
+func TestLoneCapKeepsReadingsBelowCapAsNeighbours(t *testing.T) {
+	readings := []upstream.Reading{
+		at(1, "P2", 10, 0),
+		at(2, "P2", 11, -0.10),
+		at(3, "P2", 12, -0.11),
+		at(4, "P2", 11, 0.12), // lone, as in TestLoneCapReadingIsNotANeighbour
+		at(4, "P2", 970, 0.12),
+	}
+	scored := loneCapScorer().Score(readings, NewHistory(12))
+	if got := flagOf(t, scored, 1); got != FlagOK {
+		t.Errorf("sensor 1 flag = %v, want %v", got, FlagOK)
+	}
+}
+
+func TestLoneCapCountsNeighbourSensorsNotReadings(t *testing.T) {
+	readings := []upstream.Reading{
+		at(1, "P2", 970, 0),
+		at(2, "P2", 10, 0.005),
+		at(2, "P2", 11, 0.005),
+		at(2, "P2", 12, 0.005),
+	}
+	scored := loneCapScorer().Score(readings, NewHistory(12))
+	if got := flagOf(t, scored, 1); got != FlagOutOfRange {
+		t.Errorf("flag = %v, want %v", got, FlagOutOfRange)
+	}
+}

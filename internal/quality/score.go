@@ -59,12 +59,13 @@ func (s *Scorer) Score(readings []upstream.Reading, hist *History) []Scored {
 
 	// A capped lone reading is out_of_range, so like the others it stays out of
 	// the history and the neighbour reference population.
-	lone := s.loneCapped(readings, reference)
+	lone := s.loneSensors(readings, reference)
+	capped := func(r upstream.Reading) bool {
+		return lone[sensorMetric{r.SensorID, r.Metric}] && s.overLoneCap(r)
+	}
 	if len(lone) > 0 {
 		for metric, group := range reference {
-			reference[metric] = slices.DeleteFunc(group, func(r upstream.Reading) bool {
-				return lone[sensorMetric{r.SensorID, r.Metric}]
-			})
+			reference[metric] = slices.DeleteFunc(group, capped)
 		}
 	}
 
@@ -72,14 +73,14 @@ func (s *Scorer) Score(readings []upstream.Reading, hist *History) []Scored {
 	// sibling metric (humidity vs temperature) sees this poll's value of it.
 	// Clamped and out-of-range readings never enter the history.
 	for _, r := range readings {
-		if !s.IsClamped(r.Metric, r.Value) && s.InRange(r.Metric, r.Value) && !lone[sensorMetric{r.SensorID, r.Metric}] {
+		if !s.IsClamped(r.Metric, r.Value) && s.InRange(r.Metric, r.Value) && !capped(r) {
 			hist.Observe(r.SensorID, r.Metric, r.Value)
 		}
 	}
 
 	out := make([]Scored, 0, len(readings))
 	for _, r := range readings {
-		if lone[sensorMetric{r.SensorID, r.Metric}] {
+		if capped(r) {
 			out = append(out, Scored{Reading: r, Flag: FlagOutOfRange})
 			continue
 		}
@@ -123,24 +124,40 @@ type sensorMetric struct {
 	metric string
 }
 
-// loneCapped finds in-range readings above their metric's lone cap that have
-// fewer than min_neighbours neighbours; the spatial check cannot judge them.
-// Strictly greater than the cap: a reading equal to it stays no_neighbours.
-func (s *Scorer) loneCapped(readings []upstream.Reading, reference map[string][]upstream.Reading) map[sensorMetric]bool {
-	var lone map[sensorMetric]bool
+// overLoneCap reports an in-range, unclamped reading strictly above its metric's
+// lone cap; a reading equal to the cap is not over it.
+func (s *Scorer) overLoneCap(r upstream.Reading) bool {
+	limit, ok := s.cfg.LoneCaps[r.Metric]
+	return ok && r.Value > limit && !s.IsClamped(r.Metric, r.Value) && s.InRange(r.Metric, r.Value)
+}
+
+// loneSensors finds, among sensors with a reading over the lone cap, those with
+// fewer than min_neighbours neighbour sensors; the spatial check cannot judge them.
+func (s *Scorer) loneSensors(readings []upstream.Reading, reference map[string][]upstream.Reading) map[sensorMetric]bool {
+	lone := make(map[sensorMetric]bool)
 	for _, r := range readings {
-		limit, ok := s.cfg.LoneCaps[r.Metric]
-		if !ok || r.Value <= limit || s.IsClamped(r.Metric, r.Value) || !s.InRange(r.Metric, r.Value) {
+		key := sensorMetric{r.SensorID, r.Metric}
+		if _, seen := lone[key]; seen || !s.overLoneCap(r) {
 			continue
 		}
-		if len(s.neighboursOf(r, reference[r.Metric])) < s.cfg.MinNeighbours {
-			if lone == nil {
-				lone = make(map[sensorMetric]bool)
-			}
-			lone[sensorMetric{r.SensorID, r.Metric}] = true
-		}
+		lone[key] = s.neighbourSensors(r, reference[r.Metric]) < s.cfg.MinNeighbours
 	}
 	return lone
+}
+
+// neighbourSensors counts distinct sensors in range, up to min_neighbours.
+func (s *Scorer) neighbourSensors(r upstream.Reading, population []upstream.Reading) int {
+	seen := make(map[int64]bool)
+	for _, other := range population {
+		if len(seen) >= s.cfg.MinNeighbours {
+			break
+		}
+		if other.SensorID != r.SensorID && !seen[other.SensorID] &&
+			s.haversineMetres(r.Lon, r.Lat, other.Lon, other.Lat) <= s.cfg.NeighbourRadiusMetres {
+			seen[other.SensorID] = true
+		}
+	}
+	return len(seen)
 }
 
 // haversineMetres returns great-circle distance. Accurate enough at the 15 km
