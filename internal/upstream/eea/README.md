@@ -138,8 +138,10 @@ never averaged.
   than its own; deriving it rejected all 142 files in production and left the
   official layer empty. The response's first line is the CSV header
   `ParquetFileUrl` and is skipped, not counted as a rejection.
-- `Collector.RunOnce` writes readings in chunks of `writeChunkSize` (2000)
-  rather than one `pgx.Batch` for the whole cycle — history backfills alone
-  can put ~2M readings through a single run. Each chunk is a separate
-  `WriteStationReadings` call, so a failure partway through a cycle leaves
-  earlier chunks durably written instead of rolling the whole cycle back.
+- `Collector.RunOnce` handles one file at a time: fetch, decode, store, release.
+  A cycle decodes over a million rows, and holding them all exceeded the
+  container memory limit. A store failure ends the cycle, and the failed file is
+  fetched again on the next one.
+- Readings are written in chunks of `writeChunkSize` (2000) rather than one
+  `pgx.Batch` per file. Each chunk is a separate `WriteStationReadings` call, so
+  a failure partway through leaves earlier chunks durably written.

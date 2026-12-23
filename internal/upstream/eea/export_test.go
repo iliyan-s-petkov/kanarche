@@ -6,3 +6,6 @@ package eea
 func (c *Collector) LastFileFetchCountForTesting() int {
 	return len(c.lastFileFetch)
 }
+
+// FileRowForTesting is the on-disk row shape, so tests can write their own files.
+type FileRowForTesting = fileRow
