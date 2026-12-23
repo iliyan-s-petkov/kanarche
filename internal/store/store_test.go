@@ -282,14 +282,14 @@ func TestWriteStationReadingsUpsertsOnRerun(t *testing.T) {
 
 	if _, err := s.WriteStationReadings(ctx, []store.StationReading{
 		{SensorID: id, Metric: "P1", Value: 31.5, Timestamp: at, Quality: "ok"},
-	}); err != nil {
+	}, true); err != nil {
 		t.Fatal(err)
 	}
 	// The same hour re-fetched with a corrected value must overwrite, not
 	// duplicate: the agency revises its own near-real-time data.
 	if _, err := s.WriteStationReadings(ctx, []store.StationReading{
 		{SensorID: id, Metric: "P1", Value: 33.0, Timestamp: at, Quality: "ok"},
-	}); err != nil {
+	}, true); err != nil {
 		t.Fatal(err)
 	}
 
@@ -329,7 +329,7 @@ func TestLatestSensorsCarriesEEASourceAndStationFields(t *testing.T) {
 
 	if _, err := s.WriteStationReadings(ctx, []store.StationReading{
 		{SensorID: id, Metric: "P1", Value: 31.5, Timestamp: time.Now().UTC(), Quality: "ok"},
-	}); err != nil {
+	}, true); err != nil {
 		t.Fatal(err)
 	}
 

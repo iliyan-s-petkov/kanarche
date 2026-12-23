@@ -223,9 +223,10 @@ type StationReading struct {
 // is byte-identical to what is already stored, so a genuine revision still
 // lands. Returns the number of rows actually written or updated.
 //
-// Each chunk commits with its hourly rows. RollupBacklog never returns to an
-// hour this old, and every hour given is recomputed, so a gap heals itself.
-func (s *Store) WriteStationReadings(ctx context.Context, rs []StationReading) (int64, error) {
+// Each chunk commits with its hourly rows, because RollupBacklog never returns
+// to an hour this old. everyHour recomputes all hours given, which fills gaps
+// in reading_hourly; otherwise only the hours of rows that changed.
+func (s *Store) WriteStationReadings(ctx context.Context, rs []StationReading, everyHour bool) (int64, error) {
 	var written int64
 	for start := 0; start < len(rs); start += writeBatchLimit {
 		end := start + writeBatchLimit
@@ -248,20 +249,39 @@ func (s *Store) WriteStationReadings(ctx context.Context, rs []StationReading) (
 		if batch.Len() == 0 {
 			continue
 		}
-		var n int64
+		var changed []StationReading
 		err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 			var err error
-			if n, err = execBatchCountRows(tx.SendBatch(ctx, batch), batch.Len()); err != nil {
+			if changed, err = changedReadings(tx.SendBatch(ctx, batch), chunk); err != nil {
 				return err
 			}
-			return rollupStations(ctx, tx, chunk)
+			if everyHour {
+				return rollupStations(ctx, tx, chunk)
+			}
+			return rollupStations(ctx, tx, changed)
 		})
 		if err != nil {
 			return written, err
 		}
-		written += n
+		written += int64(len(changed))
 	}
 	return written, nil
+}
+
+// changedReadings closes br and returns the readings whose upsert wrote a row.
+func changedReadings(br pgx.BatchResults, rs []StationReading) ([]StationReading, error) {
+	defer br.Close()
+	var changed []StationReading
+	for _, r := range rs {
+		tag, err := br.Exec()
+		if err != nil {
+			return nil, err
+		}
+		if tag.RowsAffected() > 0 {
+			changed = append(changed, r)
+		}
+	}
+	return changed, nil
 }
 
 // DeleteMisplacedReadings removes the raw and hourly rows at the given times

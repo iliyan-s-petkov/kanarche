@@ -29,7 +29,8 @@ const fileFetchTTL = 48 * time.Hour
 // fileFetchState is what the collector remembers about one URL between
 // cycles: lastModified is the upstream's own answer, sent back as
 // If-Modified-Since; seenAt is this host's clock, used only to decide when
-// the entry is stale enough to prune.
+// the entry is stale enough to prune. An entry means the file's last read was
+// stored in full, so storeRows needs only the hours that changed since.
 type fileFetchState struct {
 	lastModified time.Time
 	seenAt       time.Time
@@ -172,29 +173,27 @@ func (c *Collector) RunOnce(ctx context.Context) (Stats, error) {
 		if !lastModified.IsZero() {
 			next.lastModified = lastModified
 		}
-		c.lastFileFetch[u] = next
+		// Until the rows are stored the file counts as not read, so a failure
+		// is followed by a full fetch that recomputes every hour.
+		delete(c.lastFileFetch, u)
 
 		decoded, err := DecodeRows(bytes.NewReader(body), int64(len(body)))
 		if err != nil {
 			slog.Warn("eea file decode failed", "file", urlWithoutQuery(u), "error", scrubURLError(err))
 			continue
 		}
-		if err := c.storeRows(ctx, decoded, ids, unplaceable, &st); err != nil {
-			// Forget this fetch, so the next cycle retries the write.
-			if seen {
-				c.lastFileFetch[u] = prev
-			} else {
-				delete(c.lastFileFetch, u)
-			}
+		if err := c.storeRows(ctx, decoded, ids, unplaceable, !seen, &st); err != nil {
 			return st, err
 		}
+		c.lastFileFetch[u] = next
 	}
 
 	return st, nil
 }
 
 // storeRows stores one file's rows. ids and unplaceable span the whole cycle.
-func (c *Collector) storeRows(ctx context.Context, rows []Row, ids map[string]int64, unplaceable map[string]bool, st *Stats) error {
+// firstRead recomputes every hourly row of the file, not only the changed ones.
+func (c *Collector) storeRows(ctx context.Context, rows []Row, ids map[string]int64, unplaceable map[string]bool, firstRead bool, st *Stats) error {
 	st.Rows += len(rows)
 
 	stations := map[string]Station{} // this file's stations not yet upserted
@@ -290,7 +289,7 @@ func (c *Collector) storeRows(ctx context.Context, rows []Row, ids map[string]in
 		if end > len(readings) {
 			end = len(readings)
 		}
-		n, err := c.store.WriteStationReadings(ctx, readings[start:end])
+		n, err := c.store.WriteStationReadings(ctx, readings[start:end], firstRead)
 		st.Written += int(n)
 		if err != nil {
 			return err

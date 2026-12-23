@@ -162,8 +162,13 @@ of gaps on the first import and close to 0 after it.
 - Readings are written in chunks of `writeChunkSize` (2000) rather than one
   `pgx.Batch` per file. Each chunk is a separate `WriteStationReadings` call, so
   a failure partway through leaves earlier chunks durably written.
-- `WriteStationReadings` recomputes `reading_hourly` for the hours it was given,
-  in the same transaction. Files arrive hours late and are corrected later, and
-  `RollupBacklog` goes back only one hour behind its watermark. All given hours
-  are recomputed, not only the changed ones, so an hour missing from
-  `reading_hourly` is filled the next time its file is read.
+- `WriteStationReadings` recomputes `reading_hourly` in the same transaction as
+  the raw rows. Files arrive hours late and are corrected later, and
+  `RollupBacklog` goes back only one hour behind its watermark. The first read
+  of a file after a restart recomputes all of its hours, so an hour missing from
+  `reading_hourly` is filled then. Later reads recompute only the hours of rows
+  that changed, in value or in quality.
+- An entry in `Collector.lastFileFetch` marks a file as read. It is removed
+  before the file is decoded and set again once all of its rows are stored. A
+  file that fails to decode or to store counts as not read: the next cycle
+  fetches it without `If-Modified-Since` and recomputes all of its hours.

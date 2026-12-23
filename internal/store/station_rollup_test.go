@@ -26,7 +26,7 @@ func newStation(t *testing.T, ctx context.Context, s *store.Store) int64 {
 
 func writeStation(t *testing.T, ctx context.Context, s *store.Store, rs ...store.StationReading) {
 	t.Helper()
-	if _, err := s.WriteStationReadings(ctx, rs); err != nil {
+	if _, err := s.WriteStationReadings(ctx, rs, true); err != nil {
 		t.Fatalf("WriteStationReadings: %v", err)
 	}
 }
@@ -144,7 +144,7 @@ func TestStationReadingAndItsHourlyRowCommitTogether(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	n, err := s.WriteStationReadings(ctx, []store.StationReading{p1(id, at, 31.5, "ok")})
+	n, err := s.WriteStationReadings(ctx, []store.StationReading{p1(id, at, 31.5, "ok")}, false)
 	if err == nil {
 		t.Fatal("WriteStationReadings succeeded, want the rollup error")
 	}
@@ -182,5 +182,81 @@ func TestDeleteMisplacedReadingsKeepsOtherValues(t *testing.T) {
 		if _, ok := rowAt(t, ctx, pool, sql, id, at); !ok {
 			t.Errorf("row that was not named is gone: %s", sql)
 		}
+	}
+}
+
+// A CHECK that no real value passes makes any rollup of a usable hour fail.
+func TestChangedOnlyWriteWithoutChangesRollsNothingUp(t *testing.T) {
+	ctx, pool, s := newStore(t)
+	id := newStation(t, ctx, s)
+	at := time.Date(2026, 9, 9, 8, 0, 0, 0, time.UTC)
+	rs := []store.StationReading{p1(id, at, 10, "ok"), p1(id, at.Add(time.Hour), 20, "ok")}
+	writeStation(t, ctx, s, rs...)
+	if _, err := pool.Exec(ctx, `DELETE FROM reading_hourly`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `ALTER TABLE reading_hourly ADD CONSTRAINT no_writes CHECK (avg_value < 0)`); err != nil {
+		t.Fatal(err)
+	}
+
+	n, err := s.WriteStationReadings(ctx, rs, false)
+	if err != nil || n != 0 {
+		t.Errorf("unchanged write = %d rows, %v, want 0 rows and no rollup", n, err)
+	}
+	if _, err := s.WriteStationReadings(ctx, rs, true); err == nil {
+		t.Error("everyHour write issued no rollup, so the check above proves nothing")
+	}
+}
+
+// Retention drops old raw chunks daily and the next import inserts the rows
+// again. It can also run between two writes of one import.
+func TestReinsertedRawRowsLeaveTheHourlyRowsAlone(t *testing.T) {
+	for name, everyHour := range map[string]bool{"first read": true, "later read": false} {
+		t.Run(name, func(t *testing.T) {
+			ctx, pool, s := newStore(t)
+			id := newStation(t, ctx, s)
+			dayOne := time.Date(2026, 9, 9, 8, 0, 0, 0, time.UTC)
+			dayTwo := dayOne.Add(24 * time.Hour)
+			withoutRaw := dayOne.Add(time.Hour)
+			writeStation(t, ctx, s, p1(id, dayOne, 10, "ok"), p1(id, withoutRaw, 12, "ok"), p1(id, dayTwo, 14, "ok"))
+			// xmin changes when a row is rewritten, even with the same values.
+			hourly := func() string {
+				t.Helper()
+				var rows string
+				if err := pool.QueryRow(ctx,
+					`SELECT string_agg(concat_ws(' ', bucket, avg_value, min_value, max_value, sample_count, xmin), E'\n' ORDER BY bucket)
+					   FROM reading_hourly WHERE sensor_id = $1`, id).Scan(&rows); err != nil {
+					t.Fatal(err)
+				}
+				return rows
+			}
+			retention := func() {
+				t.Helper()
+				if _, err := pool.Exec(ctx, `SELECT drop_chunks('reading', older_than => $1::timestamptz)`, dayTwo.Add(48*time.Hour)); err != nil {
+					t.Fatal(err)
+				}
+				if _, ok := rowAt(t, ctx, pool, rawSQL, id, dayOne); ok {
+					t.Fatal("the raw row is still there after drop_chunks")
+				}
+			}
+			before := hourly()
+
+			for _, rs := range [][]store.StationReading{
+				{p1(id, dayOne, 10, "ok"), p1(id, dayTwo, 14, "ok")},
+				{p1(id, dayTwo, 14, "ok")},
+			} {
+				retention()
+				n, err := s.WriteStationReadings(ctx, rs, everyHour)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if n != int64(len(rs)) {
+					t.Errorf("written = %d, want %d inserted again", n, len(rs))
+				}
+				if got := hourly(); got != before {
+					t.Errorf("hourly rows changed:\n%s\nwant\n%s", got, before)
+				}
+			}
+		})
 	}
 }

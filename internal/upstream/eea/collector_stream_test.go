@@ -172,8 +172,8 @@ func TestRunOnceRefetchesAFileWhoseStoreWriteFailed(t *testing.T) {
 	}
 }
 
-// A known file that changed keeps its old Last-Modified when the write fails.
-func TestRunOnceKeepsThePreviousLastModifiedWhenAStoreWriteFails(t *testing.T) {
+// A known file whose write failed counts as not read, Last-Modified included.
+func TestRunOnceForgetsAKnownFileWhenAStoreWriteFails(t *testing.T) {
 	const older, newer = "Wed, 01 Jan 2020 12:00:00 GMT", "Wed, 01 Jan 2020 13:00:00 GMT"
 	empty, changed := parquetFile(t), parquetFile(t, obs{pointA, 1, 1})
 	var mu sync.Mutex
@@ -205,7 +205,7 @@ func TestRunOnceKeepsThePreviousLastModifiedWhenAStoreWriteFails(t *testing.T) {
 	}
 	mu.Lock()
 	defer mu.Unlock()
-	if want := []string{"", older, older}; !slices.Equal(sinceA, want) {
+	if want := []string{"", older, ""}; !slices.Equal(sinceA, want) {
 		t.Errorf("If-Modified-Since per request = %q, want %q", sinceA, want)
 	}
 }

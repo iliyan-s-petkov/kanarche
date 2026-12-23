@@ -26,7 +26,7 @@ func TestOfficialStationsListsActiveStationsRegardlessOfFreshness(t *testing.T) 
 	stale := time.Now().UTC().Add(-72 * time.Hour)
 	if _, err := s.WriteStationReadings(ctx, []store.StationReading{
 		{SensorID: ids["BG/SPO-BG0050A_00008_100"], Metric: "P2", Value: 12, Timestamp: stale, Quality: "ok"},
-	}); err != nil {
+	}, true); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(ctx, `UPDATE sensor SET active = false WHERE source_ref = $1`, "BG/SPO-BG0052A_00008_100"); err != nil {
