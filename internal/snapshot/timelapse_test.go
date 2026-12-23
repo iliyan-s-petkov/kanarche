@@ -185,7 +185,7 @@ func TestFoldHoursTakesTheMedianOfTheSensorsInACell(t *testing.T) {
 	}
 }
 
-// refreshRing judges a ring's age by its last hour, which only works if the
+// refreshRing resumes from the last hour it has, which only works if the
 // folded hours come back in bucket order regardless of how the rows arrived.
 func TestFoldHoursReturnsHoursInBucketOrder(t *testing.T) {
 	b := time.Date(2026, 9, 8, 7, 0, 0, 0, time.UTC)

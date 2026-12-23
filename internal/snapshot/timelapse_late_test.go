@@ -9,23 +9,30 @@ import (
 	"kanarche.eu/internal/snapshot"
 )
 
-// Official hours arrive late and get corrected, so a later build must show them.
-func TestTimelapsePicksUpLateAndCorrectedHours(t *testing.T) {
+type timelapseBuilds struct {
+	t     *testing.T
+	put   func(at time.Time, value float64)
+	build func(at time.Time) []float64
+}
+
+// newTimelapseBuilds writes P2 rollup hours for one sensor and returns the 24h
+// timelapse values of successive builds, oldest first.
+func newTimelapseBuilds(t *testing.T) timelapseBuilds {
+	t.Helper()
 	ctx, pool := migrated(t)
 	seed(t, ctx, pool)
 	s, h := testStore(t, pool), testHolder(t)
-	now := time.Now().UTC().Truncate(time.Hour).Add(5 * time.Minute)
-	put := func(hoursAgo int, value float64) {
+	put := func(at time.Time, value float64) {
 		t.Helper()
 		if _, err := pool.Exec(ctx,
 			`INSERT INTO reading_hourly (bucket, sensor_id, metric, avg_value, min_value, max_value, sample_count)
 			 VALUES ($1, 100, 'P2', $2, $2, $2, 1)
 			 ON CONFLICT (sensor_id, metric, bucket) DO UPDATE SET avg_value = EXCLUDED.avg_value`,
-			now.Truncate(time.Hour).Add(-time.Duration(hoursAgo)*time.Hour), value); err != nil {
+			at, value); err != nil {
 			t.Fatal(err)
 		}
 	}
-	values := func(at time.Time) []float64 {
+	build := func(at time.Time) []float64 {
 		t.Helper()
 		snap, err := snapshot.Build(ctx, s, h, at)
 		if err != nil {
@@ -54,16 +61,54 @@ func TestTimelapsePicksUpLateAndCorrectedHours(t *testing.T) {
 		}
 		return out
 	}
+	return timelapseBuilds{t: t, put: put, build: build}
+}
 
-	put(5, 50)
-	put(2, 20)
-	if got, want := values(now), []float64{50, 20}; !slices.Equal(got, want) {
-		t.Fatalf("first build = %v, want %v", got, want)
+func (b timelapseBuilds) want(at time.Time, want ...float64) {
+	b.t.Helper()
+	if got := b.build(at); !slices.Equal(got, want) {
+		b.t.Errorf("build at %v = %v, want %v", at, got, want)
 	}
+}
 
-	put(5, 55)
-	put(4, 40)
-	if got, want := values(now.Add(time.Hour)), []float64{55, 40, 20}; !slices.Equal(got, want) {
-		t.Errorf("next hour's build = %v, want %v", got, want)
-	}
+// Official hours arrive late and get corrected, so the next hour's build must
+// show them. Within the hour the old part of the span is not read again, even
+// for a metric that lags by hours.
+func TestTimelapseReadsTheWholeSpanOncePerHour(t *testing.T) {
+	b := newTimelapseBuilds(t)
+	hour := time.Now().UTC().Truncate(time.Hour)
+
+	b.put(hour.Add(-12*time.Hour), 50)
+	b.put(hour.Add(-9*time.Hour), 20)
+	b.want(hour.Add(5*time.Minute), 50, 20)
+
+	b.put(hour.Add(-12*time.Hour), 55)
+	b.put(hour.Add(-10*time.Hour), 40)
+	b.want(hour.Add(10*time.Minute), 50, 20)
+	b.want(hour.Add(65*time.Minute), 55, 40, 20)
+}
+
+// The hour that just closed can be rolled up after the hour's first build.
+func TestTimelapsePicksUpTheClosedHourWithinTheHour(t *testing.T) {
+	b := newTimelapseBuilds(t)
+	hour := time.Now().UTC().Truncate(time.Hour)
+
+	b.put(hour.Add(-2*time.Hour), 20)
+	b.want(hour.Add(time.Minute), 20)
+
+	b.put(hour.Add(-time.Hour), 30)
+	b.want(hour.Add(6*time.Minute), 20, 30)
+	b.want(hour.Add(11*time.Minute), 20, 30)
+}
+
+// A metric with no rows yet must not read the whole span on every build.
+func TestTimelapseWithoutRowsReadsOnlyTheClosedHour(t *testing.T) {
+	b := newTimelapseBuilds(t)
+	hour := time.Now().UTC().Truncate(time.Hour)
+	b.want(hour.Add(time.Minute))
+
+	b.put(hour.Add(-9*time.Hour), 20)
+	b.put(hour.Add(-time.Hour), 30)
+	b.want(hour.Add(6*time.Minute), 30)
+	b.want(hour.Add(61*time.Minute), 20, 30)
 }
