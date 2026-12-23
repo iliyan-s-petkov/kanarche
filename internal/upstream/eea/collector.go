@@ -13,7 +13,7 @@ import (
 	"kanarche.eu/internal/store"
 )
 
-// writeChunkSize bounds pgx.Batch size. A full cycle can carry ~2M readings
+// writeChunkSize bounds pgx.Batch size. A cycle can carry ~2M readings
 // once history backfills; one unbounded batch would be all-or-nothing.
 const writeChunkSize = 2000
 
@@ -130,28 +130,44 @@ func (c *Collector) RunOnce(ctx context.Context) (Stats, error) {
 		slog.Warn("eea file urls: rejected off-host URLs", "count", rejected)
 	}
 
-	stations := map[string]Station{}
-	var rows []Row
+	// One file at a time: a cycle decodes over a million rows, so no row slice
+	// may outlive its file.
+	ids := map[string]int64{} // stations already upserted this cycle
+	unplaceable := map[string]bool{}
 
 	now := c.clock().UTC()
+	// Deferred so both also run when a store write fails.
+	defer func() {
+		// Prune URLs the collector has not seen in the current file list for a
+		// while: the upstream list rotates (dated names, rotated SAS tokens), so
+		// without this the map grows by one entry per URL ever seen.
+		for u, state := range c.lastFileFetch {
+			if now.Sub(state.seenAt) > fileFetchTTL {
+				delete(c.lastFileFetch, u)
+			}
+		}
+		c.warnIfStale(st.NewestRow, now)
+	}()
+
 	for _, u := range urls {
 		st.Files++
-		body, modified, lastModified, err := c.client.FetchFile(ctx, u, c.lastFileFetch[u].lastModified)
+		prev, seen := c.lastFileFetch[u]
+		body, modified, lastModified, err := c.client.FetchFile(ctx, u, prev.lastModified)
 		if err != nil {
 			slog.Warn("eea file fetch failed", "file", urlWithoutQuery(u), "error", scrubURLError(err))
 			continue
 		}
 		if !modified {
 			st.Unmodified++
-			// Unchanged file: bump seenAt only, so pruning below leaves it alone.
-			prev := c.lastFileFetch[u]
-			prev.seenAt = now
-			c.lastFileFetch[u] = prev
+			// Unchanged file: bump seenAt only, so pruning leaves it alone.
+			next := prev
+			next.seenAt = now
+			c.lastFileFetch[u] = next
 			continue
 		}
 		// No Last-Modified header: keep the prior value, so next cycle just
 		// refetches this file in full instead of corrupting the cache.
-		next := fileFetchState{lastModified: c.lastFileFetch[u].lastModified, seenAt: now}
+		next := fileFetchState{lastModified: prev.lastModified, seenAt: now}
 		if !lastModified.IsZero() {
 			next.lastModified = lastModified
 		}
@@ -162,56 +178,50 @@ func (c *Collector) RunOnce(ctx context.Context) (Stats, error) {
 			slog.Warn("eea file decode failed", "file", urlWithoutQuery(u), "error", scrubURLError(err))
 			continue
 		}
-		rows = append(rows, decoded...)
-	}
-	st.Rows = len(rows)
-
-	// Prune URLs the collector has not seen in the current file list for a
-	// while: the upstream list rotates (dated names, rotated SAS tokens), so
-	// without this the map grows by one entry per URL ever seen.
-	for u, state := range c.lastFileFetch {
-		if now.Sub(state.seenAt) > fileFetchTTL {
-			delete(c.lastFileFetch, u)
+		if err := c.storeRows(ctx, decoded, ids, unplaceable, &st); err != nil {
+			// Forget this fetch, so the next cycle retries the write.
+			if seen {
+				c.lastFileFetch[u] = prev
+			} else {
+				delete(c.lastFileFetch, u)
+			}
+			return st, err
 		}
 	}
 
-	unplaceable := map[string]bool{}
-	type keyed struct {
-		row     Row
-		station Station
-	}
-	usable := make([]keyed, 0, len(rows))
+	return st, nil
+}
 
-	var newest time.Time
+// storeRows stores one file's rows. ids and unplaceable span the whole cycle.
+func (c *Collector) storeRows(ctx context.Context, rows []Row, ids map[string]int64, unplaceable map[string]bool, st *Stats) error {
+	st.Rows += len(rows)
+
+	stations := map[string]Station{} // this file's stations not yet upserted
+	usable := make([]Row, 0, len(rows))
 	for _, r := range rows {
 		// Tracked over every decoded row, placeable or not: this is how fresh
 		// upstream's own data is, independent of whether this host can place
 		// or store any of it.
-		if r.Start.After(newest) {
-			newest = r.Start
+		if r.Start.After(st.NewestRow) {
+			st.NewestRow = r.Start
 		}
 		station, ok := c.metadata.Lookup(r.Samplingpoint)
 		if !ok {
-			unplaceable[r.Samplingpoint] = true
+			if !unplaceable[r.Samplingpoint] {
+				unplaceable[r.Samplingpoint] = true
+				st.Unplaceable++
+				slog.Warn("eea sampling point has no coordinates in the metadata file", "sampling_point", r.Samplingpoint)
+			}
 			continue
 		}
 		if _, ok := MetricFor(r.Pollutant); !ok {
 			st.UnknownPollutant++
 			continue
 		}
-		stations[r.Samplingpoint] = station
-		usable = append(usable, keyed{row: r, station: station})
-	}
-	st.NewestRow = newest
-	st.Unplaceable = len(unplaceable)
-	for sp := range unplaceable {
-		slog.Warn("eea sampling point has no coordinates in the metadata file", "sampling_point", sp)
-	}
-
-	c.warnIfStale(newest, now)
-
-	if len(stations) == 0 {
-		return st, nil
+		if _, ok := ids[r.Samplingpoint]; !ok {
+			stations[r.Samplingpoint] = station
+		}
+		usable = append(usable, r)
 	}
 
 	upserts := make([]store.StationUpsert, 0, len(stations))
@@ -230,17 +240,20 @@ func (c *Collector) RunOnce(ctx context.Context) (Stats, error) {
 			LastSeen:  c.clock().UTC(),
 		})
 	}
-	ids, err := c.store.UpsertStations(ctx, upserts)
+	added, err := c.store.UpsertStations(ctx, upserts)
 	if err != nil {
-		return st, err
+		return err
+	}
+	for sp, id := range added {
+		ids[sp] = id
 	}
 
 	readings := make([]store.StationReading, 0, len(usable))
-	for _, k := range usable {
-		metric, _ := MetricFor(k.row.Pollutant)
-		value, err := NormaliseValue(metric, k.row.Value, k.row.Unit)
+	for _, r := range usable {
+		metric, _ := MetricFor(r.Pollutant)
+		value, err := NormaliseValue(metric, r.Value, r.Unit)
 		if err != nil {
-			slog.Warn("eea reading has an unusable unit", "sampling_point", k.row.Samplingpoint, "error", err)
+			slog.Warn("eea reading has an unusable unit", "sampling_point", r.Samplingpoint, "error", err)
 			continue
 		}
 		// Validity > 0 is EEA's own usable flag: provenance, not plausibility.
@@ -252,7 +265,7 @@ func (c *Collector) RunOnce(ctx context.Context) (Stats, error) {
 		// hour reads as a gap.
 		flag := string(quality.FlagOK)
 		switch {
-		case k.row.Validity <= 0:
+		case r.Validity <= 0:
 			flag = "source_invalid"
 			st.Invalid++
 		case math.IsNaN(value) || math.IsInf(value, 0) || !c.scorer.InRange(metric, value):
@@ -260,18 +273,17 @@ func (c *Collector) RunOnce(ctx context.Context) (Stats, error) {
 			st.OutOfRange++
 		}
 		readings = append(readings, store.StationReading{
-			SensorID:  ids[k.row.Samplingpoint],
+			SensorID:  ids[r.Samplingpoint],
 			Metric:    metric,
 			Value:     value,
-			Timestamp: k.row.Start.UTC(),
+			Timestamp: r.Start.UTC(),
 			Quality:   flag,
 		})
 	}
 
-	// Chunked so one cycle's worth of readings (up to ~2M on first
-	// production run) never queues into a single all-or-nothing pgx.Batch.
-	// Each chunk is its own round trip: a failure part-way through leaves
-	// earlier chunks durably written rather than rolling the cycle back.
+	// Chunked so one file's readings never queue into a single all-or-nothing
+	// pgx.Batch. Each chunk is its own round trip: a failure part-way through
+	// leaves earlier chunks durably written rather than rolling the file back.
 	for start := 0; start < len(readings); start += writeChunkSize {
 		end := start + writeChunkSize
 		if end > len(readings) {
@@ -280,10 +292,10 @@ func (c *Collector) RunOnce(ctx context.Context) (Stats, error) {
 		n, err := c.store.WriteStationReadings(ctx, readings[start:end])
 		st.Written += int(n)
 		if err != nil {
-			return st, err
+			return err
 		}
 	}
-	return st, nil
+	return nil
 }
 
 // staleWarnInterval is the shortest gap between two "eea data stale" warnings.
