@@ -90,7 +90,7 @@ func TestAreaPageCoveredWithoutAnyValue(t *testing.T) {
 	m.BySource = map[string]snapshot.SourceEntry{"sensor.community": {N: 3, Values: map[string]float64{"P2": 77.7}}}
 	snap.KnownSlugs["shumen"] = m
 	body := fetch(t, renderer(t, snap), "/en/area/shumen").Body.String()
-	if !strings.Contains(body, "There are not enough sensors with data in Shumen") {
+	if !strings.Contains(body, `<p class="area-now">There are not enough sensors with data in Shumen`) {
 		t.Error("no no-value sentence")
 	}
 	for _, bad := range []string{"77.7", `class="area-chips"`, "NaN", "&lt;nil&gt;", ": null"} {
