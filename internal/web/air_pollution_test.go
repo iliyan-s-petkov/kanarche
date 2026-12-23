@@ -130,7 +130,7 @@ func TestAirPollution2030LimitsFAQ(t *testing.T) {
 	cases := []struct{ path, q, a string }{
 		{"/air-pollution",
 			"Какви ще са нормите за ФПЧ от 2030 г.?",
-			"От 1 януари 2030 г. по Директива (ЕС) 2024/2881 средногодишната норма за ФПЧ2.5 е 10 µg/m³, а за ФПЧ10 е 20 µg/m³. Средноденонощната норма е 25 µg/m³ за ФПЧ2.5 и 45 µg/m³ за ФПЧ10. Всяка от двете дневни норми може да бъде превишена до 18 пъти в годината. Една държава може да отложи срока за отделна зона до 2035 г. или до 2040 г., ако изпълни условията на директивата. Нормите се проверяват по данни от официалните станции."},
+			"От 1 януари 2030 г. по Директива (ЕС) 2024/2881 средногодишната норма за ФПЧ2.5 е 10 µg/m³. За ФПЧ10 тя е 20 µg/m³. Средноденонощната норма е 25 µg/m³ за ФПЧ2.5 и 45 µg/m³ за ФПЧ10. Всяка от двете дневни норми може да бъде превишена до 18 пъти в годината. Една държава може да отложи срока за отделна зона до 2035 г. или до 2040 г., ако изпълни условията на директивата. Нормите се проверяват по данни от официалните станции."},
 		{"/en/air-pollution",
 			"What will the PM limits be from 2030?",
 			"From 1 January 2030, under Directive (EU) 2024/2881, the yearly limit is 10 µg/m³ for PM2.5 and 20 µg/m³ for PM10. The daily limit is 25 µg/m³ for PM2.5 and 45 µg/m³ for PM10. Each daily limit may be exceeded up to 18 times a year. A country may postpone the deadline for a single zone to 2035 or 2040 if it meets the conditions in the directive. Compliance is checked with data from official stations."},

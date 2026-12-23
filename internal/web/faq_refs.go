@@ -13,7 +13,6 @@ type officialDoc struct{ bg, en string }
 // officialDocs is the registry of FAQ references, keyed by id. Every URL is https on an official domain.
 var officialDocs = map[string]officialDoc{
 	"who2021": {"https://www.who.int/publications/i/item/9789240034228", "https://www.who.int/publications/i/item/9789240034228"},
-	"dir2008": {"https://eur-lex.europa.eu/legal-content/BG/TXT/?uri=CELEX:32008L0050", "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32008L0050"},
 	"dir2024": {"https://eur-lex.europa.eu/legal-content/BG/TXT/?uri=CELEX:32024L2881", "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32024L2881"},
 	"dir2006": {"https://eur-lex.europa.eu/legal-content/BG/TXT/?uri=CELEX:32006L0007", "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32006L0007"},
 	"ord12":   {"https://lex.bg/laws/ldoc/2135691821", "https://lex.bg/laws/ldoc/2135691821"},
@@ -31,7 +30,7 @@ var (
 		12: {"eeabw"}, 14: {"eeabw"}, 15: {"ecmwf"}, 16: {"cams"},
 	}
 	airPollutionFAQRefs = map[int][]string{
-		2: {"eaqi"}, 3: {"who2021", "dir2008", "dir2024", "ord12"}, 6: {"eaqi"}, 7: {"eaqi"}, 10: {"cams"}, 15: {"dir2024"},
+		2: {"eaqi"}, 3: {"who2021", "dir2024", "ord12"}, 6: {"eaqi"}, 7: {"eaqi"}, 10: {"cams"}, 15: {"dir2024"},
 	}
 )
 
