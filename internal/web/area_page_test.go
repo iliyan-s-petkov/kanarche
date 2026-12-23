@@ -91,7 +91,7 @@ func TestAreasDirectoryLinksEveryAreaHTTP(t *testing.T) {
 func TestAreaPageNoDataExample(t *testing.T) {
 	rr := renderer(t, areaPageFixture(t))
 	body := fetch(t, rr, "/area/silistra").Body.String()
-	if !strings.Contains(body, "няма сензор със скорошни данни") {
+	if !strings.Contains(body, "няма достатъчно скорошни данни") {
 		t.Errorf("the no-data city page does not state the absence in words:\n%s", body)
 	}
 }

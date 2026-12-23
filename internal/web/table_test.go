@@ -98,10 +98,10 @@ func TestTheTwoAbsencesReadDifferently(t *testing.T) {
 	row := body[i : i+strings.Index(body[i:], "</tr>")]
 	// "/" is the Bulgarian page, so these are the bg.json wordings of
 	// area.no_coverage and table.no_recent respectively.
-	if !strings.Contains(row, "Недостатъчно данни") {
+	if !strings.Contains(row, "Недостатъчно данни за този район") {
 		t.Errorf("an uncovered province does not say so: %q", row)
 	}
-	if strings.Contains(row, "Няма скорошни данни") {
+	if strings.Contains(row, ">Недостатъчно данни<") {
 		t.Errorf("an uncovered province claims it merely has no recent reading: %q", row)
 	}
 }

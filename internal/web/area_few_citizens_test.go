@@ -77,7 +77,7 @@ func TestAreaWithoutPM25IsUnranked(t *testing.T) {
 	if facts := factsText(t, fetch(t, rr, "/en/area/shumen").Body.String()); strings.Contains(facts, "currently ranks") {
 		t.Errorf("shumen has a rank without a PM2.5 value: %q", facts)
 	}
-	if s := badgeFetch(t, fewCitizens(), "/en/badge/shumen.svg").Body.String(); !strings.Contains(s, "No recent data") {
+	if s := badgeFetch(t, fewCitizens(), "/en/badge/shumen.svg").Body.String(); !strings.Contains(s, "Not enough data") {
 		t.Errorf("badge = %s, want no data", s)
 	}
 }

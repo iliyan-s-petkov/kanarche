@@ -176,7 +176,7 @@ func TestAreaNowStates(t *testing.T) {
 	// Uncovered area, stale clock: the fifth state, area.now_none_stale.
 	p := acPageData(rr, i18n.DefaultLang, t0, stale)
 	got := string(p.areaNowHTML(noSensors))
-	if !strings.Contains(got, "няма сензор със скорошни данни към") {
+	if !strings.Contains(got, "няма достатъчно скорошни данни към") {
 		t.Errorf("uncovered+stale areaNowHTML() = %q, want the none_stale wording", got)
 	}
 }
