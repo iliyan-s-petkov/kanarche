@@ -809,6 +809,11 @@ func (p PageData) SilentAreas() int {
 
 func (p PageData) T(key string) string { return p.cat.T(p.Lang, key) }
 
+// PollenCredit is the Copernicus notice, which must name the year of the data shown.
+func (p PageData) PollenCredit() string {
+	return strings.ReplaceAll(p.T("pollen.credit"), "{year}", p.Now.In(p.sofiaLoc).Format("2006"))
+}
+
 // InitialTierKey is the caption tier the map island settles on at the opening zoom.
 // Never "sensors": cellTier (mapdata.js) only says so above the grid's point handover, which no page opens at.
 func (p PageData) InitialTierKey() string {
