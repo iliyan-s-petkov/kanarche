@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -121,7 +122,19 @@ func TestRunOnceSumsCountersAcrossFiles(t *testing.T) {
 	}
 }
 
-// Needs no database: the pool points at a closed port, so every write fails.
+// collectorWithFailingStore needs no database: its pool points at a closed port, so every write fails.
+func collectorWithFailingStore(t *testing.T, baseURL string) *eea.Collector {
+	t.Helper()
+	pool, err := pgxpool.New(context.Background(), "postgres://u:p@127.0.0.1:1/x?connect_timeout=1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	cfg := testConfig(baseURL, baseURL+"/metadata.csv")
+	cfg.MetadataCache = t.TempDir()
+	return eea.NewCollector(cfg, store.New(pool, testsupport.StoreConfig(), time.Second), shippedScorer(t))
+}
+
 func TestRunOnceRefetchesAFileWhoseStoreWriteFailed(t *testing.T) {
 	a := parquetFile(t, obs{pointA, 1, 1})
 	var mu sync.Mutex
@@ -136,14 +149,7 @@ func TestRunOnceRefetchesAFileWhoseStoreWriteFailed(t *testing.T) {
 		_, _ = w.Write(a)
 	})
 	ctx := context.Background()
-	pool, err := pgxpool.New(ctx, "postgres://u:p@127.0.0.1:1/x?connect_timeout=1")
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(pool.Close)
-	cfg := testConfig(srv.URL, srv.URL+"/metadata.csv")
-	cfg.MetadataCache = t.TempDir()
-	c := eea.NewCollector(cfg, store.New(pool, testsupport.StoreConfig(), time.Second), shippedScorer(t))
+	c := collectorWithFailingStore(t, srv.URL)
 	logs := captureLogs(t)
 
 	for cycle := 1; cycle <= 2; cycle++ {
@@ -158,6 +164,44 @@ func TestRunOnceRefetchesAFileWhoseStoreWriteFailed(t *testing.T) {
 	}
 	if !strings.Contains(logs.String(), "eea data stale") {
 		t.Error("no staleness warning on the store-failure path")
+	}
+}
+
+// A known file that changed keeps its old Last-Modified when the write fails.
+func TestRunOnceKeepsThePreviousLastModifiedWhenAStoreWriteFails(t *testing.T) {
+	const older, newer = "Wed, 01 Jan 2020 12:00:00 GMT", "Wed, 01 Jan 2020 13:00:00 GMT"
+	empty, changed := parquetFile(t), parquetFile(t, obs{pointA, 1, 1})
+	var mu sync.Mutex
+	var sinceA []string
+	srv := twoFileServer(t, func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		if r.URL.Path == "/a.parquet" {
+			sinceA = append(sinceA, r.Header.Get("If-Modified-Since"))
+		}
+		// The first cycle has no rows, so it succeeds without a store write.
+		if len(sinceA) == 1 {
+			w.Header().Set("Last-Modified", older)
+			_, _ = w.Write(empty)
+			return
+		}
+		w.Header().Set("Last-Modified", newer)
+		_, _ = w.Write(changed)
+	})
+	c := collectorWithFailingStore(t, srv.URL)
+
+	if _, err := c.RunOnce(context.Background()); err != nil {
+		t.Fatalf("cycle 1: %v", err)
+	}
+	for cycle := 2; cycle <= 3; cycle++ {
+		if _, err := c.RunOnce(context.Background()); err == nil {
+			t.Fatalf("cycle %d: want a store error", cycle)
+		}
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if want := []string{"", older, older}; !slices.Equal(sinceA, want) {
+		t.Errorf("If-Modified-Since per request = %q, want %q", sinceA, want)
 	}
 }
 
