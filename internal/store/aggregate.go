@@ -525,25 +525,29 @@ func citizenFirst(q, part string, thresholdParam, metricParam, cutoffParam int) 
 	if strings.Count(q, selectMark) != 1 || strings.Count(q, aliasMark) != 1 {
 		panic("store: citizenFirst needs exactly one " + selectMark + " and one " + aliasMark + " in the query")
 	}
-	// crank numbers the citizen coordinates, so its max is the window's station count.
-	// fresh_official is the headline's freshness: a reading newer than the official cutoff.
-	open := fmt.Sprintf(`(SELECT * FROM (SELECT x.*,
-	       max(x.crank) OVER (PARTITION BY %[2]s) AS cit_stations,
-	       bool_or(x.sensor_id >= %[1]d AND EXISTS (
+	open := `(WITH ps AS MATERIALIZED (SELECT`
+	// The side is decided once per sensor, not once per sensor and bucket.
+	// has_official is the headline's freshness: a reading newer than the official
+	// cutoff. OFFSET 0 keeps the EXISTS one index probe per official sensor; without
+	// it the planner hashes every fresh reading of the metric.
+	closing := fmt.Sprintf(`), side AS (
+	SELECT d.part,
+	       count(DISTINCT (ST_X(sn.location::geometry), ST_Y(sn.location::geometry)))
+	           FILTER (WHERE d.sensor_id < %[1]d) AS cit_stations,
+	       bool_or(d.sensor_id >= %[1]d AND EXISTS (
 	           SELECT 1 FROM reading r
-	            WHERE r.sensor_id = x.sensor_id AND r.metric = $%[3]d
-	              AND r.time >= $%[4]d::timestamptz
-	              AND r.quality = ANY(%[5]s::quality_flag[])
-	              AND `+notFaulty+`)) OVER (PARTITION BY %[2]s) AS has_official
-	  FROM (SELECT ps.*,
-	               CASE WHEN ps.sensor_id < %[1]d THEN dense_rank() OVER (
-	                   PARTITION BY %[2]s, (ps.sensor_id < %[1]d)
-	                   ORDER BY ST_X(sn.location::geometry), ST_Y(sn.location::geometry)) END AS crank
-	          FROM (SELECT`, OfficialSensorIDFloor, part, metricParam, cutoffParam, qualityLiteral())
-	closing := fmt.Sprintf(`) ps JOIN sensor sn ON sn.sensor_id = ps.sensor_id) x) hf
-	 WHERE (hf.sensor_id < %[1]d AND hf.cit_stations >= $%[2]d::int)
-	    OR (hf.sensor_id >= %[1]d AND COALESCE(hf.cit_stations, 0) < $%[2]d::int
-	        AND (hf.has_official OR hf.cit_stations IS NULL))) per_sensor`, OfficialSensorIDFloor, thresholdParam)
+	            WHERE r.sensor_id = d.sensor_id AND r.metric = $%[4]d
+	              AND r.time >= $%[5]d::timestamptz
+	              AND r.quality = ANY(%[6]s::quality_flag[])
+	              AND `+notFaulty+` OFFSET 0)) AS has_official
+	  FROM (SELECT DISTINCT %[2]s AS part, sensor_id FROM ps) d
+	  JOIN sensor sn ON sn.sensor_id = d.sensor_id
+	 GROUP BY d.part)
+	SELECT ps.* FROM ps JOIN side ON side.part = %[2]s
+	 WHERE (ps.sensor_id < %[1]d AND side.cit_stations >= $%[3]d::int)
+	    OR (ps.sensor_id >= %[1]d AND side.cit_stations < $%[3]d::int
+	        AND (side.has_official OR side.cit_stations = 0))) per_sensor`,
+		OfficialSensorIDFloor, part, thresholdParam, metricParam, cutoffParam, qualityLiteral())
 	q = strings.Replace(q, selectMark, open, 1)
 	return strings.Replace(q, aliasMark, closing, 1)
 }
@@ -762,8 +766,12 @@ const AllAreaSeriesRowLimit = 200_000
 
 // AllAreaSeries returns the area-mean series for one metric, keyed by slug;
 // an area with no data in the window is simply absent from the map.
+//
+// It keeps the pool's default statement_timeout. The tighter series timeout
+// protects the public /series endpoint; only snapshot.Build calls this, and a
+// cancelled read here costs the whole snapshot.
 func (s *Store) AllAreaSeries(ctx context.Context, metric string, since time.Time, hourly bool, bucket time.Duration) (map[string][]Point, error) {
-	return s.allAreaSeries(ctx, metric, since, hourly, bucket, s.seriesTimeout)
+	return s.allAreaSeries(ctx, metric, since, hourly, bucket, 0)
 }
 
 // WHODaysTimeout bounds the once-a-day year-long daily read; it is longer than seriesTimeout because it runs rarely.
@@ -774,19 +782,21 @@ func (s *Store) AllAreaDailySeries(ctx context.Context, metric string, since tim
 	return s.allAreaSeries(ctx, metric, since, true, bucket, WHODaysTimeout)
 }
 
+// allAreaSeries runs under the pool's default statement_timeout when timeout is 0.
 func (s *Store) allAreaSeries(ctx context.Context, metric string, since time.Time, hourly bool, bucket, timeout time.Duration) (map[string][]Point, error) {
 	// A transaction only so statement_timeout can be scoped: set_config's local
-	// flag is transaction-scoped, and this read must not inherit the pool-wide
-	// 15s. Rolled back rather than committed — nothing is written, and a rollback
-	// of a read-only transaction is the cheaper of the two.
+	// flag is transaction-scoped. Rolled back rather than committed — nothing is
+	// written, and a rollback of a read-only transaction is the cheaper of the two.
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("store: begin all area series: %w", err)
 	}
 	defer tx.Rollback(ctx)
 
-	if err := db.SetLocalStatementTimeout(ctx, tx, db.StatementTimeoutValue(timeout)); err != nil {
-		return nil, fmt.Errorf("store: all area series timeout: %w", err)
+	if timeout > 0 {
+		if err := db.SetLocalStatementTimeout(ctx, tx, db.StatementTimeoutValue(timeout)); err != nil {
+			return nil, fmt.Errorf("store: all area series timeout: %w", err)
+		}
 	}
 
 	var rows pgx.Rows
@@ -1046,23 +1056,17 @@ SELECT slug, b, count(*)
 // slug then bucket time — a map rather than a parallel slice, because a caller
 // must look a count up by the exact bucket a point in AllAreaSeries's result
 // carries, and two independent queries are not guaranteed to enumerate exactly
-// the same set of buckets in the same order.
+// the same set of buckets in the same order. The statement_timeout is the pool's,
+// as in AllAreaSeries.
 func (s *Store) AllAreaSeriesCounts(ctx context.Context, metric string, since time.Time, hourly bool, bucket time.Duration) (map[string]map[time.Time]int, error) {
-	tx, err := s.pool.Begin(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("store: begin all area series counts: %w", err)
-	}
-	defer tx.Rollback(ctx)
-
-	if err := db.SetLocalStatementTimeout(ctx, tx, db.StatementTimeoutValue(s.seriesTimeout)); err != nil {
-		return nil, fmt.Errorf("store: all area series counts timeout: %w", err)
-	}
-
-	var rows pgx.Rows
+	var (
+		rows pgx.Rows
+		err  error
+	)
 	if hourly {
-		rows, err = tx.Query(ctx, allAreaHourlySeriesCountSQL, metric, since, bucket.Seconds(), AllAreaSeriesRowLimit, s.cfg.CoverageThreshold, s.officialCutoff())
+		rows, err = s.pool.Query(ctx, allAreaHourlySeriesCountSQL, metric, since, bucket.Seconds(), AllAreaSeriesRowLimit, s.cfg.CoverageThreshold, s.officialCutoff())
 	} else {
-		rows, err = tx.Query(ctx, allAreaRawSeriesCountSQL, metric, since, usableQuality, bucket.Seconds(), AllAreaSeriesRowLimit, s.cfg.CoverageThreshold, s.officialCutoff())
+		rows, err = s.pool.Query(ctx, allAreaRawSeriesCountSQL, metric, since, usableQuality, bucket.Seconds(), AllAreaSeriesRowLimit, s.cfg.CoverageThreshold, s.officialCutoff())
 	}
 	if err != nil {
 		return nil, fmt.Errorf("store: all area series counts for %q: %w", metric, err)
