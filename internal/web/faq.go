@@ -80,7 +80,7 @@ func (p PageData) faqBlock(f *AreaFacts) *FAQBlock {
 	// The two daily questions come last and apply to every kind, an oblast included.
 	if a := p.todayAnswer(); a != "" {
 		// The no-value answer cites no document.
-		if p.Area.Covered {
+		if _, hasP2 := p.Area.Values["P2"]; p.Area.Covered && hasP2 {
 			add("faq.q4", a, "eaqi")
 		} else {
 			add("faq.q4", a)

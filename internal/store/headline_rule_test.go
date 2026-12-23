@@ -7,10 +7,10 @@ import (
 	"kanarche.eu/internal/store"
 )
 
-// Rule 3: a metric with a few citizen stations and no official one still shows
-// the citizen median, as before the split. Covered stays the plain station
-// threshold, plus any metric that took the official branch.
-func TestHeadlineFallsBackToFewCitizenStations(t *testing.T) {
+// A metric with fewer citizen stations than the threshold and no official one has
+// no value, even in an area another metric covers. Covered stays the plain
+// station threshold, plus any metric that took the official branch.
+func TestHeadlineHasNoValueFromFewCitizenStations(t *testing.T) {
 	ctx, pool := migrated(t)
 	s := store.New(pool, testStoreConfig(), testSeriesTimeout)
 	now := time.Now().UTC().Truncate(time.Minute)
@@ -26,21 +26,40 @@ func TestHeadlineFallsBackToFewCitizenStations(t *testing.T) {
 	seedHeadlineArea(t, ctx, pool, "co-official", 27.0, []headlineSeed{{921, false, 33}}, now)
 	seedOfficialSensorReading(t, ctx, pool, off+91, 27.002, 42.0, "CO", 800, now)
 	seedHourly(t, ctx, pool, off+91, "CO", now.Truncate(time.Hour), 800, 1)
+	// Three stations, no metric at three: covered, with no value at all.
+	seedHeadlineArea(t, ctx, pool, "scattered", 29.0, []headlineSeed{{931, false, 10}, {932, false, 20}}, now)
+	seedSensorReading(t, ctx, pool, 933, 29.004, 42.0, "temperature", 21, "ok", now)
+	seedHourly(t, ctx, pool, 933, "temperature", now.Truncate(time.Hour), 21, 1)
+	// Three citizen sensors at one address are one location.
+	seedArea(t, ctx, pool, "one-address", "oblast", 31.0, 42.0)
+	for i, v := range []float64{10, 20, 30} {
+		seedAt(t, ctx, pool, 941+int64(i), 31.0, v, now)
+	}
+	seedOfficialSensorReading(t, ctx, pool, off+94, 31.002, 42.0, "CO", 800, now)
+	seedHourly(t, ctx, pool, off+94, "CO", now.Truncate(time.Hour), 800, 1)
 	assignAreas(t, ctx, pool)
 
 	check := func(t *testing.T, aggs []store.AreaAggregate) {
 		t.Helper()
 		a := findAgg(t, aggs, "weather")
-		if a.Values["temperature"] != 21 || a.HeadlineSources["temperature"] != "community" || a.Values["P2"] != 20 || !a.Covered {
-			t.Errorf("weather = %v %v covered=%v, want temperature 21 community beside P2 20", a.Values, a.HeadlineSources, a.Covered)
+		if _, has := a.Values["temperature"]; has || a.Values["P2"] != 20 || !a.Covered {
+			t.Errorf("weather = %v %v covered=%v, want P2 20 and no temperature", a.Values, a.HeadlineSources, a.Covered)
 		}
 		a = findAgg(t, aggs, "lone-citizen")
 		if a.Covered || len(a.Values) != 0 {
 			t.Errorf("lone citizen = %v covered=%v, want uncovered and empty", a.Values, a.Covered)
 		}
 		a = findAgg(t, aggs, "co-official")
-		if !a.Covered || a.Values["CO"] != 800 || a.HeadlineSources["CO"] != "eea" || a.Values["P2"] != 33 || a.HeadlineSources["P2"] != "community" {
-			t.Errorf("co-official = %v %v covered=%v, want CO 800 eea, P2 33 community, covered", a.Values, a.HeadlineSources, a.Covered)
+		if !a.Covered || len(a.Values) != 1 || a.Values["CO"] != 800 || a.HeadlineSource != "eea" {
+			t.Errorf("co-official = %v %v covered=%v, want only CO 800 eea, covered", a.Values, a.HeadlineSources, a.Covered)
+		}
+		a = findAgg(t, aggs, "scattered")
+		if !a.Covered || len(a.Values) != 0 || a.HeadlineSource != "" {
+			t.Errorf("scattered = %v %q covered=%v, want covered with no value", a.Values, a.HeadlineSource, a.Covered)
+		}
+		a = findAgg(t, aggs, "one-address")
+		if !a.Covered || len(a.Values) != 1 || a.Values["CO"] != 800 {
+			t.Errorf("one-address = %v covered=%v, want only CO 800", a.Values, a.Covered)
 		}
 	}
 	aggs, err := s.AreaAggregates(ctx, []string{"oblast"})
@@ -74,7 +93,7 @@ func TestHeadlineHasOneSourcePerMetric(t *testing.T) {
 }
 
 // The series takes the same side as the headline: 2 citizen + 1 official is the
-// official series, 3 + 1 and 2 alone are citizen.
+// official series, 3 + 1 is citizen, 2 alone has no series.
 func TestAreaSeriesFollowsThePerMetricChoice(t *testing.T) {
 	ctx, pool := migrated(t)
 	s := store.New(pool, testStoreConfig(), testSeriesTimeout)
@@ -85,7 +104,7 @@ func TestAreaSeriesFollowsThePerMetricChoice(t *testing.T) {
 	seedHeadlineArea(t, ctx, pool, "two-only", 27.0, []headlineSeed{{821, false, 10}, {822, false, 20}}, now)
 	assignAreas(t, ctx, pool)
 
-	want := map[string]float64{"two-plus-one": 40, "three-plus-one": 20, "two-only": 15}
+	want := map[string]float64{"two-plus-one": 40, "three-plus-one": 20}
 	since := now.Add(-2 * time.Hour)
 	for _, hourly := range []bool{false, true} {
 		bucket := 5 * time.Minute
@@ -111,6 +130,20 @@ func TestAreaSeriesFollowsThePerMetricChoice(t *testing.T) {
 			if len(pts) != 1 || pts[0].Value != v {
 				t.Errorf("hourly=%v area %s = %v, want %v", hourly, slug, pts, v)
 			}
+		}
+		if len(all["two-only"]) != 0 || len(counts["two-only"]) != 0 {
+			t.Errorf("hourly=%v two-only = %v counts %v, want none", hourly, all["two-only"], counts["two-only"])
+		}
+		pts, err := s.AreaSeries(ctx, "two-only", "P2", since, nil, hourly, bucket)
+		if err != nil {
+			t.Fatalf("AreaSeries: %v", err)
+		}
+		few, err := s.AreaSeriesBand(ctx, "two-only", "P2", since, nil, hourly, bucket)
+		if err != nil {
+			t.Fatalf("AreaSeriesBand: %v", err)
+		}
+		if len(pts) != 0 || len(few) != 0 {
+			t.Errorf("hourly=%v two-only series = %v band %v, want none", hourly, pts, few)
 		}
 		// The official series is one station, not the three behind the area.
 		for _, n := range counts["two-plus-one"] {

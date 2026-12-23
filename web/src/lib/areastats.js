@@ -35,6 +35,21 @@ export function median(values) {
   return s.length % 2 === 0 ? (s[mid - 1] + s[mid]) / 2 : s[mid]
 }
 
+// The same number as coverage_threshold in airbg.yaml.
+const MIN_CITIZEN_STATIONS = 3
+
+// headlineMedian is the area's value by the server's rule: the citizen median from three
+// stations up, else the official median, else null. Readings flagged faulty are left out.
+export function headlineMedian(body, metric) {
+  const s = body?.sensors ?? {}
+  const kept = (s[metric] ?? []).map((v, i) => (s.faulty?.[i]?.includes(metric) ? null : v))
+  const official = new Set((s.id ?? []).filter((_, i) => s.source?.[i] === 'eea'))
+  const rows = stationValues({ sensors: { ...s, [metric]: kept } }, metric)
+  const citizens = rows.filter((r) => !official.has(r.id))
+  const from = citizens.length >= MIN_CITIZEN_STATIONS ? citizens : rows.filter((r) => official.has(r.id))
+  return from.length > 0 ? median(from.map((r) => r.value)) : null
+}
+
 // The station the open sensor stands at. A deep link can name any device at an
 // address, and the values above are keyed by station, so the id has to be
 // translated before it can be looked up among them.

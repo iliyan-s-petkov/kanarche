@@ -103,3 +103,23 @@ func TestOfficialCountFromMeta(t *testing.T) {
 		t.Errorf("officialCount = %d, want 2", got)
 	}
 }
+
+// Below three citizen stations the median is the official one, so the count is the official stations'.
+func TestOfficialMedianCountsOfficialStations(t *testing.T) {
+	a := area("city", 3, map[string]float64{"P2": 9})
+	a.Official, a.HeadlineSource = 1, "eea"
+	a.HasValue, a.Value = true, 9
+	p := areaPage(t, "en", a)
+	if got, want := p.AreaReadoutsSub(), "city median · 1 official station of the Executive Environment Agency"; got != want {
+		t.Errorf("sub-line = %q, want %q", got, want)
+	}
+	if got := p.areaNowText(a); !strings.Contains(got, "Median of 1 sensor,") {
+		t.Errorf("now sentence = %q, want Median of 1 sensor", got)
+	}
+
+	home := homePageData(t, "en")
+	home.Areas[0].Official, home.Areas[0].HeadlineSource = 10, "eea"
+	if got := string(home.HomeNowHTML()); !strings.Contains(got, "Median of 90 sensors") {
+		t.Errorf("HomeNowHTML() = %q, want Median of 90 sensors (10 official + 50 + 30)", got)
+	}
+}

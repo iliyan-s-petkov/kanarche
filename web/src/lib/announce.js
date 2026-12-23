@@ -2,10 +2,10 @@
 import { bandName } from './bandname.js'
 import { bandsFor } from './mappaint.js'
 import { stationMembers, readingAt } from './stations.js'
-import { stationValues, median } from './areastats.js'
+import { headlineMedian } from './areastats.js'
 import { getSensors, getSensorArea, getScales } from './sensors.svelte.js'
 
-// viewedCategory -> {kind, id, metric, band} for the open sensor, else the area page's median station, else null.
+// viewedCategory -> {kind, id, metric, band} for the open sensor, else the area page's headline value, else null.
 export function viewedCategory({ body, slug, area, sensorId, metric, scales, names }) {
   const bands = bandsFor(scales, metric)
   if (sensorId !== null && sensorId !== undefined) {
@@ -15,9 +15,9 @@ export function viewedCategory({ body, slug, area, sensorId, metric, scales, nam
     return band ? { kind: 'sensor', id: Number(sensorId), metric, band } : null
   }
   if (!slug || area !== slug) return null
-  const values = stationValues(body, metric).map((v) => v.value)
-  if (values.length === 0) return null
-  const band = bandName(median(values), bands, names)
+  const value = headlineMedian(body, metric)
+  if (value === null) return null
+  const band = bandName(value, bands, names)
   return band ? { kind: 'area', id: slug, metric, band } : null
 }
 

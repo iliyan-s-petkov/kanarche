@@ -279,6 +279,7 @@ func (p PageData) areaNowText(row AreaRow) string {
 	subject := htmlEscape(p.areaSubject(row))
 	timeHTML := timeTag(p.GeneratedAt, p.sofiaLayout(p.GeneratedAt))
 
+	_, citizenMeasured := row.BySource["sensor.community"].Values[p.DefaultMetric]
 	var key string
 	switch {
 	case p.stale():
@@ -289,6 +290,9 @@ func (p PageData) areaNowText(row AreaRow) string {
 		}
 	case row.Covered && row.HasValue:
 		key = "area.now"
+	case row.Covered && p.Area != nil && citizenMeasured:
+		// Citizen sensors measure it, but at too few places for a value.
+		return htmlEscape(p.factText("faq.a4_none"))
 	case row.Covered:
 		key = "area.now_no_metric"
 	case row.SensorCount == 0:
@@ -307,7 +311,7 @@ func (p PageData) areaNowText(row AreaRow) string {
 	// "Median of {sensors}" describes the citizen headline; the other sentences count every station.
 	count := row.SensorCount
 	if key == "area.now" || key == "area.now_stale" {
-		count = row.MedianCount()
+		count = row.MedianCount(row.headlineSourceOf(p.DefaultMetric))
 	}
 	text = strings.ReplaceAll(text, "{sensors}", htmlEscape(p.sensorsText(count)))
 	text = strings.ReplaceAll(text, "{metric}", htmlEscape(p.T("metric."+p.DefaultMetric)))

@@ -636,7 +636,7 @@ func TestLatestSensorsCarriesLifetime(t *testing.T) {
 // chart to publish under a public-health banner.
 func TestAreaSeriesAveragesAcrossSensors(t *testing.T) {
 	ctx, pool := migrated(t)
-	s := store.New(pool, testStoreConfig(), testSeriesTimeout)
+	s := store.New(pool, fewStationsConfig(), testSeriesTimeout)
 
 	seedArea(t, ctx, pool, "sofia", "oblast", 23.3219, 42.6977)
 	base := time.Date(2026, 8, 1, 10, 0, 0, 0, time.UTC)
@@ -671,7 +671,7 @@ func TestAreaSeriesAveragesAcrossSensors(t *testing.T) {
 // passes only against one that groups on a bucket.
 func TestAreaSeriesBucketsAsynchronousReports(t *testing.T) {
 	ctx, pool := migrated(t)
-	s := store.New(pool, testStoreConfig(), testSeriesTimeout)
+	s := store.New(pool, fewStationsConfig(), testSeriesTimeout)
 
 	seedArea(t, ctx, pool, "sofia", "oblast", 23.3219, 42.6977)
 	base := time.Date(2026, 8, 1, 10, 0, 0, 0, time.UTC)
@@ -696,7 +696,7 @@ func TestAreaSeriesBucketsAsynchronousReports(t *testing.T) {
 // bucket that merged everything would pass that test for the wrong reason.
 func TestAreaSeriesSeparatesDistinctBuckets(t *testing.T) {
 	ctx, pool := migrated(t)
-	s := store.New(pool, testStoreConfig(), testSeriesTimeout)
+	s := store.New(pool, fewStationsConfig(), testSeriesTimeout)
 
 	seedArea(t, ctx, pool, "sofia", "oblast", 23.3219, 42.6977)
 	base := time.Date(2026, 8, 1, 10, 0, 0, 0, time.UTC)
@@ -718,7 +718,7 @@ func TestAreaSeriesSeparatesDistinctBuckets(t *testing.T) {
 // use must apply here, or a chart shows values the map refuses to.
 func TestAreaSeriesExcludesFlaggedReadings(t *testing.T) {
 	ctx, pool := migrated(t)
-	s := store.New(pool, testStoreConfig(), testSeriesTimeout)
+	s := store.New(pool, fewStationsConfig(), testSeriesTimeout)
 
 	seedArea(t, ctx, pool, "sofia", "oblast", 23.3219, 42.6977)
 	base := time.Date(2026, 8, 1, 10, 0, 0, 0, time.UTC)
@@ -788,7 +788,7 @@ func seedTwoSensorsOneInstant(t *testing.T, ctx contextT, pool poolT, v1, v2 flo
 // silently shipping a chart that disagrees with the database-backed fall-through.
 func TestAllAreaSeriesMatchesThePerAreaQuery(t *testing.T) {
 	ctx, pool := migrated(t)
-	s := store.New(pool, testStoreConfig(), testSeriesTimeout)
+	s := store.New(pool, fewStationsConfig(), testSeriesTimeout)
 
 	// Two sensors in one area, one in another, and two readings at the SAME
 	// timestamp so the grouping is exercised rather than assumed.
@@ -828,7 +828,7 @@ func TestAllAreaSeriesMatchesThePerAreaQuery(t *testing.T) {
 // rapid air-quality swings rather than as two sensors disagreeing.
 func TestAllAreaSeriesGroupsSensorsAtTheSameInstant(t *testing.T) {
 	ctx, pool := migrated(t)
-	s := store.New(pool, testStoreConfig(), testSeriesTimeout)
+	s := store.New(pool, fewStationsConfig(), testSeriesTimeout)
 
 	slug, at := seedTwoSensorsOneInstant(t, ctx, pool, 10, 20) // one area, one timestamp, values 10 and 20
 
@@ -852,7 +852,7 @@ func TestAllAreaSeriesGroupsSensorsAtTheSameInstant(t *testing.T) {
 // between a wide window and an unbounded result set.
 func TestAllAreaSeriesCapsRowCount(t *testing.T) {
 	ctx, pool := migrated(t)
-	s := store.New(pool, testStoreConfig(), testSeriesTimeout)
+	s := store.New(pool, fewStationsConfig(), testSeriesTimeout)
 
 	seedArea(t, ctx, pool, "capped", "oblast", 23.0, 42.0)
 	seedSensor(t, ctx, pool, 1, 23.0, 42.0)
@@ -924,7 +924,7 @@ func TestAllAreaSeriesTimesOutUnderItsOwnScopedBound(t *testing.T) {
 // re-deriving its own numeric check that a NaN could slip past.
 func TestAreaSeriesExcludesOutOfRangeNaN(t *testing.T) {
 	ctx, pool := migrated(t)
-	s := store.New(pool, testStoreConfig(), testSeriesTimeout)
+	s := store.New(pool, fewStationsConfig(), testSeriesTimeout)
 
 	seedArea(t, ctx, pool, "nan-area", "oblast", 23.5, 42.5)
 	base := time.Date(2026, 8, 1, 10, 0, 0, 0, time.UTC)
@@ -1037,7 +1037,7 @@ func TestSensorSeriesTimesOutUnderItsOwnScopedBound(t *testing.T) {
 // wrong, which is harder to notice in review than a failure.
 func TestAreaSeriesStillReturnsDataInsideItsTransaction(t *testing.T) {
 	ctx, pool := migrated(t)
-	s := store.New(pool, testStoreConfig(), testSeriesTimeout)
+	s := store.New(pool, fewStationsConfig(), testSeriesTimeout)
 
 	slug, at := seedTwoSensorsOneInstant(t, ctx, pool, 10, 20)
 
@@ -1184,7 +1184,7 @@ func TestAreaSeriesBandTakesTheExtremeSensorsNotTheExtremeRows(t *testing.T) {
 // area's worst sensor — the one line a reader looks at first.
 func TestAreaSeriesBandExcludesFlaggedReadings(t *testing.T) {
 	ctx, pool := migrated(t)
-	s := store.New(pool, testStoreConfig(), testSeriesTimeout)
+	s := store.New(pool, fewStationsConfig(), testSeriesTimeout)
 
 	seedArea(t, ctx, pool, "smolyan", "oblast", 24.7, 41.57)
 	base := time.Date(2026, 8, 1, 10, 0, 0, 0, time.UTC)

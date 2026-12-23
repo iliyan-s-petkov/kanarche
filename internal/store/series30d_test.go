@@ -104,7 +104,7 @@ func TestSensorSeriesRebucketsHourlyWeightedBySampleCount(t *testing.T) {
 // One sensor, so the cross-sensor median does not mask the per-sensor step.
 func TestAreaHourlySeriesWeightsSensorHoursBySampleCount(t *testing.T) {
 	ctx, pool := migrated(t)
-	s := store.New(pool, testStoreConfig(), testSeriesTimeout)
+	s := store.New(pool, fewStationsConfig(), testSeriesTimeout)
 
 	seedArea(t, ctx, pool, "weighted", "oblast", 23.0, 42.0)
 	seedSensor(t, ctx, pool, 33, 23.0, 42.0)
