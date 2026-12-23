@@ -706,20 +706,21 @@ func (p PageData) AreaReadoutsSub() string {
 	if p.Area == nil {
 		return ""
 	}
-	if p.Area.Citizens() == 0 && p.Area.Official > 0 {
+	count := p.Area.MedianCount(p.Area.HeadlineSource)
+	if p.Area.Official > 0 && (p.Area.Citizens() == 0 || p.Area.HeadlineSource == "eea") {
 		// The headline fell back to the official median, so name the stations, not citizen sensors.
-		return p.AreaTier() + " · " + p.countText("area.facts.net.stations", p.Area.MedianCount())
+		return p.AreaTier() + " · " + p.countText("area.facts.net.stations", count)
 	}
-	return p.AreaTier() + " · " + p.sensorsText(p.Area.MedianCount())
+	return p.AreaTier() + " · " + p.sensorsText(count)
 }
 
 // Citizens is the sensor count behind the citizen median.
 func (a AreaRow) Citizens() int { return max(a.SensorCount-a.Official, 0) }
 
-// MedianCount is the count behind the headline median: the citizen sensors,
-// or the official stations when the area has no citizen sensor.
-func (a AreaRow) MedianCount() int {
-	if c := a.Citizens(); c > 0 {
+// MedianCount is the count behind a median from source: the citizen sensors,
+// or the official stations when the median is theirs or the area has no citizen sensor.
+func (a AreaRow) MedianCount(source string) int {
+	if c := a.Citizens(); c > 0 && (source != "eea" || a.Official == 0) {
 		return c
 	}
 	return min(a.Official, a.SensorCount)

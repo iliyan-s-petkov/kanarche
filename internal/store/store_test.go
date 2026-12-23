@@ -28,6 +28,14 @@ func testStoreConfig() config.Store {
 	}
 }
 
+// fewStationsConfig is for the series tests that check bucketing, medians and
+// flags with one or two sensors, not the coverage threshold.
+func fewStationsConfig() config.Store {
+	cfg := testStoreConfig()
+	cfg.CoverageThreshold = 1
+	return cfg
+}
+
 // testSeriesTimeout and testAssignTimeout mirror airbg.yaml's
 // database.statement_timeouts.series and .assign.
 const (

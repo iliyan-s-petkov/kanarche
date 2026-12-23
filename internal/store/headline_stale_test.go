@@ -67,8 +67,8 @@ func TestSeriesOfficialMustBeFreshNotJustInTheWindow(t *testing.T) {
 	seedAt(t, ctx, pool, 1001, 23.000, 10, now)
 	seedAt(t, ctx, pool, 1002, 23.001, 20, now)
 	seedAt(t, ctx, pool, off+101, 23.002, 40, stale)
-	// Rule 3: one citizen station and an old official one.
-	seedArea(t, ctx, pool, "rule-three", "oblast", 25.0, 42.0)
+	// One citizen station and an old official one.
+	seedArea(t, ctx, pool, "one-and-stale", "oblast", 25.0, 42.0)
 	seedAt(t, ctx, pool, 1011, 25.000, 33, now)
 	seedAt(t, ctx, pool, off+102, 25.002, 40, stale)
 	// Only an official station, fresh.
@@ -81,8 +81,8 @@ func TestSeriesOfficialMustBeFreshNotJustInTheWindow(t *testing.T) {
 
 	since := now.Add(-72 * time.Hour)
 	wantSeriesValues(t, ctx, s, "official-stale-alone", since, []float64{44})
-	wantSeriesValues(t, ctx, s, "stale-official", since, []float64{15})
-	wantSeriesValues(t, ctx, s, "rule-three", since, []float64{33})
+	wantSeriesValues(t, ctx, s, "stale-official", since, nil)
+	wantSeriesValues(t, ctx, s, "one-and-stale", since, nil)
 	wantSeriesValues(t, ctx, s, "official-alone", since, []float64{55})
 }
 

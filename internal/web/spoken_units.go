@@ -87,7 +87,7 @@ func (p PageData) HomeNowHTML() template.HTML {
 	top, topValue, sensors := "", 0.0, 0
 	for _, a := range p.Areas {
 		if a.Covered {
-			sensors += a.MedianCount()
+			sensors += a.MedianCount(a.headlineSourceOf(p.DefaultMetric))
 		}
 		if !a.HasValue {
 			continue

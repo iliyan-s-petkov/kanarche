@@ -51,9 +51,9 @@ type AreaAggregate struct {
 	// exists to refuse.
 	SensorCount int
 	// Values is the headline median per metric: the citizen median at the
-	// station threshold, else the official one, else the citizen median of
-	// fewer stations (see perAreaCTE). Covered is SensorCount at the threshold
-	// or some metric on the official median.
+	// station threshold, else the official one, else no entry (see
+	// perAreaCTE). Covered is SensorCount at the threshold or some metric on
+	// the official median, so a covered area can lack a metric.
 	Values  map[string]float64
 	Covered bool
 	// HeadlineSource summarises whose readings Values holds: HeadlineCommunity
@@ -117,22 +117,17 @@ func (s *Store) officialCutoff() time.Time {
 
 // perAreaCTE is the headline median, built from per_area_source so the live
 // and windowed queries share it. Reference-grade and low-cost data are not
-// blended: the citizen median is the headline, and an area with no citizen
-// row falls back to the official median. The official figure stays in
+// blended: the citizen median is the headline, and a metric with too few
+// citizen stations falls back to the official median. Both figures stay in
 // per_area_source either way.
 func perAreaCTE(thresholdParam int) string {
 	return fmt.Sprintf(`
 per_area AS (
     -- Per (area, metric): 1) citizen stations >= threshold: citizen median.
-    -- 2) else a fresh official station: official median. 3) else any citizen
-    -- value: citizen median. 4) else nothing.
+    -- 2) else a fresh official station: official median. 3) else nothing.
     SELECT ps.slug, ps.source, ps.metric, ps.avg_value
       FROM per_area_source ps
-     WHERE (ps.source = '%[1]s'
-            AND (ps.stations >= $%[3]d
-                 OR NOT EXISTS (SELECT 1 FROM per_area_source o
-                                 WHERE o.slug = ps.slug AND o.metric = ps.metric
-                                   AND o.source = '%[2]s')))
+     WHERE (ps.source = '%[1]s' AND ps.stations >= $%[3]d)
         OR (ps.source = '%[2]s'
             AND NOT EXISTS (SELECT 1 FROM per_area_source c
                              WHERE c.slug = ps.slug AND c.metric = ps.metric
@@ -521,9 +516,10 @@ type Point struct {
 // "(SELECT" would also match notFaulty's.
 const citizenMark = "/*citizen-first*/"
 
-// citizenFirst keeps a series on the headline's side per partition: official
-// sensors when the window has fewer citizen stations than the threshold and an
-// official station is fresh now, citizen sensors otherwise. part is spliced.
+// citizenFirst keeps a series on the headline's side per partition: citizen
+// sensors when the window has at least the threshold of citizen stations, else
+// official sensors when one is fresh now, else no rows. A partition with no
+// citizen sensor keeps its official history. part is spliced.
 func citizenFirst(q, part string, thresholdParam, metricParam, cutoffParam int) string {
 	const selectMark, aliasMark = citizenMark + "(SELECT", ") per_sensor"
 	if strings.Count(q, selectMark) != 1 || strings.Count(q, aliasMark) != 1 {
@@ -545,7 +541,7 @@ func citizenFirst(q, part string, thresholdParam, metricParam, cutoffParam int) 
 	                   ORDER BY ST_X(sn.location::geometry), ST_Y(sn.location::geometry)) END AS crank
 	          FROM (SELECT`, OfficialSensorIDFloor, part, metricParam, cutoffParam, qualityLiteral())
 	closing := fmt.Sprintf(`) ps JOIN sensor sn ON sn.sensor_id = ps.sensor_id) x) hf
-	 WHERE (hf.sensor_id < %[1]d AND (COALESCE(hf.cit_stations, 0) >= $%[2]d::int OR NOT hf.has_official))
+	 WHERE (hf.sensor_id < %[1]d AND hf.cit_stations >= $%[2]d::int)
 	    OR (hf.sensor_id >= %[1]d AND COALESCE(hf.cit_stations, 0) < $%[2]d::int
 	        AND (hf.has_official OR hf.cit_stations IS NULL))) per_sensor`, OfficialSensorIDFloor, thresholdParam)
 	q = strings.Replace(q, selectMark, open, 1)

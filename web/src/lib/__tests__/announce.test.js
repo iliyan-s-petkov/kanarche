@@ -16,6 +16,28 @@ describe('viewedCategory', () => {
     expect(viewedCategory({ ...base, body: body([5, 15, 25]) })).toEqual({ kind: 'area', id: 'sofia', metric: 'P2', band: 'fair' })
   })
 
+  // The server's rule: three citizen locations, else an official station, else no value.
+  it('has no area category from one or two citizen stations', () => {
+    expect(viewedCategory({ ...base, body: body([5, 15, null]) })).toBeNull()
+  })
+
+  it('rates the area by its official station below three citizen stations', () => {
+    const mixed = body([5, 5, 25])
+    mixed.sensors.source = ['sensor.community', 'sensor.community', 'eea']
+    expect(viewedCategory({ ...base, body: mixed })?.band).toBe('poor')
+  })
+
+  it('leaves the official station out of a citizen median', () => {
+    const four = { sensors: { id: [1, 2, 3, 4], station: [1, 2, 3, 4], P2: [5, 9, 25, 25], source: ['sensor.community', 'sensor.community', 'sensor.community', 'eea'] } }
+    expect(viewedCategory({ ...base, body: four })?.band).toBe('good')
+  })
+
+  it('does not count a station flagged faulty', () => {
+    const b = body([5, 15, 25])
+    b.sensors.faulty = [null, null, ['P2']]
+    expect(viewedCategory({ ...base, body: b })).toBeNull()
+  })
+
   it('has no area category on the home map or for a body from another area', () => {
     expect(viewedCategory({ ...base, slug: '', body: body([5, 15, 25]) })).toBeNull()
     expect(viewedCategory({ ...base, area: 'plovdiv', body: body([5, 15, 25]) })).toBeNull()
