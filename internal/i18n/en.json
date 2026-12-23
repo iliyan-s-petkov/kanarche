@@ -737,7 +737,7 @@
   "pollen.unit_note": "Daily mean, grains per cubic metre of air.",
   "pollen.note": "This is a model forecast, for orientation. It is not a measurement and not medical advice.",
   "about.daily_means": "These are daily averages from citizen sensors. Limits are checked with official measurements.",
-  "pollen.credit": "Contains modified Copernicus Atmosphere Monitoring Service information 2026, via Open-Meteo.com (CC BY 4.0). Neither the European Commission nor ECMWF is responsible for any use of this information.",
+  "pollen.credit": "Contains modified Copernicus Atmosphere Monitoring Service information {year}, via Open-Meteo.com (CC BY 4.0). Neither the European Commission nor ECMWF is responsible for any use of this information.",
   "pollen.chip": "Pollen today: {level} · {species}",
   "pollen.info.label": "What the pollen levels mean",
   "pollen.info.title": "Pollen forecast, grains per m³ of air",

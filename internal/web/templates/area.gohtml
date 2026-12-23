@@ -177,7 +177,7 @@
      data-pollen-credit-url="{{.AttributionURL "open-meteo"}}"
      data-t-pollen-toggle="{{.T "pollen.species"}}"
      data-t-pollen-legend="{{.T "pollen.title"}}"
-     data-t-pollen-credit="{{.T "pollen.credit"}}"
+     data-t-pollen-credit="{{.PollenCredit}}"
      data-t-pollen-level-low="{{.T "pollen.level.low"}}"
      data-t-pollen-level-moderate="{{.T "pollen.level.moderate"}}"
      data-t-pollen-level-high="{{.T "pollen.level.high"}}"
@@ -454,7 +454,7 @@
 </table>
 </div>
 <p class="pollen-note">{{$.T "pollen.unit_note"}} {{$.T "pollen.note"}}</p>
-<p class="pollen-credit"><a class="link" href="{{$.AttributionURL "open-meteo"}}" rel="noopener noreferrer">{{$.T "pollen.credit"}}</a></p>
+<p class="pollen-credit"><a class="link" href="{{$.AttributionURL "open-meteo"}}" rel="noopener noreferrer">{{$.PollenCredit}}</a></p>
 </section>
 {{end}}
 
