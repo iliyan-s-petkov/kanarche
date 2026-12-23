@@ -28,3 +28,6 @@ func (s *Store) HeadlineRowsPerMetric(ctx context.Context, kinds []string) (map[
 	}
 	return out, rows.Err()
 }
+
+// RollupDropUnusableSQL is exported for the plan test.
+const RollupDropUnusableSQL = rollupDropUnusableSQL
