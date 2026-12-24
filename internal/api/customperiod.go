@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"kanarche.eu/internal/config"
+	"kanarche.eu/internal/ingest"
 )
 
 // CustomPeriod means the window is in ?from=/?to= rather than a configured name.
@@ -45,7 +46,7 @@ func customWindow(cfg config.Series, q url.Values, now time.Time) (since, until 
 			"The requested range is longer than " + longest.String() + ", the longest window this API serves."
 	}
 
-	return from, to, periodForSpan(cfg, to.Sub(from)), ""
+	return from, to, periodForSpan(cfg, to.Sub(from), now.Sub(from)), ""
 }
 
 func parseInstant(v string) (time.Time, bool) {
@@ -76,11 +77,13 @@ func longestWindow(cfg config.Series) time.Duration {
 }
 
 // The narrowest configured period covering the span. Its hourly flag is
-// correctness, not tuning: raw readings are kept 30 days.
-func periodForSpan(cfg config.Series, span time.Duration) config.Period {
+// correctness, not tuning: a range that starts before raw retention (age is how
+// long ago it starts) has only hourly rows left.
+func periodForSpan(cfg config.Series, span, age time.Duration) config.Period {
 	byWindow := periodsByWindow(cfg)
+	expired := age > ingest.RawRetentionHours*time.Hour
 	for _, p := range byWindow {
-		if p.Window >= span {
+		if p.Window >= span && (p.Hourly || !expired) {
 			return p
 		}
 	}
@@ -93,6 +96,6 @@ func periodForSpan(cfg config.Series, span time.Duration) config.Period {
 // Exposed so the raw/hourly cut-over can be asserted without a database; the
 // handler path alone returns the same stub points either way.
 func PeriodForSpanForTesting(cfg config.Series, span time.Duration) (time.Duration, bool, time.Duration) {
-	p := periodForSpan(cfg, span)
+	p := periodForSpan(cfg, span, span)
 	return p.Window, p.Hourly, p.Bucket
 }

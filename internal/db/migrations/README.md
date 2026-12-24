@@ -7,6 +7,13 @@ around it or goose splits it on the semicolons inside.
 The reasoning behind a migration lives here, not in the file. Numbers below are
 the ones documented so far.
 
+## 00022 — raw retention
+
+Sets the retention of `reading` to 32 days. 00003 was edited from 30 to 32 days
+after production had already run it, and goose does not rerun an applied
+migration, so production kept 30. Change an applied migration only in comments;
+anything else needs a new file.
+
 ## 00021 — `area_change`
 
 When each area's page content last changed, for the sitemap lastmod. The row
