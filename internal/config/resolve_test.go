@@ -82,7 +82,7 @@ func TestResolvePeriods(t *testing.T) {
 	want := map[string]Period{
 		"1h":  {time.Hour, false, time.Minute, 60 * time.Second},
 		"24h": {24 * time.Hour, false, 5 * time.Minute, 150 * time.Second},
-		"7d":  {7 * 24 * time.Hour, false, time.Hour, 600 * time.Second},
+		"7d":  {7 * 24 * time.Hour, true, time.Hour, 600 * time.Second},
 		"30d": {30 * 24 * time.Hour, true, 6 * time.Hour, 1800 * time.Second},
 		"1y":  {365 * 24 * time.Hour, true, 24 * time.Hour, 10800 * time.Second},
 	}
