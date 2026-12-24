@@ -18,6 +18,8 @@ type rereads struct {
 	ctx context.Context
 	s   *store.Store
 	run func(body []byte) error
+	c   *eea.Collector
+	st  *eea.Stats
 }
 
 func newRereads(t *testing.T) rereads {
@@ -33,10 +35,12 @@ func newRereads(t *testing.T) rereads {
 	ctx, s := newStoreForCollector(t)
 	cfg := testConfig(srv.URL, srv.URL+"/metadata.csv")
 	cfg.MetadataCache = t.TempDir()
-	c := eea.NewCollector(cfg, s, shippedScorer(t))
-	return rereads{t: t, ctx: ctx, s: s, run: func(b []byte) error {
+	c := collectorAt(day2020, cfg, s, shippedScorer(t))
+	var st eea.Stats
+	return rereads{t: t, ctx: ctx, s: s, c: c, st: &st, run: func(b []byte) error {
 		body = b
-		_, err := c.RunOnce(ctx)
+		var err error
+		st, err = c.RunOnce(ctx)
 		return err
 	}}
 }
@@ -70,7 +74,7 @@ func (r rereads) wantHourly(want map[int]float64) {
 		if err := rows.Scan(&at, &v); err != nil {
 			r.t.Fatal(err)
 		}
-		got[int(at.Sub(time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)).Hours())+1] = v
+		got[int(at.Sub(day2020).Hours())+1] = v
 	}
 	if err := rows.Err(); err != nil {
 		r.t.Fatal(err)

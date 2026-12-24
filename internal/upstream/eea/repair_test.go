@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"kanarche.eu/internal/store"
-	"kanarche.eu/internal/upstream/eea"
 )
 
 // One import must move rows an older version stored one hour late, gap edges
@@ -55,7 +54,7 @@ func TestRunOnceRepairsRowsStoredOneHourLate(t *testing.T) {
 		}
 	}
 
-	st, err := eea.NewCollector(cfg, s, shippedScorer(t)).RunOnce(ctx)
+	st, err := collectorAt(day2020, cfg, s, shippedScorer(t)).RunOnce(ctx)
 	if err != nil {
 		t.Fatalf("RunOnce: %v", err)
 	}

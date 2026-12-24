@@ -260,3 +260,79 @@ func TestReinsertedRawRowsLeaveTheHourlyRowsAlone(t *testing.T) {
 		})
 	}
 }
+
+// newExpiredStation returns a station and a writer for hours past raw retention.
+func newExpiredStation(t *testing.T) (context.Context, *pgxpool.Pool, int64, func(want int64, rs ...store.StationReading)) {
+	t.Helper()
+	ctx, pool, s := newStore(t)
+	return ctx, pool, newStation(t, ctx, s), func(want int64, rs ...store.StationReading) {
+		t.Helper()
+		n, err := s.WriteStationHours(ctx, rs)
+		if err != nil {
+			t.Fatalf("WriteStationHours: %v", err)
+		}
+		if n != want {
+			t.Errorf("WriteStationHours changed %d rows, want %d", n, want)
+		}
+	}
+}
+
+func TestWriteStationHoursChangesOnlyWhatDiffers(t *testing.T) {
+	ctx, pool, id, write := newExpiredStation(t)
+	at := time.Date(2026, 9, 9, 8, 0, 0, 0, time.UTC)
+	next, notInFile := at.Add(time.Hour), at.Add(2*time.Hour)
+
+	write(3, p1(id, at, 31.5, "ok"), p1(id, next, 20, "no_neighbours"), p1(id, notInFile, 12, "ok"))
+	write(0, p1(id, at, 31.5, "ok"), p1(id, next, 20, "no_neighbours"))
+	write(1, p1(id, at, 33, "ok"), p1(id, next, 20, "ok"))
+	wantHourly(t, ctx, pool, id, at, 33)
+
+	write(1, p1(id, at, 33, "source_invalid"), p1(id, next, 20, "ok"))
+	write(0, p1(id, at, 33, "source_invalid"), p1(id, next, 20, "ok"))
+	if v, ok := rowAt(t, ctx, pool, hourlySQL, id, at); ok {
+		t.Errorf("hourly at %v = %v, want no row for an invalid hour", at, v)
+	}
+	wantHourly(t, ctx, pool, id, next, 20)
+	wantHourly(t, ctx, pool, id, notInFile, 12)
+
+	var raw int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM reading`).Scan(&raw); err != nil {
+		t.Fatal(err)
+	}
+	if raw != 0 {
+		t.Errorf("reading holds %d rows, want none", raw)
+	}
+}
+
+// The raw path gives the same results: usable values of one hour are averaged,
+// and the last of two rows for one time wins.
+func TestWriteStationHoursMatchesTheRawPath(t *testing.T) {
+	ctx, pool, id, write := newExpiredStation(t)
+	at := time.Date(2026, 9, 9, 8, 0, 0, 0, time.UTC)
+
+	write(1, p1(id, at, 99, "ok"), p1(id, at.Add(20*time.Minute), 20, "ok"),
+		p1(id, at.Add(40*time.Minute), 500, "out_of_range"), p1(id, at, 10, "ok"))
+
+	wantHourly(t, ctx, pool, id, at, 15)
+}
+
+// The single row of the first hour puts the batch limit in the middle of an hour.
+func TestWriteStationHoursKeepsAnHourInOneBatch(t *testing.T) {
+	ctx, pool, id, write := newExpiredStation(t)
+	at := time.Date(2026, 6, 1, 0, 0, 0, 0, time.UTC)
+	rs := []store.StationReading{p1(id, at, 15, "ok")}
+	for h := 1; h <= 1200; h++ {
+		hour := at.Add(time.Duration(h) * time.Hour)
+		rs = append(rs, p1(id, hour, 10, "ok"), p1(id, hour.Add(30*time.Minute), 20, "ok"))
+	}
+
+	write(1201, rs...)
+
+	var wrong int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM reading_hourly WHERE avg_value <> 15`).Scan(&wrong); err != nil {
+		t.Fatal(err)
+	}
+	if wrong != 0 {
+		t.Errorf("%d hours averaged from a part of their rows", wrong)
+	}
+}

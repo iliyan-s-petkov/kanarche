@@ -47,6 +47,9 @@ func shippedScorer(t *testing.T) *quality.Scorer {
 	return quality.NewScorer(cfg.Quality)
 }
 
+// fixtureDay is the day of the oldest row in testdata, so every row counts as recent.
+var fixtureDay = time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC)
+
 func TestRunOnceStoresStationsAndReadings(t *testing.T) {
 	parquet, err := os.ReadFile("testdata/spo_bg0070a_06001_100.parquet")
 	if err != nil {
@@ -76,7 +79,7 @@ func TestRunOnceStoresStationsAndReadings(t *testing.T) {
 	cfg.MetadataCache = t.TempDir()
 	cfg.MaxPayloadBytes = 64 << 20
 
-	st, err := eea.NewCollector(cfg, s, shippedScorer(t)).RunOnce(ctx)
+	st, err := collectorAt(fixtureDay, cfg, s, shippedScorer(t)).RunOnce(ctx)
 	if err != nil {
 		t.Fatalf("RunOnce: %v", err)
 	}
@@ -338,7 +341,7 @@ func TestRunOnceFlagsAnImplausibleReadingAndKeepsItOutOfAggregates(t *testing.T)
 	// below fails if the scorer is ever allowed to overwrite EEA's own flag.
 	tight := quality.NewScorer(config.Quality{Ranges: map[string]config.Range{"P2": {Min: 1e6, Max: 2e6}}})
 
-	st, err := eea.NewCollector(cfg, s, tight).RunOnce(ctx)
+	st, err := collectorAt(fixtureDay, cfg, s, tight).RunOnce(ctx)
 	if err != nil {
 		t.Fatalf("RunOnce: %v", err)
 	}
