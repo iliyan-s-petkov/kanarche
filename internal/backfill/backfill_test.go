@@ -3,6 +3,7 @@ package backfill_test
 import (
 	"context"
 	"log/slog"
+	"maps"
 	"math"
 	"os"
 	"strings"
@@ -678,5 +679,71 @@ func TestWriteBucketsIsIdempotent(t *testing.T) {
 	}
 	if n != 1 {
 		t.Errorf("reading_hourly rows = %d, want 1", n)
+	}
+}
+
+func TestParseWindow(t *testing.T) {
+	w, err := backfill.ParseWindow("2026-12-24T08:00:00Z", "2026-12-24T12:00:00+02:00")
+	if err != nil {
+		t.Fatalf("ParseWindow: %v", err)
+	}
+	if want := time.Date(2026, 12, 24, 10, 0, 0, 0, time.UTC); !w.To.Equal(want) {
+		t.Errorf("To = %v, want %v", w.To, want)
+	}
+
+	for name, args := range map[string][2]string{
+		"not a time":     {"08:00", "2026-12-24T10:00:00Z"},
+		"no zone":        {"2026-12-24T08:00:00", "2026-12-24T10:00:00Z"},
+		"from mid-hour":  {"2026-12-24T08:30:00Z", "2026-12-24T10:00:00Z"},
+		"to mid-hour":    {"2026-12-24T08:00:00Z", "2026-12-24T10:00:01Z"},
+		"empty window":   {"2026-12-24T08:00:00Z", "2026-12-24T08:00:00Z"},
+		"reverse window": {"2026-12-24T10:00:00Z", "2026-12-24T08:00:00Z"},
+	} {
+		if _, err := backfill.ParseWindow(args[0], args[1]); err == nil {
+			t.Errorf("%s: ParseWindow(%q, %q) accepted", name, args[0], args[1])
+		}
+	}
+}
+
+// The archive file covers a whole day, so without the window a refill replaces
+// good hours too.
+func TestWindowKeepsOtherHoursUntouched(t *testing.T) {
+	ctx, pool := migrated(t)
+	day := time.Date(2026, 12, 24, 0, 0, 0, 0, time.UTC)
+	hour := func(h int, avg float64) backfill.HourlyBucket {
+		return backfill.HourlyBucket{
+			SensorID: 1, Metric: "P1", Bucket: day.Add(time.Duration(h) * time.Hour),
+			Avg: avg, Min: avg, Max: avg, Count: 1,
+		}
+	}
+	if _, err := backfill.WriteBuckets(ctx, pool, []backfill.HourlyBucket{hour(7, 1), hour(10, 1)}); err != nil {
+		t.Fatalf("write live hours: %v", err)
+	}
+
+	w := backfill.Window{From: day.Add(8 * time.Hour), To: day.Add(10 * time.Hour)}
+	archive := []backfill.HourlyBucket{hour(6, 2), hour(7, 2), hour(8, 2), hour(9, 2), hour(10, 2)}
+	if _, err := backfill.WriteBuckets(ctx, pool, w.Filter(archive)); err != nil {
+		t.Fatalf("write refill: %v", err)
+	}
+
+	rows, err := pool.Query(ctx, `SELECT bucket, avg_value FROM reading_hourly`)
+	if err != nil {
+		t.Fatalf("query: %v", err)
+	}
+	defer rows.Close()
+	got := map[int]float64{}
+	for rows.Next() {
+		var bucket time.Time
+		var avg float64
+		if err := rows.Scan(&bucket, &avg); err != nil {
+			t.Fatalf("scan: %v", err)
+		}
+		got[bucket.UTC().Hour()] = avg
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatalf("rows: %v", err)
+	}
+	if want := map[int]float64{7: 1, 8: 2, 9: 2, 10: 1}; !maps.Equal(got, want) {
+		t.Errorf("hours = %v, want %v", got, want)
 	}
 }
