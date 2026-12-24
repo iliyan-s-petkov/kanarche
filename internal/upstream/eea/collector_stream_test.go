@@ -18,6 +18,8 @@ import (
 	"github.com/parquet-go/parquet-go"
 	"github.com/parquet-go/parquet-go/deprecated"
 
+	"kanarche.eu/internal/config"
+	"kanarche.eu/internal/quality"
 	"kanarche.eu/internal/store"
 	"kanarche.eu/internal/testsupport"
 	"kanarche.eu/internal/upstream/eea"
@@ -66,6 +68,15 @@ func parquetFileOf(t *testing.T, valueOf func(obs) int64, observations ...obs) [
 	return buf.Bytes()
 }
 
+// collectorAt runs with a fixed clock, so the fixture rows count as recent.
+func collectorAt(now time.Time, cfg config.EEA, s *store.Store, scorer *quality.Scorer) *eea.Collector {
+	c := eea.NewCollector(cfg, s, scorer)
+	c.SetClockForTesting(func() time.Time { return now })
+	return c
+}
+
+var day2020 = time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)
+
 // twoFileServer lists a.parquet then b.parquet; serve handles the file requests.
 func twoFileServer(t *testing.T, serve http.HandlerFunc) *httptest.Server {
 	t.Helper()
@@ -112,7 +123,7 @@ func TestRunOnceSumsCountersAcrossFiles(t *testing.T) {
 	cfg.MetadataCache = t.TempDir()
 	logs := captureLogs(t)
 
-	st, err := eea.NewCollector(cfg, s, shippedScorer(t)).RunOnce(ctx)
+	st, err := collectorAt(day2020, cfg, s, shippedScorer(t)).RunOnce(ctx)
 	if err != nil {
 		t.Fatalf("RunOnce: %v", err)
 	}
@@ -229,7 +240,7 @@ func TestRunOnceWritesEachFileBeforeFetchingTheNext(t *testing.T) {
 	cfg := testConfig(srv.URL, srv.URL+"/metadata.csv")
 	cfg.MetadataCache = t.TempDir()
 
-	if _, err := eea.NewCollector(cfg, s, shippedScorer(t)).RunOnce(ctx); err != nil {
+	if _, err := collectorAt(day2020, cfg, s, shippedScorer(t)).RunOnce(ctx); err != nil {
 		t.Fatalf("RunOnce: %v", err)
 	}
 	if storedAtSecondFetch != 1 {

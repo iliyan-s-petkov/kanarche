@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"kanarche.eu/internal/config"
+	"kanarche.eu/internal/ingest"
 	"kanarche.eu/internal/quality"
 	"kanarche.eu/internal/store"
 )
@@ -16,6 +17,10 @@ import (
 // writeChunkSize bounds pgx.Batch size. A cycle can carry ~2M readings
 // once history backfills; one unbounded batch would be all-or-nothing.
 const writeChunkSize = 2000
+
+// rawWriteWindow is how far back raw rows are written. It stops four days short
+// of retention, or the import would restore rows that the job has just dropped.
+const rawWriteWindow = (ingest.RawRetentionHours - 4*24) * time.Hour
 
 // StalenessWarnThreshold equals store.official_freshness_window; older EEA rows drop out of the snapshot.
 const StalenessWarnThreshold = 13 * time.Hour
@@ -193,6 +198,7 @@ func (c *Collector) RunOnce(ctx context.Context) (Stats, error) {
 
 // storeRows stores one file's rows. ids and unplaceable span the whole cycle.
 // firstRead recomputes every hourly row of the file, not only the changed ones.
+// Rows older than rawWriteWindow go to reading_hourly only.
 func (c *Collector) storeRows(ctx context.Context, rows []Row, ids map[string]int64, unplaceable map[string]bool, firstRead bool, st *Stats) error {
 	st.Rows += len(rows)
 
@@ -281,22 +287,38 @@ func (c *Collector) storeRows(ctx context.Context, rows []Row, ids map[string]in
 		})
 	}
 
+	cutoff := store.TruncateHour(c.clock().Add(-rawWriteWindow))
+	var recent, expired []store.StationReading
+	for _, r := range readings {
+		if r.Timestamp.Before(cutoff) {
+			expired = append(expired, r)
+		} else {
+			recent = append(recent, r)
+		}
+	}
+
 	// Chunked so one file's readings never queue into a single all-or-nothing
 	// pgx.Batch. Each chunk is its own round trip: a failure part-way through
 	// leaves earlier chunks durably written rather than rolling the file back.
-	for start := 0; start < len(readings); start += writeChunkSize {
+	for start := 0; start < len(recent); start += writeChunkSize {
 		end := start + writeChunkSize
-		if end > len(readings) {
-			end = len(readings)
+		if end > len(recent) {
+			end = len(recent)
 		}
-		n, err := c.store.WriteStationReadings(ctx, readings[start:end], firstRead)
+		n, err := c.store.WriteStationReadings(ctx, recent[start:end], firstRead)
 		st.Written += int(n)
 		if err != nil {
 			return err
 		}
 	}
 
-	n, err := c.store.DeleteMisplacedReadings(ctx, misplaced(readings))
+	n, err := c.store.WriteStationHours(ctx, expired)
+	st.Written += int(n)
+	if err != nil {
+		return err
+	}
+
+	n, err = c.store.DeleteMisplacedReadings(ctx, misplaced(readings))
 	st.Misplaced += int(n)
 	return err
 }

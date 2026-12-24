@@ -168,6 +168,13 @@ of gaps on the first import and close to 0 after it.
   of a file after a restart recomputes all of its hours, so an hour missing from
   `reading_hourly` is filled then. Later reads recompute only the hours of rows
   that changed, in value or in quality.
+- A file covers far more time than `reading` keeps. Rows older than
+  `rawWriteWindow` (28 days, four less than raw retention) are not written to
+  `reading`, because the retention job would drop them and the next import would
+  insert them again. `WriteStationHours` compares them with `reading_hourly`
+  and writes only the hours that differ, with the same quality filter. An hour
+  that turns unusable loses its hourly row. An hour that is not in the file
+  keeps it. `written` in the cycle log line counts these hourly rows too.
 - An entry in `Collector.lastFileFetch` marks a file as read. It is removed
   before the file is decoded and set again once all of its rows are stored. A
   file that fails to decode or to store counts as not read: the next cycle

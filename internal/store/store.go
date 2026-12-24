@@ -3,6 +3,7 @@ package store
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -255,15 +256,45 @@ func (s *Store) WriteStationReadings(ctx context.Context, rs []StationReading, e
 			if changed, err = changedReadings(tx.SendBatch(ctx, batch), chunk); err != nil {
 				return err
 			}
+			hours := changed
 			if everyHour {
-				return rollupStations(ctx, tx, chunk)
+				hours = chunk
 			}
-			return rollupStations(ctx, tx, changed)
+			_, err = rollupStations(ctx, tx, hours, false)
+			return err
 		})
 		if err != nil {
 			return written, err
 		}
 		written += int64(len(changed))
+	}
+	return written, nil
+}
+
+// WriteStationHours writes only the hourly rows of the given observations, for
+// hours past raw retention. An hour whose observations are all unusable loses
+// its row; unchanged rows are not rewritten. It sorts rs by time and returns
+// the number of hourly rows changed.
+func (s *Store) WriteStationHours(ctx context.Context, rs []StationReading) (int64, error) {
+	slices.SortStableFunc(rs, func(a, b StationReading) int { return a.Timestamp.Compare(b.Timestamp) })
+	var written int64
+	for len(rs) > 0 {
+		end := min(writeBatchLimit, len(rs))
+		// An hour split over two batches would be averaged from its parts.
+		for end < len(rs) && TruncateHour(rs[end].Timestamp).Equal(TruncateHour(rs[end-1].Timestamp)) {
+			end++
+		}
+		var n int64
+		err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+			var err error
+			n, err = rollupStations(ctx, tx, rs[:end], true)
+			return err
+		})
+		if err != nil {
+			return written, err
+		}
+		written += n
+		rs = rs[end:]
 	}
 	return written, nil
 }

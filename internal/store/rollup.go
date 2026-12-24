@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 // rollupSQL takes the quality filter as $2 rather than inlining it: usableQuality
@@ -132,11 +133,23 @@ const rollupDropUnusableSQL = `DELETE FROM reading_hourly h
 	 WHERE h.bucket = u.bucket AND h.sensor_id = u.sensor_id AND h.metric = u.metric
 	   AND h.sensor_id = ANY($2) AND h.bucket >= $3 AND h.bucket < $4`
 
-// rollupStations recomputes the hours the readings fall in. The faulty rule is
-// not applied: EEA judges each of its own hours.
-func rollupStations(ctx context.Context, tx pgx.Tx, rs []StationReading) error {
+// importedReadingSQL shadows the reading table with the given rows, so the two
+// statements above also serve hours that have no raw rows. The last of several
+// rows for one time wins, as it does in reading.
+const importedReadingSQL = `WITH reading AS (
+	 SELECT DISTINCT ON (sensor_id, metric, time) time, sensor_id, metric, value, quality
+	   FROM unnest($6::timestamptz[], $7::bigint[], $8::text[], $9::float8[], $10::quality_flag[])
+	        WITH ORDINALITY AS t(time, sensor_id, metric, value, quality, n)
+	  ORDER BY sensor_id, metric, time, n DESC)
+	 `
+
+// rollupStations recomputes the hours the readings fall in, from the reading
+// table or, if imported, from the readings themselves. It returns the number of
+// hourly rows changed. The faulty rule is not applied: EEA judges each of its
+// own hours.
+func rollupStations(ctx context.Context, tx pgx.Tx, rs []StationReading, imported bool) (int64, error) {
 	if len(rs) == 0 {
-		return nil
+		return 0, nil
 	}
 	seen := map[int64]bool{}
 	hours := make([]time.Time, 0, len(rs))
@@ -157,12 +170,34 @@ func rollupStations(ctx context.Context, tx pgx.Tx, rs []StationReading) error {
 	}
 	from, to = TruncateHour(from), TruncateHour(to).Add(time.Hour)
 
+	var changed int64
 	for _, sql := range []string{rollupDropUnusableSQL, rollupStationsSQL} {
-		if _, err := tx.Exec(ctx, sql, usableQuality, ids, from, to, hours); err != nil {
-			return err
+		var tag pgconn.CommandTag
+		var err error
+		if imported {
+			times, sensors, metrics, values, flags := readingColumns(rs)
+			tag, err = tx.Exec(ctx, importedReadingSQL+sql, usableQuality, ids, from, to, hours,
+				times, sensors, metrics, values, flags)
+		} else {
+			tag, err = tx.Exec(ctx, sql, usableQuality, ids, from, to, hours)
 		}
+		if err != nil {
+			return 0, err
+		}
+		changed += tag.RowsAffected()
 	}
-	return nil
+	return changed, nil
+}
+
+func readingColumns(rs []StationReading) (times []time.Time, sensors []int64, metrics []string, values []float64, flags []string) {
+	for _, r := range rs {
+		times = append(times, r.Timestamp)
+		sensors = append(sensors, r.SensorID)
+		metrics = append(metrics, r.Metric)
+		values = append(values, r.Value)
+		flags = append(flags, r.Quality)
+	}
+	return times, sensors, metrics, values, flags
 }
 
 // RollupAll recomputes the hourly aggregate for every bucket that raw readings
