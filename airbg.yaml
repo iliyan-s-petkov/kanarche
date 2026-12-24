@@ -394,7 +394,7 @@ series:
       max_age: "10800s"
 
 quality:
-  # Spatial outlier detection needs at least this many neighbours before its
+  # Spatial outlier detection needs at least this many neighbour sensors before its
   # verdict means anything.
   min_neighbours: 3
   # 1.4826 makes the median absolute deviation a consistent estimator of the

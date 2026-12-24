@@ -5,6 +5,10 @@ map greys them out and aggregates exclude them (spec §5.2, §6).
 
 Checks run in order and the first failure wins — clamp, range, stuck, spatial.
 
+## Spatial neighbours
+
+Each neighbour sensor counts once, for `min_neighbours` and in the median and MAD: its latest usable reading in the batch, the lower value on a tie.
+
 ## The clamp sentinel
 
 A clamp sentinel is the value an instrument reports when it has run off the top

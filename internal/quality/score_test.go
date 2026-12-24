@@ -2,6 +2,7 @@ package quality
 
 import (
 	"math"
+	"slices"
 	"testing"
 	"time"
 
@@ -525,5 +526,72 @@ func TestLoneCapCountsNeighbourSensorsNotReadings(t *testing.T) {
 	scored := loneCapScorer().Score(readings, NewHistory(12))
 	if got := flagOf(t, scored, 1); got != FlagOutOfRange {
 		t.Errorf("flag = %v, want %v", got, FlagOutOfRange)
+	}
+}
+
+func later(r upstream.Reading, d time.Duration) upstream.Reading {
+	r.Timestamp = r.Timestamp.Add(d)
+	return r
+}
+
+func TestSpatialCountsNeighbourSensorsNotReadings(t *testing.T) {
+	scored := testScorer().Score([]upstream.Reading{
+		at(1, "temperature", 22, 0),
+		at(2, "temperature", 10, 0.005),
+		at(2, "temperature", 10.1, 0.005),
+		at(3, "temperature", 10, 0.010),
+		at(3, "temperature", 10.1, 0.010),
+	}, NewHistory(12))
+	if got := flagOf(t, scored, 1); got != FlagNoNeighbours {
+		t.Errorf("flag = %v, want %v", got, FlagNoNeighbours)
+	}
+}
+
+func TestSpatialChattyNeighbourDoesNotOutweighQuietOnes(t *testing.T) {
+	readings := []upstream.Reading{
+		at(1, "temperature", 10, 0),
+		at(3, "temperature", 10, 0.010),
+		at(4, "temperature", 10.2, 0.015),
+		at(5, "temperature", 9.8, 0.020),
+	}
+	for i := range 5 {
+		readings = append(readings, later(at(2, "temperature", 30, 0.005), time.Duration(i)*time.Second))
+	}
+	scored := testScorer().Score(readings, NewHistory(12))
+	if got := flagOf(t, scored, 1); got != FlagOK {
+		t.Errorf("flag = %v, want %v", got, FlagOK)
+	}
+}
+
+func TestSpatialOutlierWithEnoughChattySensors(t *testing.T) {
+	readings := []upstream.Reading{at(1, "temperature", 22, 0)}
+	for id := int64(2); id <= 4; id++ {
+		r := at(id, "temperature", 10, float64(id)*0.005)
+		readings = append(readings, r, later(r, time.Minute))
+	}
+	scored := testScorer().Score(readings, NewHistory(12))
+	if got := flagOf(t, scored, 1); got != FlagSpatialOutlier {
+		t.Errorf("flag = %v, want %v", got, FlagSpatialOutlier)
+	}
+}
+
+// Each neighbour sends two stale 30s and then 10. Only the latest counts; on equal
+// timestamps the lower value counts. Both hold in either input order.
+func TestSpatialUsesLatestNeighbourReadingInAnyOrder(t *testing.T) {
+	for name, gap := range map[string]time.Duration{"latest": time.Minute, "tie": 0} {
+		readings := []upstream.Reading{at(1, "temperature", 10, 0)}
+		for id := int64(2); id <= 4; id++ {
+			lon := float64(id) * 0.005
+			stale := at(id, "temperature", 30, lon)
+			readings = append(readings, stale, stale, later(at(id, "temperature", 10, lon), gap))
+		}
+		for _, order := range []string{"forward", "reversed"} {
+			scored := testScorer().Score(readings, NewHistory(12))
+			i := slices.IndexFunc(scored, func(s Scored) bool { return s.Reading.SensorID == 1 })
+			if got := scored[i].Flag; got != FlagOK {
+				t.Errorf("%s %s: flag = %v, want %v", name, order, got, FlagOK)
+			}
+			slices.Reverse(readings)
+		}
 	}
 }
