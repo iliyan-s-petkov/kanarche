@@ -148,6 +148,7 @@ func TestFetchNon200(t *testing.T) {
 	defer srv.Close()
 
 	c := New(testUpstreamConfig(srv.URL))
+	c.retryPause = time.Millisecond
 	_, err := c.Fetch(context.Background())
 	if err == nil {
 		t.Fatal("expected error on non-200 status, got nil")
@@ -172,6 +173,7 @@ func TestFetchTimeout(t *testing.T) {
 	cfg := testUpstreamConfig(srv.URL)
 	cfg.RequestTimeout = 20 * time.Millisecond
 	c := New(cfg)
+	c.retryPause = time.Millisecond
 	_, err := c.Fetch(context.Background())
 	if err == nil {
 		t.Fatal("expected error on client timeout, got nil")
