@@ -60,12 +60,12 @@ func TestHomeLinksAllDistrictsAndCapitals(t *testing.T) {
 		if !strings.Contains(sec, "<h2 id=\"home-area-links-h\">"+c.heading+"</h2>") {
 			t.Errorf("%s: want heading %q", c.path, c.heading)
 		}
-		dh := strings.Index(sec, `<h3 id="home-area-links-districts-h">`+c.dLabel+`</h3>`)
-		ch := strings.Index(sec, `<h3 id="home-area-links-cities-h">`+c.cLabel+`</h3>`)
+		dh := strings.Index(sec, `<details class="link-fold"><summary><h3 id="home-area-links-districts-h">`+c.dLabel+`</h3></summary>`)
+		ch := strings.Index(sec, `<details class="link-fold"><summary><h3 id="home-area-links-cities-h">`+c.cLabel+`</h3></summary>`)
 		du := strings.Index(sec, `<ul class="home-area-links__list home-area-links__districts" aria-labelledby="home-area-links-districts-h">`)
 		cu := strings.Index(sec, `<ul class="home-area-links__list home-area-links__cities" aria-labelledby="home-area-links-cities-h">`)
 		if dh < 0 || ch < 0 || !(dh < du && du < ch && ch < cu) {
-			t.Errorf("%s: want each list under its own h3 (%d %d %d %d)", c.path, dh, du, ch, cu)
+			t.Errorf("%s: want each list in a closed fold under its own h3 (%d %d %d %d)", c.path, dh, du, ch, cu)
 		}
 		districts := listSlugs(t, sec, "districts", c.pre)
 		if len(districts) != 24 {
