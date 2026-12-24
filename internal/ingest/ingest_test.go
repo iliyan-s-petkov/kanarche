@@ -3,7 +3,9 @@ package ingest_test
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"path/filepath"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -193,12 +195,27 @@ func TestRunOncePropagatesFetchFailure(t *testing.T) {
 func TestRunOnceHandlesEmptyBatch(t *testing.T) {
 	ctx, _, ing := newIngester(t, stubFetcher{})
 
+	handler := &recordingHandlerBoundary{}
+	prev := slog.Default()
+	slog.SetDefault(slog.New(handler))
+	defer slog.SetDefault(prev)
+
 	stats, err := ing.RunOnce(ctx)
 	if err != nil {
 		t.Fatalf("RunOnce on empty batch: %v", err)
 	}
 	if stats.Written != 0 {
 		t.Errorf("Written = %d, want 0", stats.Written)
+	}
+
+	errorCount := 0
+	for _, rec := range handler.records {
+		if rec.Level == slog.LevelError && strings.Contains(rec.Message, "empty list") {
+			errorCount++
+		}
+	}
+	if errorCount != 1 {
+		t.Errorf("empty-list ERROR records = %d, want 1", errorCount)
 	}
 }
 

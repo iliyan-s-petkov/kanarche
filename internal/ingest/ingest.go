@@ -175,10 +175,14 @@ func (i *Ingester) RunOnce(ctx context.Context) (Stats, error) {
 		// Total drift is escalated to ERROR deliberately: a fetch that
 		// succeeded at the HTTP level and salvaged nothing from a non-empty
 		// payload is an upstream contract break, not a quiet day. It needs to
-		// page someone, and it is categorically different from upstream simply
-		// returning an empty array (batch.Total() == 0), which is normal and
-		// stays quiet.
+		// page someone. An empty array (batch.Total() == 0) is an error too: the
+		// configured countries always have live sensors, so it means an upstream
+		// outage, and it gets its own message.
 		switch {
+		case batch.Total() == 0:
+			slog.Error("upstream returned an empty list; storing nothing this cycle",
+				"skipped", 0,
+				"fetched", 0)
 		case batch.Skipped > 0 && len(readings) == 0:
 			slog.Error("every upstream entry was unusable — upstream schema may have changed; storing nothing this cycle",
 				"skipped", batch.Skipped,
