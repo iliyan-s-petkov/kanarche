@@ -879,10 +879,10 @@ func TestAllAreaSeriesCapsRowCount(t *testing.T) {
 	}
 }
 
-// TestAllAreaSeriesTimesOutUnderItsOwnScopedBound mirrors the AreaSeries and
-// SensorSeries timeout tests: AllAreaSeries reads across every area in one
-// query and must not inherit the pool-wide 15s statement_timeout either.
-func TestAllAreaSeriesTimesOutUnderItsOwnScopedBound(t *testing.T) {
+// TestAllAreaSeriesTimesOutUnderThePoolBound: only the snapshot build calls
+// AllAreaSeries, so it gets the pool's 15s, not the public 5s, but it is still
+// bounded.
+func TestAllAreaSeriesTimesOutUnderThePoolBound(t *testing.T) {
 	ctx, pool := migrated(t)
 	s := store.New(pool, testStoreConfig(), testSeriesTimeout)
 
@@ -910,8 +910,8 @@ func TestAllAreaSeriesTimesOutUnderItsOwnScopedBound(t *testing.T) {
 	if !errors.As(err, &pgErr) || pgErr.Code != "57014" {
 		t.Fatalf("AllAreaSeries err = %v, want SQLSTATE 57014 (query_canceled)", err)
 	}
-	if elapsed > 10*time.Second {
-		t.Errorf("took %v; the pool's 15s bound applied, not the scoped 5s", elapsed)
+	if elapsed < 10*time.Second {
+		t.Errorf("took %v; the public 5s bound applied, not the pool's 15s", elapsed)
 	}
 }
 
