@@ -1,6 +1,7 @@
 package api_test
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/url"
 	"strings"
@@ -8,6 +9,7 @@ import (
 	"time"
 
 	"kanarche.eu/internal/api"
+	"kanarche.eu/internal/ingest"
 	"kanarche.eu/internal/store"
 )
 
@@ -119,6 +121,38 @@ func TestCustomSpanTakesTheResolutionOfTheNamedPeriodThatCoversIt(t *testing.T) 
 		}
 		if bucket <= 0 {
 			t.Errorf("%s: bucket = %s, want a positive resolution", tc.name, bucket)
+		}
+	}
+}
+
+// Raw rows past retention are gone, so a short range on an old day needs the
+// hourly table or its chart is empty.
+func TestCustomPeriodOnAnOldDayReadsHourly(t *testing.T) {
+	now := time.Now().UTC()
+	retention := ingest.RawRetentionHours * time.Hour
+	for _, tc := range []struct {
+		name       string
+		from       time.Time
+		wantHourly bool
+	}{
+		{"yesterday", now.Add(-24 * time.Hour), false},
+		{"just inside retention", now.Add(-retention + time.Hour), false},
+		{"starts just past retention", now.Add(-retention - time.Hour), true},
+		{"two months ago", now.Add(-60 * 24 * time.Hour), true},
+	} {
+		d, _ := customDeps(t)
+		rec := serve(t, d, get(customURL(tc.from, tc.from.Add(23*time.Hour)), "203.0.113.65"))
+		if rec.Code != http.StatusOK {
+			t.Fatalf("%s: status = %d, want 200 (body: %s)", tc.name, rec.Code, rec.Body.String())
+		}
+		var body struct {
+			Hourly bool `json:"hourly"`
+		}
+		if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+			t.Fatalf("%s: %v", tc.name, err)
+		}
+		if body.Hourly != tc.wantHourly {
+			t.Errorf("%s: hourly = %v, want %v", tc.name, body.Hourly, tc.wantHourly)
 		}
 	}
 }
