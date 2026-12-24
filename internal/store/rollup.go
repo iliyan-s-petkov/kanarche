@@ -120,6 +120,8 @@ const rollupStationsSQL = rollupSetSelectSQL + `
 
 // rollupDropUnusableSQL removes hours whose raw readings are all unusable. An
 // hour with no raw readings at all is kept: raw retention is the shorter one.
+// The delete repeats the sensor filter: without it Postgres reads the hourly
+// rows of every sensor.
 const rollupDropUnusableSQL = `DELETE FROM reading_hourly h
 	 USING (SELECT time_bucket('1 hour', time) AS bucket, sensor_id, metric
 	          FROM reading
@@ -128,7 +130,7 @@ const rollupDropUnusableSQL = `DELETE FROM reading_hourly h
 	         GROUP BY 1, 2, 3
 	        HAVING bool_and(quality <> ALL($1::quality_flag[]))) u
 	 WHERE h.bucket = u.bucket AND h.sensor_id = u.sensor_id AND h.metric = u.metric
-	   AND h.bucket >= $3 AND h.bucket < $4`
+	   AND h.sensor_id = ANY($2) AND h.bucket >= $3 AND h.bucket < $4`
 
 // rollupStations recomputes the hours the readings fall in. The faulty rule is
 // not applied: EEA judges each of its own hours.
