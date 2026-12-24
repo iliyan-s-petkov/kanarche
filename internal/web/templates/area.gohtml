@@ -472,15 +472,15 @@
 {{end}}
 {{with .AreaChildrenBlock}}
 <div class="area-links__block">
-{{if .Heading}}<h2>{{.Heading}}</h2>
-<p>{{.Intro}}</p>{{else}}<h2>{{.Label}}</h2>{{end}}
-<ul>{{range .Items}}<li><a class="link" href="{{$.Path (printf "/area/%s" .Slug)}}">{{.Name}}</a></li>{{end}}</ul>
+{{if .Fold}}<details class="link-fold"><summary>{{end}}<h2>{{or .Heading .Label}}</h2>{{if .Fold}}</summary>{{end}}
+{{with .Intro}}<p>{{.}}</p>
+{{end}}<ul>{{range .Items}}<li><a class="link" href="{{$.Path (printf "/area/%s" .Slug)}}">{{.Name}}</a></li>{{end}}</ul>{{if .Fold}}</details>{{end}}
 </div>
 {{end}}
 {{with .AreaNearestBlock}}
 <div class="area-links__block">
-<h2>{{.Label}}</h2>
-<ul>{{range .Items}}<li><a class="link" href="{{$.Path (printf "/area/%s" .Slug)}}">{{.Name}}</a></li>{{end}}</ul>
+{{if .Fold}}<details class="link-fold"><summary>{{end}}<h2>{{.Label}}</h2>{{if .Fold}}</summary>{{end}}
+<ul>{{range .Items}}<li><a class="link" href="{{$.Path (printf "/area/%s" .Slug)}}">{{.Name}}</a></li>{{end}}</ul>{{if .Fold}}</details>{{end}}
 </div>
 {{end}}
 </nav>

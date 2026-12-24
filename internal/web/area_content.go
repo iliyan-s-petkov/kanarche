@@ -37,6 +37,9 @@ type AreaLinkBlock struct {
 	Intro   string
 }
 
+// Fold reports whether the list is long enough to start closed.
+func (b AreaLinkBlock) Fold() bool { return len(b.Items) > 8 }
+
 // ParentChain returns meta's ancestors, immediate parent first and the root
 // oblast last — "" ParentSlug (an oblast itself) yields an empty chain. Owned
 // here, by name, so the SEO5 JSON-LD BreadcrumbList can call it once both
