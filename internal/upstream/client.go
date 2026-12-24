@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"strconv"
 	"strings"
@@ -158,7 +159,11 @@ type Client struct {
 	maxPayload int64
 	userAgent  string
 	http       *http.Client
+	// retryPause is zero when the poll interval has no room for a second attempt.
+	retryPause time.Duration
 }
+
+const retryPause = 10 * time.Second
 
 // New builds a Client from configuration. maxPayload bounds what will be read
 // from upstream, so a malformed or hostile response cannot exhaust memory.
@@ -170,12 +175,17 @@ type Client struct {
 // question, and widening one without the other produced either a silently
 // BG-only map or sensors fetched and then thrown away.
 func New(cfg config.Upstream) *Client {
-	return &Client{
+	c := &Client{
 		baseURL:    fetchURL(cfg.URL, cfg.Countries),
 		maxPayload: cfg.MaxPayloadBytes,
 		userAgent:  cfg.UserAgent,
 		http:       &http.Client{Timeout: cfg.RequestTimeout},
 	}
+	// Two timed-out attempts and the pause must fit in one poll interval.
+	if 2*cfg.RequestTimeout+retryPause <= cfg.PollInterval {
+		c.retryPause = retryPause
+	}
+	return c
 }
 
 // fetchURL joins the configured base to sensor.community's country filter
@@ -192,31 +202,49 @@ func fetchURL(base string, countries []string) string {
 	return base + "country=" + strings.Join(countries, ",")
 }
 
+// Fetch retries a transport error or a 5xx exactly once. The API is run by
+// volunteers, so never more than one extra request per call.
 func (c *Client) Fetch(ctx context.Context) (Batch, error) {
+	batch, retryable, err := c.fetchOnce(ctx)
+	if !retryable || c.retryPause == 0 || ctx.Err() != nil {
+		return batch, err
+	}
+	slog.Warn("upstream fetch failed, retrying once", "error", err, "pause", c.retryPause)
+	select {
+	case <-ctx.Done():
+		return batch, err
+	case <-time.After(c.retryPause):
+	}
+	batch, _, err = c.fetchOnce(ctx)
+	return batch, err
+}
+
+// fetchOnce makes one request. retryable reports a failure worth a second try.
+func (c *Client) fetchOnce(ctx context.Context) (_ Batch, retryable bool, _ error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.baseURL, nil)
 	if err != nil {
-		return Batch{}, err
+		return Batch{}, false, err
 	}
 	req.Header.Set("User-Agent", c.userAgent)
 
 	resp, err := c.http.Do(req)
 	if err != nil {
-		return Batch{}, fmt.Errorf("upstream: fetch: %w", err)
+		return Batch{}, true, fmt.Errorf("upstream: fetch: %w", err)
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		return Batch{}, fmt.Errorf("upstream: status %d", resp.StatusCode)
+		return Batch{}, resp.StatusCode >= 500, fmt.Errorf("upstream: status %d", resp.StatusCode)
 	}
 
 	payload, err := io.ReadAll(io.LimitReader(resp.Body, c.maxPayload))
 	if err != nil {
-		return Batch{}, fmt.Errorf("upstream: read body: %w", err)
+		return Batch{}, true, fmt.Errorf("upstream: read body: %w", err)
 	}
 
 	readings, skipped, err := Normalise(payload)
 	if err != nil {
-		return Batch{}, err
+		return Batch{}, false, err
 	}
-	return Batch{Readings: readings, Skipped: skipped}, nil
+	return Batch{Readings: readings, Skipped: skipped}, false, nil
 }
