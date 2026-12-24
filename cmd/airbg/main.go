@@ -137,9 +137,18 @@ func main() {
 		ing.Loop(ctx, cfg.Upstream.PollInterval)
 
 	case "backfill":
-		if len(os.Args) < 4 {
-			fmt.Fprintln(os.Stderr, "usage: airbg backfill <sensor_id> <archive-csv-path>")
+		if len(os.Args) != 4 && len(os.Args) != 6 {
+			fmt.Fprintln(os.Stderr, "usage: airbg backfill <sensor_id> <archive-csv-path> [<from> <to>]")
 			os.Exit(2)
+		}
+		var window *backfill.Window
+		if len(os.Args) == 6 {
+			w, err := backfill.ParseWindow(os.Args[4], os.Args[5])
+			if err != nil {
+				slog.Error("backfill", "error", err)
+				os.Exit(1)
+			}
+			window = &w
 		}
 		sensorID, err := strconv.ParseInt(os.Args[2], 10, 64)
 		if err != nil {
@@ -181,6 +190,9 @@ func main() {
 		slog.Log(ctx, report.Level(cfg.Backfill), "backfill parsed archive file",
 			append([]any{"sensor_id", sensorID, "path", os.Args[3]}, report.LogAttrs()...)...)
 
+		if window != nil {
+			buckets = window.Filter(buckets)
+		}
 		n, err := backfill.WriteBuckets(ctx, pool, buckets)
 		if err != nil {
 			slog.Error("backfill", "error", err)

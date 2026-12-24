@@ -40,6 +40,42 @@ type HourlyBucket struct {
 	Count    int
 }
 
+// Window is a half-open range of whole hours, From up to but not including To.
+type Window struct {
+	From, To time.Time
+}
+
+// ParseWindow reads two RFC 3339 times. Both must fall on a whole hour, because
+// a bucket cannot be written in part.
+func ParseWindow(from, to string) (Window, error) {
+	var w Window
+	var err error
+	if w.From, err = time.Parse(time.RFC3339, from); err != nil {
+		return Window{}, fmt.Errorf("backfill: window start: %w", err)
+	}
+	if w.To, err = time.Parse(time.RFC3339, to); err != nil {
+		return Window{}, fmt.Errorf("backfill: window end: %w", err)
+	}
+	if !w.From.Equal(store.TruncateHour(w.From)) || !w.To.Equal(store.TruncateHour(w.To)) {
+		return Window{}, fmt.Errorf("backfill: window %s to %s must start and end on a whole UTC hour", from, to)
+	}
+	if !w.From.Before(w.To) {
+		return Window{}, fmt.Errorf("backfill: window start %s is not before its end %s", from, to)
+	}
+	return w, nil
+}
+
+// Filter returns the buckets inside the window.
+func (w Window) Filter(buckets []HourlyBucket) []HourlyBucket {
+	var kept []HourlyBucket
+	for _, b := range buckets {
+		if !b.Bucket.Before(w.From) && b.Bucket.Before(w.To) {
+			kept = append(kept, b)
+		}
+	}
+	return kept
+}
+
 type accumulator struct {
 	sum   float64
 	min   float64

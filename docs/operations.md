@@ -15,7 +15,7 @@ and what an operator has to know. For running it on a laptop, see
 | `collect` | Poll sensor.community on a loop, score, and store |
 | `serve` | Run the poller and the HTTP server in one process (see [Serving](#serving)) |
 | `import-areas <file.geojson> <city\|oblast\|neighbourhood\|country>` | Load boundaries and assign sensors |
-| `backfill <sensor_id> <archive-csv-path>` | Load a sensor.community archive CSV into `reading_hourly`; refuses unless the sensor is known and inside the `country` boundary |
+| `backfill <sensor_id> <archive-csv-path> [<from> <to>]` | Load a sensor.community archive CSV into `reading_hourly`; refuses unless the sensor is known and inside the `country` boundary. It overwrites every hour in the file. To fill a gap, give `<from>` and `<to>` as whole hours, for example `2026-12-24T08:00:00Z 2026-12-24T10:00:00Z`; `<to>` is not included |
 | `purge-outside-boundary` | Delete sensors (and their stored readings) outside the `country` boundary, plus readings orphaned from any sensor row; refuses to run if no `country` boundary is imported |
 | `rollup` | Bucket every raw reading into `reading_hourly`, not only those past the rollup watermark; idempotent |
 | `validate-config` | Check `airbg.yaml` plus the environment without touching a database or a listener |
