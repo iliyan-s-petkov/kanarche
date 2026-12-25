@@ -23,7 +23,7 @@ import (
 // cities and Sofia's districts.
 var (
 	countryKinds = []string{"oblast"}
-	cityKinds    = []string{"city", "neighbourhood"}
+	cityKinds    = []string{"city", "town", "neighbourhood"}
 )
 
 // areaPayload is the choropleth wire format: one entry per area, aggregate

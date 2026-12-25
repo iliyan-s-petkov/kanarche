@@ -20,7 +20,7 @@ type SensorLocation struct {
 // areaKindRank ranks an area kind by how tightly it wraps a sensor: a sensor
 // sits in an oblast and usually in a city and a neighbourhood too, and the deep
 // link wants the smallest, because that is the page whose sensor list holds it.
-var areaKindRank = map[string]int{"oblast": 1, "city": 2, "neighbourhood": 3}
+var areaKindRank = map[string]int{"oblast": 1, "city": 2, "town": 2, "neighbourhood": 3}
 
 func sensorLocationsFrom(sensors []store.SensorReading, known map[string]AreaMeta) map[int64]SensorLocation {
 	out := make(map[int64]SensorLocation, len(sensors))

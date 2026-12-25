@@ -24,10 +24,11 @@ const h1TextsFile = "../../web/e2e/area-h1-texts.json"
 var boundaryKinds = []struct{ file, kind string }{
 	{"oblasti", "oblast"},
 	{"cities", "city"},
+	{"towns", "town"},
 	{"sofia-districts", "neighbourhood"},
 }
 
-// realAreaSnapshot holds every real oblast, city and Sofia district from data/boundaries.
+// realAreaSnapshot holds every real oblast, city, town and Sofia district from data/boundaries.
 func realAreaSnapshot(t *testing.T) (*snapshot.Snapshot, []string) {
 	t.Helper()
 	snap := areaPageFixture(t)

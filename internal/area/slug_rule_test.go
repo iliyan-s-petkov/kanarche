@@ -115,6 +115,7 @@ func TestCommittedSlugsFollowTheDocumentedRule(t *testing.T) {
 	}{
 		{"../../data/boundaries/oblasti.geojson", "-oblast", 28},
 		{"../../data/boundaries/cities.geojson", "", 27},
+		{"../../data/boundaries/towns.geojson", "", 2},
 		{"../../data/boundaries/sofia-districts.geojson", "", 24},
 		{"../../data/boundaries/plovdiv-districts.geojson", "", 6},
 		{"../../data/boundaries/varna-districts.geojson", "", 5},
@@ -151,8 +152,8 @@ func TestCommittedSlugsFollowTheDocumentedRule(t *testing.T) {
 // runs on a machine with no Docker.
 func TestSlugsAreUniqueAcrossEveryFile(t *testing.T) {
 	// 6 countries (Bulgaria and the five neighbours in upstream.countries) +
-	// 28 oblasti + 27 cities + 24 Sofia, 6 Plovdiv and 5 Varna districts.
-	const wantTotal = 96
+	// 28 oblasti + 27 cities, 2 towns + 24 Sofia, 6 Plovdiv and 5 Varna districts.
+	const wantTotal = 98
 
 	// Globbed rather than listed: the list is the thing that goes stale. A
 	// sixth boundary file added without a matching edit here would otherwise

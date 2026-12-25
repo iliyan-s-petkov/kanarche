@@ -961,14 +961,14 @@ func (s *Store) CoverageThreshold() int { return s.cfg.CoverageThreshold }
 // are concave, so a child's centroid can land outside its natural parent while
 // still overlapping it more than any other candidate.
 //
-// The tier map (neighbourhood -> city, city -> oblast) is fixed in SQL rather
+// The tier map (neighbourhood -> city, city and town -> oblast) is fixed in SQL rather
 // than read from a column, because the area table has no such column and the
 // two-tier hierarchy is a property of how this site's areas are imported, not
 // of the data.
 const areaParentsSQL = `
 WITH tier AS (
     SELECT a.slug, a.kind,
-           CASE a.kind WHEN 'neighbourhood' THEN 'city' WHEN 'city' THEN 'oblast' END AS parent_kind
+           CASE a.kind WHEN 'neighbourhood' THEN 'city' WHEN 'city' THEN 'oblast' WHEN 'town' THEN 'oblast' END AS parent_kind
       FROM area a
 ),
 overlap AS (
@@ -990,7 +990,7 @@ SELECT slug, parent_slug FROM overlap WHERE rn = 1`
 var parentOverride = map[string]string{"bankya": "sofia"}
 
 // AreaParents returns the parent slug of every area that has one (every
-// 'city' and 'neighbourhood'); an oblast, or a child with no overlapping
+// 'city', 'town' and 'neighbourhood'); an oblast, or a child with no overlapping
 // candidate at all, is simply absent from the map.
 func (s *Store) AreaParents(ctx context.Context) (map[string]string, error) {
 	rows, err := s.pool.Query(ctx, areaParentsSQL)

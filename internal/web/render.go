@@ -214,6 +214,7 @@ type PageData struct {
 	// Each nil when that block has nothing to show.
 	AreaParentBlock   *AreaLinkBlock
 	AreaChildrenBlock *AreaLinkBlock
+	AreaTownsBlock    *AreaLinkBlock
 	AreaNearestBlock  *AreaLinkBlock
 	// AreaNowHTML and AreaDayHTML are the air-now and 24h sentences, fully
 	// rendered server HTML including one <p> each — see areaNowHTML and
@@ -1032,7 +1033,7 @@ func (p PageData) AreaMetricUnitsAttr() string {
 func (p PageData) AreaTier() string {
 	if p.Area != nil {
 		switch p.Area.Kind {
-		case "city":
+		case "city", "town":
 			return p.T("area.tier_city")
 		case "neighbourhood":
 			return p.T("area.tier_district")

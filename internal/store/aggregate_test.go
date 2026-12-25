@@ -1458,6 +1458,7 @@ func TestAreaParentByLargestOverlap(t *testing.T) {
 	// 8 km buffer around (23.05, 42.0) — roughly 12.4 km away, past the 8 km
 	// radius — yet its 5 km polygon still clips test-city's edge.
 	seedAreaBuffer(t, ctx, pool, "test-district", "neighbourhood", 23.20, 42.0, 5000)
+	seedAreaBuffer(t, ctx, pool, "test-town", "town", 22.8, 42.0, 5000)
 
 	parents, err := s.AreaParents(ctx)
 	if err != nil {
@@ -1471,6 +1472,9 @@ func TestAreaParentByLargestOverlap(t *testing.T) {
 	}
 	if _, ok := parents["test-oblast"]; ok {
 		t.Errorf("parents[%q] present, want absent — an oblast has no parent", "test-oblast")
+	}
+	if got, want := parents["test-town"], "test-oblast"; got != want {
+		t.Errorf(`parents["test-town"] = %q, want %q`, got, want)
 	}
 }
 

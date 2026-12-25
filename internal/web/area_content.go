@@ -79,7 +79,7 @@ func (p PageData) AreaHeading() string {
 	switch row.Kind {
 	case "oblast":
 		return strings.ReplaceAll(p.T("area.h1.oblast"), "{inline}", p.oblastFormKey(row, "seo.oblast.inline"))
-	case "city":
+	case "city", "town":
 		// Bulgarian needs "във" before В and Ф names; the _vav key exists only
 		// where the grammar needs it, so other languages fall through to city.
 		key := "area.h1.city"
@@ -96,7 +96,7 @@ func (p PageData) AreaHeading() string {
 // cityLiveDescription is the city meta description with the live PM2.5 and PM10 values.
 // It reports false when the page is stale or either value is missing, so the caller keeps the static copy.
 func (p PageData) cityLiveDescription(row AreaRow) (string, bool) {
-	if row.Kind != "city" || !row.Covered || p.stale() {
+	if !cityLike(row.Kind) || !row.Covered || p.stale() {
 		return "", false
 	}
 	pm25, ok25 := row.Values["P2"]
@@ -121,6 +121,9 @@ func (p PageData) cityLiveDescription(row AreaRow) (string, bool) {
 		"{cat}", p.T("band."+band),
 	).Replace(p.T(key)), true
 }
+
+// cityLike is true for the kinds whose page reads as a settlement: provincial capitals and other towns.
+func cityLike(kind string) bool { return kind == "city" || kind == "town" }
 
 // startsWithVav reports whether a name begins with в or ф in either case. Those
 // letters take "във" rather than "в" in the Bulgarian h1 sentence. ToLower
@@ -170,7 +173,7 @@ func (p PageData) areaSubject(row AreaRow) string {
 		return p.T("area.subject.country")
 	case "oblast":
 		return p.oblastFormRow(row)
-	case "city":
+	case "city", "town":
 		return row.Name
 	default:
 		return strings.ReplaceAll(p.T("area.subject.district"), "{name}", row.Name)
@@ -355,7 +358,7 @@ const (
 // areaCompareHTML renders the 24h mean next to the WHO and EU daily limits on a city page.
 // It is empty for other kinds and under the areaDayHTML gate, and when either metric has no 24h mean.
 func (p PageData) areaCompareHTML(row AreaRow) template.HTML {
-	if row.Kind != "city" || p.stale() || !row.Covered || !row.HasValue {
+	if !cityLike(row.Kind) || p.stale() || !row.Covered || !row.HasValue {
 		return ""
 	}
 	pm25, ok25 := row.Day24Mean["P2"]
@@ -588,7 +591,20 @@ func (rr *Renderer) buildAreaLinks(p *PageData, meta snapshot.AreaMeta, row Area
 		p.AreaParentBlock = &AreaLinkBlock{Label: p.T("area.parent"), Items: chain}
 	}
 
-	if children := rr.childrenOf(meta, snap, lang); len(children) > 0 {
+	// Towns get their own block: the oblast's "provincial capital" heading would be false for them.
+	var children, towns []AreaRow
+	for _, c := range rr.childrenOf(meta, snap, lang) {
+		if c.Kind == "town" {
+			towns = append(towns, c)
+		} else {
+			children = append(children, c)
+		}
+	}
+	if len(towns) > 0 {
+		p.AreaTownsBlock = &AreaLinkBlock{Label: p.T("area.children.towns"), Items: towns}
+	}
+
+	if len(children) > 0 {
 		label := p.T("area.children.oblast")
 		// Districts are the neighbourhood-kind children; Sofia keeps its own label, any other city names itself.
 		if children[0].Kind == "neighbourhood" {
@@ -607,7 +623,8 @@ func (rr *Renderer) buildAreaLinks(p *PageData, meta snapshot.AreaMeta, row Area
 	if meta.Kind == "neighbourhood" {
 		count = len(snap.KnownSlugs)
 	}
-	if nearest := rr.nearestSameKind(meta, snap, lang, count); len(nearest) > 0 {
+	// Towns are too few for a "nearest" list.
+	if nearest := rr.nearestSameKind(meta, snap, lang, count); len(nearest) > 0 && meta.Kind != "town" {
 		p.AreaNearestBlock = &AreaLinkBlock{Label: p.T(nearestLabelKey(meta.Kind)), Items: nearest}
 	}
 }
@@ -651,7 +668,7 @@ func (rr *Renderer) buildDirectory(snap *snapshot.Snapshot, lang string) []DirGr
 
 		var cities []AreaRow
 		for _, m := range snap.KnownSlugs {
-			if m.Kind == "city" && m.ParentSlug == ob.Slug {
+			if cityLike(m.Kind) && m.ParentSlug == ob.Slug {
 				cities = append(cities, rr.rowFrom(m, lang))
 			}
 		}

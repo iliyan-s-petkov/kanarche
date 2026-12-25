@@ -275,6 +275,16 @@
   "h1": "Качество на въздуха в Ямбол"
  },
  {
+  "slug": "botevgrad",
+  "lang": "bg",
+  "h1": "Качество на въздуха в Ботевград"
+ },
+ {
+  "slug": "kazanlak",
+  "lang": "bg",
+  "h1": "Качество на въздуха в Казанлък"
+ },
+ {
   "slug": "bankya",
   "lang": "bg",
   "h1": "Качество на въздуха в район Банкя"
@@ -668,6 +678,16 @@
   "slug": "yambol",
   "lang": "en",
   "h1": "Air quality in Yambol"
+ },
+ {
+  "slug": "botevgrad",
+  "lang": "en",
+  "h1": "Air quality in Botevgrad"
+ },
+ {
+  "slug": "kazanlak",
+  "lang": "en",
+  "h1": "Air quality in Kazanlak"
  },
  {
   "slug": "bankya",
