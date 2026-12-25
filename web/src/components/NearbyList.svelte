@@ -5,7 +5,7 @@
 </script>
 
 <details class="nearby">
-  <summary><h3 class="sensors-h3">{title} ({total})</h3></summary>
+  <summary><h2 class="sensors-h3">{title} ({total})</h2></summary>
   {#if items.length}
     <ul class="nearby__list">
       {#each items as item (item.id)}

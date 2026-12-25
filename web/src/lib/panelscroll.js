@@ -4,6 +4,7 @@ import { sectionHidden } from './panelhost.js'
 
 export function createPanelScroll({ win = window, panel, isFull = () => false }) {
   let returnY = null
+  let focused = false
   const mq = (q) => win.matchMedia?.(q).matches ?? false
   const behavior = () => (mq('(prefers-reduced-motion: reduce)') ? 'auto' : 'smooth')
   const phone = () => mq('(hover: none), (max-width: 1023px)')
@@ -31,14 +32,23 @@ export function createPanelScroll({ win = window, panel, isFull = () => false })
       if (!phone()) return
       // Already in the upper part of the screen: a second tap must not jerk the page.
       const top = el.getBoundingClientRect().top
-      if (top >= 0 && top < win.innerHeight * 0.6) return
+      if (top >= 0 && top < win.innerHeight * 0.6) {
+        // Escape works from inside the card. With nothing focused, a saved sensor may have opened by itself on load.
+        const doc = el.ownerDocument
+        if (!doc.activeElement || doc.activeElement === doc.body) return
+        focused = true
+        el.focus?.({ preventScroll: true })
+        return
+      }
       if (returnY === null) returnY = win.scrollY
       el.scrollIntoView({ behavior: behavior(), block: 'start' })
       el.focus?.({ preventScroll: true })
     },
-    // True when it scrolled back, so the caller can hand focus to the map.
+    // True when it scrolled or took focus on open, so the caller can hand focus back.
     closed() {
-      if (returnY === null) return false
+      const took = focused
+      focused = false
+      if (returnY === null) return took && !isFull()
       const top = returnY
       returnY = null
       if (isFull()) return false

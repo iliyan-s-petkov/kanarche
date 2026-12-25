@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 	"unicode"
 
 	"kanarche.eu/internal/config"
@@ -255,5 +256,34 @@ func TestTilesPreconnectOnlyWhenBasemapConfigured(t *testing.T) {
 	with := fetch(t, rendererWithTiles(t, fixture(t)), "/").Body.String()
 	if !strings.Contains(with, preconnect) {
 		t.Errorf("basemap configured but %s is missing", preconnect)
+	}
+}
+
+// RFC 9116: Contact and Expires are required, and Expires must lie ahead by less than a year.
+func TestSecurityTxt(t *testing.T) {
+	rec := fetch(t, renderer(t, fixture(t)), "/.well-known/security.txt")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET /.well-known/security.txt = %d, want 200", rec.Code)
+	}
+	if got := rec.Header().Get("Content-Type"); got != "text/plain; charset=utf-8" {
+		t.Errorf("Content-Type = %q", got)
+	}
+	fields := map[string]string{}
+	for _, line := range strings.Split(strings.TrimSpace(rec.Body.String()), "\n") {
+		name, value, _ := strings.Cut(line, ": ")
+		fields[name] = value
+	}
+	if got, want := fields["Contact"], "https://github.com/iliyan-s-petkov/kanarche/security/advisories/new"; got != want {
+		t.Errorf("Contact = %q, want %q", got, want)
+	}
+	if got := fields["Canonical"]; !strings.HasSuffix(got, "/.well-known/security.txt") {
+		t.Errorf("Canonical = %q", got)
+	}
+	expires, err := time.Parse(time.RFC3339, fields["Expires"])
+	if err != nil {
+		t.Fatalf("Expires: %v", err)
+	}
+	if left := time.Until(expires); left < 24*time.Hour || left > 365*24*time.Hour {
+		t.Errorf("Expires is %v away, want between a day and a year", left)
 	}
 }

@@ -91,3 +91,40 @@ test('keyboard focus on a list item shows the card and says nothing extra', asyn
     await page.close()
   }
 })
+
+// Below 1024px the card is in the page flow under the map, not in the map's dock.
+test('on a phone Enter moves focus into the card and Escape returns it to the list', async ({ ctx }) => {
+  const page = await ctx.newPage()
+  try {
+    await page.setViewportSize({ width: 360, height: 740 })
+    await prepareMap(page, '/en/')
+    await openList(page)
+    const first = items(page).first()
+    await first.focus()
+    // The card then opens inside the screen, where no scroll is needed.
+    await page.evaluate(() => {
+      const host = document.querySelector('[data-island="panel"]')
+      window.scrollBy({ top: host.getBoundingClientRect().top - 250, behavior: 'instant' })
+    })
+    await page.keyboard.press('Enter')
+    const card = page.locator('section.sensor-panel')
+    await expect(card).toBeFocused({ timeout: 10000 })
+
+    await page.keyboard.press('Escape')
+    await expect(card).toHaveCount(0)
+    await expect(page).not.toHaveURL(/#sensor=/)
+    await expect(first).toBeFocused()
+  } finally {
+    await page.close()
+  }
+})
+
+test('the list heading follows the page heading without a skipped level', async ({ ctx }) => {
+  const page = await ctx.newPage()
+  try {
+    await prepareMap(page, '/en/')
+    await expect(nearby(page).getByRole('heading', { level: 2 })).toHaveCount(1)
+  } finally {
+    await page.close()
+  }
+})

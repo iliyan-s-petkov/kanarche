@@ -45,14 +45,25 @@ func robotsTxt(baseURL string) string {
 	return b.String()
 }
 
-// textCacheControl is for the two text indexes, which change only on deploy,
-// so an hour at the edge is safe.
+// textCacheControl is for the text files, which change only on deploy, so an hour at the edge is safe.
 const textCacheControl = "public, max-age=3600"
 
 func (rr *Renderer) handleRobots(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 	w.Header().Set("Cache-Control", textCacheControl)
 	fmt.Fprint(w, robotsTxt(rr.baseURL))
+}
+
+// securityTxtLifetime keeps Expires under the one year RFC 9116 recommends.
+const securityTxtLifetime = 180 * 24 * time.Hour
+
+// handleSecurityTxt serves the RFC 9116 contact file. SECURITY.md holds the policy.
+func (rr *Renderer) handleSecurityTxt(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	w.Header().Set("Cache-Control", textCacheControl)
+	expires := time.Now().UTC().Add(securityTxtLifetime).Truncate(24 * time.Hour)
+	fmt.Fprintf(w, "Contact: %s/security/advisories/new\nExpires: %s\nPreferred-Languages: en, bg\nCanonical: %s/.well-known/security.txt\nPolicy: %s/blob/master/SECURITY.md\n",
+		sourceRepoURL, expires.Format(time.RFC3339), rr.baseURL, sourceRepoURL)
 }
 
 // handleLLMSTxt serves the llmstxt.org index.
