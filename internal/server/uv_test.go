@@ -14,7 +14,7 @@ import (
 	"kanarche.eu/internal/uv"
 )
 
-// Options.UV has to reach the renderer, or the pages stay silently empty.
+// Options.UV has to reach the renderer and the API, or both stay silently empty.
 func TestUVOptionReachesThePages(t *testing.T) {
 	cat, err := i18n.Load()
 	if err != nil {
@@ -36,10 +36,11 @@ func TestUVOptionReachesThePages(t *testing.T) {
 		hours = append(hours, uv.Hour{At: h, Value: 2})
 	}
 	cache := uv.NewCache(time.Hour)
-	cache.Store(map[string][]uv.Hour{"sofia": hours}, now)
+	cache.Store(map[string][]uv.Hour{"sofia": hours, "varna-oblast": hours}, now)
 	holder := snapshot.NewHolder(cfg.Series, config.Wind{})
 	holder.Store(&snapshot.Snapshot{GeneratedAt: now, KnownSlugs: map[string]snapshot.AreaMeta{
-		"sofia": {Slug: "sofia", Kind: "city", NameBG: "София", NameEN: "Sofia"},
+		"sofia":        {Slug: "sofia", Kind: "city", NameBG: "София", NameEN: "Sofia"},
+		"varna-oblast": {Slug: "varna-oblast", Kind: "oblast", NameBG: "Варна", NameEN: "Varna"},
 	}})
 	srv, err := New(Options{Config: cfg, Catalogue: cat, Snapshots: holder, UV: cache})
 	if err != nil {
@@ -52,5 +53,13 @@ func TestUVOptionReachesThePages(t *testing.T) {
 	srv.public.Handler.ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `href="/area/sofia">София</a></td>`) {
 		t.Errorf("GET /uv = %d without the Sofia row", rec.Code)
+	}
+
+	rec = httptest.NewRecorder()
+	req = httptest.NewRequest(http.MethodGet, "/api/v1/uv", nil)
+	req.Host = "localhost"
+	srv.public.Handler.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"slug":"varna-oblast"`) {
+		t.Errorf("GET /api/v1/uv = %d without the Varna province", rec.Code)
 	}
 }

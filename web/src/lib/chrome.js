@@ -2,10 +2,10 @@
 // banner, the control cluster and the player UI beside the MapLibre canvas,
 // and returns the handle mount() threads to everything else. Kept separate so
 // the pure builders it calls stay importable on their own.
-import { LEGEND_CLASSES, buildPollenRows, buildSeaRows, buildWindRow, legendRows, legendTitle, renderLegend, setPollenLegend, setWindRow } from './legend.js'
+import { LEGEND_CLASSES, buildPollenRows, buildSeaRows, buildUVRows, buildWindRow, legendRows, legendTitle, renderLegend, setPollenLegend, setWindRow } from './legend.js'
 import { createScaleDialog } from './scaledialog.js'
 import { fillSlots } from './sea.js'
-import { createInfoDialog, pollenInfoContent, seaInfoContent } from './infodialog.js'
+import { createInfoDialog, pollenInfoContent, seaInfoContent, uvInfoContent } from './infodialog.js'
 import { mountFullscreen, mountZoom, mountLocate, mountOrientation, mountReset } from './mapcontrols.js'
 import { mountLayers, styleMeta } from './maplayers.js'
 import { setSensorStatus } from './sensorfilter.svelte.js'
@@ -203,7 +203,7 @@ export function mountChrome(el, cfg) {
     },
   })
   el.appendChild(scaleDialog.el)
-  // The pollen and bathing-water sections' (i) share one dialog.
+  // The pollen, UV and bathing-water sections' (i) share one dialog.
   const infoDialog = createInfoDialog(el.ownerDocument, { closeLabel: cfg.t.close })
   el.appendChild(infoDialog.el)
 
@@ -454,16 +454,22 @@ export function mountChrome(el, cfg) {
   const pollenRows = cfg.pollenLayer && cfg.t.pollen
     ? buildPollenRows(cfg.t.pollen, () => infoDialog.show(pollenInfoContent(cfg.t.pollen.info)))
     : null
-  // The metric key's title, kept so switching pollen off can put it back on the folded pill.
+  const uvRows = cfg.uvLayer && cfg.t.uv
+    ? buildUVRows(cfg.t.uv, () => infoDialog.show(uvInfoContent(cfg.t.uv.info, cfg.uvHref)))
+    : null
+  // The metric key's title, kept so switching a province layer off can put it back on the folded pill.
   let metricTitle = ''
-  const applyPollenLegend = () => {
-    if (!pollenRows) return
-    const on = !pollenRows.hidden
-    setPollenLegend(legend, on, on ? cfg.t.pollen.legend : metricTitle)
+  // The title of the province layer that is on; the menu allows one at a time.
+  const provinceTitle = () => (pollenRows && !pollenRows.hidden && cfg.t.pollen.legend)
+    || (uvRows && !uvRows.hidden && cfg.t.uv.legend) || ''
+  const applyProvinceLegend = () => {
+    if (!pollenRows && !uvRows) return
+    const title = provinceTitle()
+    setPollenLegend(legend, !!title, title || metricTitle)
   }
-  // The caption describes the hex cells, which pollen replaces.
+  // The caption describes the hex cells, which the province layers replace.
   const applyTierLine = () => {
-    tierLine.hidden = !tierLine.textContent || (pollenRows ? !pollenRows.hidden : false)
+    tierLine.hidden = !tierLine.textContent || !!provinceTitle()
   }
   const showLegend = ({ bands, tier, metric, scale }) => {
     const metricName = cfg.metricLabels[metric]
@@ -492,7 +498,8 @@ export function mountChrome(el, cfg) {
     legend.appendChild(windRow)
     if (seaRows) legend.appendChild(seaRows)
     if (pollenRows) legend.appendChild(pollenRows)
-    applyPollenLegend()
+    if (uvRows) legend.appendChild(uvRows)
+    applyProvinceLegend()
     // Bootstrap call: keep the server-rendered caption.
     if (tier === null) return
     const text = cfg.t.tier[tier] ?? ''
@@ -537,7 +544,12 @@ export function mountChrome(el, cfg) {
     },
     showPollen(on) {
       if (pollenRows) pollenRows.hidden = !on
-      applyPollenLegend()
+      applyProvinceLegend()
+      applyTierLine()
+    },
+    showUV(on) {
+      if (uvRows) uvRows.hidden = !on
+      applyProvinceLegend()
       applyTierLine()
     },
     showWind(on, text, mode = 'streaks') {

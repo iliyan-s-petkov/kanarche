@@ -1,5 +1,6 @@
 import { SEA_CLASSES } from './sea.js'
 import { POLLEN_LEVELS, pollenVar } from './pollen.js'
+import { UV_COLOURS } from './uv.js'
 import { rampGradient } from './ramp.js'
 import { outlineSwatch } from './classoutline.js'
 import { bandRange } from './scaleinfo.js'
@@ -309,20 +310,31 @@ export function buildSeaRows(t, colours, onInfo) {
 
 // The pollen key: a heading and one swatch per level; app.css colours each from its --pollen-* token.
 export function buildPollenRows(t, onInfo) {
+  return keyRows('scale__pollen', t, POLLEN_LEVELS.map((l) =>
+    [swatch('currentColor', `legend-swatch legend-swatch--pollen legend-swatch--${pollenVar(l).slice(2)}`), t.levels[l]]), onInfo)
+}
+
+// The UV key: five rows in the UV page's colours.
+export function buildUVRows(t, onInfo) {
+  return keyRows('scale__uv', t, t.levels.map((text, i) => [swatch(UV_COLOURS[i], 'legend-swatch legend-swatch--uv'), text]), onInfo)
+}
+
+// A province layer's key section, hidden until the layer is on.
+function keyRows(cls, t, rows, onInfo) {
   const wrap = document.createElement('div')
-  wrap.className = 'scale__pollen'
+  wrap.className = cls
   wrap.hidden = true
   const head = document.createElement('p')
-  head.className = 'scale__pollen-head'
+  head.className = `${cls}-head`
   head.textContent = t.legend
   wrap.appendChild(head)
-  for (const l of POLLEN_LEVELS) {
+  for (const [mark, label] of rows) {
     const row = document.createElement('span')
     row.className = 'legend__row'
     const text = document.createElement('span')
     text.className = 'legend__label'
-    text.textContent = t.levels[l]
-    row.append(swatch('currentColor', `legend-swatch legend-swatch--pollen legend-swatch--${pollenVar(l).slice(2)}`), text)
+    text.textContent = label
+    row.append(mark, text)
     wrap.appendChild(row)
   }
   const info = sectionInfo(t.info, onInfo)
@@ -330,7 +342,7 @@ export function buildPollenRows(t, onInfo) {
   return wrap
 }
 
-// Pollen on: the metric's title (with its (i)), bar and no-data row step aside, and the folded pill names `title`.
+// Pollen or UV on (the class keeps pollen's name): the metric's title (with its (i)), bar and no-data row step aside, and the folded pill names `title`.
 export function setPollenLegend(el, on, title) {
   el.classList.toggle('scale--pollen', on)
   for (const s of ['.scale__label', '.scale__bands', '.scale__none']) {

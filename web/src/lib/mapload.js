@@ -41,6 +41,10 @@ import { setBoundaries } from './mapboundaries.js'
 import { seaLayout, seaPaint, setSea } from './mapsea.js'
 import { SEA_IMAGE_ID, SEA_LAYER_ID, SEA_SOURCE_ID } from './sea.js'
 import { setPollen } from './mappollen.js'
+import { setUV } from './mapuv.js'
+import {
+  UV_FILL_LAYER_ID, UV_LINE_LAYER_ID, UV_NUMBER_LAYER_ID, UV_SOURCE_ID, UV_NUMBER_SOURCE_ID, uvNumberLayout,
+} from './uv.js'
 import {
   POLLEN_FILL_LAYER_ID, POLLEN_LINE_LAYER_ID, POLLEN_SOURCE_ID, pollenAttribution,
 } from './pollen.js'
@@ -61,7 +65,7 @@ import { deferFirstOn } from './deferfirst.js'
 
 // Named rather than positional: windState and boundaryState are structurally
 // identical objects, so a transposed pair would be silent here and at runtime.
-export function installMapLoad({ map, state, cfg, chrome, vs, windState, boundaryState, seaState = {}, pollenState = {}, onMoveEnd, subs }) {
+export function installMapLoad({ map, state, cfg, chrome, vs, windState, boundaryState, seaState = {}, pollenState = {}, uvState = {}, onMoveEnd, subs }) {
   // Resolved once the first data paint has run; the deferred wind and outlines wait on it.
   let markDataPainted
   const dataPainted = new Promise((resolve) => { markDataPainted = resolve })
@@ -166,6 +170,7 @@ export function installMapLoad({ map, state, cfg, chrome, vs, windState, boundar
     // skips the relayout when the size is unchanged.
     map.on('resize', () => {
       map.setLayoutProperty(HEX_LABEL_LAYER_ID, 'text-size', hexLabelSize(mapInlineSize(map)))
+      if (cfg.uvLayer) map.setLayoutProperty(UV_NUMBER_LAYER_ID, 'text-size', uvNumberLayout(mapInlineSize(map))['text-size'])
     })
 
     // Between the grid and the markers: the outlines frame the readings, so
@@ -217,6 +222,38 @@ export function installMapLoad({ map, state, cfg, chrome, vs, windState, boundar
         source: POLLEN_SOURCE_ID,
         layout: { visibility: 'none' },
         paint: boundaryLinePaint(cfg),
+      })
+    }
+
+    // UV provinces and their numbers, in the same place in the stack as pollen.
+    if (cfg.uvLayer) {
+      map.addSource(UV_SOURCE_ID, {
+        type: 'geojson',
+        data: emptyCollection(),
+        attribution: pollenAttribution(cfg.t.uv.credit, cfg.pollenCreditURL),
+      })
+      map.addLayer({
+        id: UV_FILL_LAYER_ID,
+        type: 'fill',
+        source: UV_SOURCE_ID,
+        layout: { visibility: 'none' },
+        paint: { 'fill-opacity': 0 },
+      })
+      map.addLayer({
+        id: UV_LINE_LAYER_ID,
+        type: 'line',
+        source: UV_SOURCE_ID,
+        layout: { visibility: 'none' },
+        paint: boundaryLinePaint(cfg),
+      })
+      map.addSource(UV_NUMBER_SOURCE_ID, { type: 'geojson', data: emptyCollection() })
+      map.addLayer({
+        id: UV_NUMBER_LAYER_ID,
+        type: 'symbol',
+        source: UV_NUMBER_SOURCE_ID,
+        layout: { ...uvNumberLayout(mapInlineSize(map)), visibility: 'none' },
+        // Dark text with a white halo, as on the cells.
+        paint: labelPaint(cfg),
       })
     }
 
@@ -401,7 +438,16 @@ export function installMapLoad({ map, state, cfg, chrome, vs, windState, boundar
       id: 'pollen',
       label: cfg.t.pollen.toggle,
       defaultOff: true,
+      exclusive: 'province-fill',
       apply: (on) => setPollen(map, cfg, chrome, pollenState, on),
+    }] : []
+
+    const uvViews = cfg.uvLayer ? [{
+      id: 'uv',
+      label: cfg.t.uv.toggle,
+      defaultOff: true,
+      exclusive: 'province-fill',
+      apply: (on) => setUV(map, cfg, chrome, uvState, on),
     }] : []
 
     // Here and not in mountChrome: the options are the style's own groups, and
@@ -411,7 +457,7 @@ export function installMapLoad({ map, state, cfg, chrome, vs, windState, boundar
     installLayers(map, chrome.layersUI, {
       labels: cfg.t.layers,
       caption: cfg.t.layersCaption,
-      views: [...chrome.layerViews, ...sourceViews, chrome.inactiveView, faultyView, windView, seaView, ...pollenViews, boundaryView],
+      views: [...chrome.layerViews, ...sourceViews, chrome.inactiveView, faultyView, windView, seaView, ...pollenViews, ...uvViews, boundaryView],
     })
 
     setSourceViewAvailability(chrome, cfg.metric, cfg.t, state.coverage, state.communityDownSince)

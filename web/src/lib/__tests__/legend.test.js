@@ -456,7 +456,7 @@ describe('legend section separators', () => {
   const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..', 'internal', 'web', 'static', 'app.css'), 'utf8')
 
   it('restores the rule on a pollen-mode section that follows a visible one', () => {
-    for (const next of ['.scale__sea', '.scale__pollen']) {
+    for (const next of ['.scale__sea', '.scale__pollen', '.scale__uv']) {
       const re = new RegExp(`\\.scale--pollen > [^{]*:not\\(\\[hidden\\]\\) ~ \\.scale__${next.slice(8)}(?![\\w-])[^{]*\\{[^}]*border-block-start:\\s*1px solid`)
       expect(re.test(css), `no separator restored above ${next}`).toBe(true)
     }

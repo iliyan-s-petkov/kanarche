@@ -13,7 +13,9 @@ describe('no literal colours in web/src', () => {
       it(`${root}/${name}`, () => {
         const src = readFileSync(join(root, name), 'utf8')
         // Strip comments first: the rationale comments legitimately name colours.
-        const code = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
+        let code = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
+        // The one mirrored list: uv.test.js pins it against internal/web/uv.go.
+        if (name === 'uv.js') code = code.replace(/^export const UV_COLOURS = \[.*\]$/m, '')
         expect(code.match(/#[0-9a-fA-F]{3,8}\b/g)).toBeNull()
       })
     }

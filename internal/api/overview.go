@@ -42,7 +42,7 @@ func Attributions(rzi bool) []Attribution {
 		},
 		{
 			Source: "open-meteo",
-			Text: "Wind forecast data by Open-Meteo.com, CC BY 4.0. Pollen forecast contains modified " +
+			Text: "Wind and UV index forecast data by Open-Meteo.com, CC BY 4.0. Pollen forecast contains modified " +
 				"Copernicus Atmosphere Monitoring Service information, via Open-Meteo.com",
 			URL: "https://open-meteo.com/",
 		},

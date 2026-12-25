@@ -128,6 +128,7 @@ func New(opts Options) (*Server, error) {
 		Breadth:        breadth,
 		Store:          opts.Store,
 		SeaSupplement:  opts.SeaSupplement,
+		UV:             opts.UV,
 		SeriesLimiter:  seriesLimiter,
 		Admission:      admission,
 		Geocoder:       geocode.New(opts.Config.Geocoder),

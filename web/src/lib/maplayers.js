@@ -220,7 +220,10 @@ export function installLayers(map, ui, { labels, caption, views = [], storage })
     remember(key, reached)
   }
 
-  const addOption = (key, text, extraClass, apply, { defer = false, defaultOff = false, mark = '', initial } = {}) => {
+  // Options that cannot be on together, by group name.
+  const peers = {}
+
+  const addOption = (key, text, extraClass, apply, { defer = false, defaultOff = false, mark = '', initial, exclusive } = {}) => {
     const label = document.createElement('label')
     label.className = extraClass ? `colmenu__opt ${extraClass}` : 'colmenu__opt'
     const input = document.createElement('input')
@@ -235,6 +238,13 @@ export function installLayers(map, ui, { labels, caption, views = [], storage })
     input.checked = typeof initial === 'boolean' ? initial
       : defaultOff ? state[key] === true : state[key] !== false
     input.setAttribute('data-layer-key', key)
+    const group = exclusive ? (peers[exclusive] ??= []) : []
+    // Storage with two of a group on keeps the first.
+    if (input.checked && group.some((p) => p.input.checked)) {
+      input.checked = false
+      remember(key, false)
+    }
+    group.push({ key, input, apply })
     const span = document.createElement('span')
     span.textContent = text
     label.appendChild(input)
@@ -254,12 +264,27 @@ export function installLayers(map, ui, { labels, caption, views = [], storage })
     input.addEventListener('change', () => {
       const asked = input.checked
       remember(key, asked)
+      // The others go off BEFORE this apply: switching off restores what this one hides.
+      if (asked) {
+        for (const p of group) {
+          if (p.input === input || !p.input.checked) continue
+          p.input.checked = false
+          remember(p.key, false)
+          p.apply(false)
+        }
+      }
       Promise.resolve(apply(asked)).then((reached) => settle(input, key, asked, reached))
     })
     // Applied at build time too, or a stored `false` would be a checkbox that
     // says the layer is off over a map still drawing it.
-    if (defer) pending.push(() => apply(input.checked))
-    else apply(input.checked)
+    // An exclusive layer remembered on can find no data: untick it then too.
+    const first = () => {
+      const asked = input.checked
+      const reached = apply(asked)
+      if (exclusive) Promise.resolve(reached).then((r) => settle(input, key, asked, r))
+    }
+    if (defer) pending.push(first)
+    else first()
     return input
   }
 
@@ -276,6 +301,7 @@ export function installLayers(map, ui, { labels, caption, views = [], storage })
       defaultOff: view.defaultOff === true,
       mark: view.mark || '',
       initial: view.initial,
+      exclusive: view.exclusive,
     })
   }
 
