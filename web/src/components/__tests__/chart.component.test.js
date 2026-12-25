@@ -460,6 +460,43 @@ describe('Chart.svelte', () => {
     })
   })
 
+  describe('CSV button', () => {
+    const csv = { text: { csv: 'Download CSV' }, metricLabel: 'PM2.5', valueUnit: 'µg/m³', timeLabel: 'Time' }
+    const answer = (v) => vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify(
+      { t: ['2026-08-14T00:00:00Z', '2026-08-14T01:00:00Z'].slice(0, v.length), v }), { status: 200 }))
+
+    it('saves the plotted readings under a name for the area', async () => {
+      answer([12.3, 13.1])
+      vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
+      let blob
+      URL.createObjectURL = vi.fn((b) => { blob = b; return 'blob:x' })
+      URL.revokeObjectURL = vi.fn()
+      const saved = []
+      vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function () { saved.push([this.href, this.download]) })
+      const target = render({ url: '/api/v1/area/csv/series', ...csv })
+      await vi.waitFor(() => expect(target.querySelector('.chart-csv')).not.toBeNull())
+      target.querySelector('.chart-csv').click()
+      expect(saved).toEqual([['blob:x', 'kanarche-area-csv-2026-08-14.csv']])
+      expect(blob.type).toBe('text/csv;charset=utf-8')
+      expect(await blob.text()).toContain('2026-08-14T01:00:00Z,13.1')
+    })
+
+    it('has no button in the map dock, where the menu holds it', async () => {
+      answer([12.3, 13.1])
+      vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
+      const target = render({ url: '/api/v1/area/dockcsv/series', ...csv, fill: true })
+      await vi.waitFor(() => expect(uplotCalls.length).toBe(1))
+      expect(target.querySelector('.chart-csv')).toBeNull()
+    })
+
+    it('has no button when the window is empty', async () => {
+      answer([])
+      const target = render({ url: '/api/v1/area/nocsv/series', ...csv })
+      await vi.waitFor(() => expect(target.textContent).toContain(props.empty))
+      expect(target.querySelector('.chart-csv')).toBeNull()
+    })
+  })
+
   describe('refresh stamp', () => {
     const body = (v) => new Response(JSON.stringify({ t: ['2026-08-14T00:00:00Z', '2026-08-14T01:00:00Z'], v }), { status: 200 })
 

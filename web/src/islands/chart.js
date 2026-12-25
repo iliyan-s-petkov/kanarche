@@ -66,6 +66,7 @@ export function mount(el) {
         none: d.tTextNone || '',
         captionHourly: d.tTextCaptionByHour || '',
         captionDaily: d.tTextCaptionByDay || '',
+        csv: d.tCsv || '',
       },
     },
   })

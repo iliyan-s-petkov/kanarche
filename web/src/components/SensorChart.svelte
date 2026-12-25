@@ -176,7 +176,11 @@
     { key: 'embed', label: embedLabel, run: embed },
   ])
   // The panel over the map has its own pickers; its menu keeps only what they lack.
-  const dockItems = $derived(menuItems.filter((i) => i.key === 'share' || i.key === 'embed'))
+  let csv = $state(null)
+  const dockItems = $derived([
+    ...(csv ? [{ key: 'csv', label: text.csv, run: csv }] : []),
+    ...menuItems.filter((i) => i.key === 'share' || i.key === 'embed'),
+  ])
 </script>
 
 <!-- The desktop chart controls, drawn under the map and again in the dock over it; the prefix keeps their ids apart. -->
@@ -234,7 +238,7 @@
         <p class="chart-message">{rangeInvalid}</p>
       {:else if chartSources.length}
         {#key resetToken}
-          <Chart sources={chartSources} {timeLabel} {empty} {unavailable} {periodLabel} {text} {stamp} fill title="" />
+          <Chart sources={chartSources} {timeLabel} {empty} {unavailable} {periodLabel} {text} {stamp} bind:csv fill title="" />
         {/key}
       {/if}
     </div>

@@ -314,6 +314,7 @@ function sensorChartProps(sensor, options, d, link) {
       none: d.tChartTextNone || '',
       captionHourly: d.tChartTextCaptionByHour || '',
       captionDaily: d.tChartTextCaptionByDay || '',
+      csv: d.tChartCsv || '',
     },
   }
 }

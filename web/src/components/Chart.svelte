@@ -9,6 +9,7 @@
   import { chartTooltip } from '../lib/charttooltip.js'
   import { chartText } from '../lib/charttext.js'
   import { spokenUnit } from '../lib/spokenunit.js'
+  import { chartCSV, csvName } from '../lib/chartcsv.js'
 
   // Two ways in, one way through. `url`/`lineColour`/`valueLabel` describe a
   // single line — the area chart, which has only ever had one — and `sources`
@@ -40,7 +41,7 @@
   let {
     url, lineColour, valueLabel, valueUnit = '', metricLabel = '', sources = null,
     title, timeLabel, empty, unavailable, resizable = false, fill = false,
-    periodLabel = '', text = {}, stamp = 0,
+    periodLabel = '', text = {}, stamp = 0, csv = $bindable(null),
   } = $props()
 
   const defs = $derived(sources ?? [{ url, label: valueLabel, name: metricLabel || valueLabel, colour: lineColour, scale: 'y', unit: valueUnit }])
@@ -64,6 +65,20 @@
     : null)
   let host
   let frame
+
+  function downloadCSV() {
+    const href = URL.createObjectURL(new Blob([chartCSV(defs, readings, timeLabel)], { type: 'text/csv;charset=utf-8' }))
+    const a = Object.assign(document.createElement('a'), { href, download: csvName(defs[0].url, readings) })
+    a.click()
+    // Later, not now: some browsers read the blob only after the click has returned.
+    setTimeout(() => URL.revokeObjectURL(href), 60_000)
+  }
+
+  // The map dock has no height for a button under the plot, so its owner binds the download into a menu.
+  $effect(() => {
+    csv = status === 'ok' && text.csv ? downloadCSV : null
+    return () => { csv = null }
+  })
 
   // The plot's own height. A resized frame carries an inline height the reader
   // dragged, and the series key (several lines only) sits inside it, so its strip
@@ -345,6 +360,9 @@
   {#if status === 'unavailable'}<p class="chart-message">{unavailable}</p>{/if}
   {#if status === 'empty'}<p class="chart-message">{empty}</p>{/if}
 </div>
+{#if csv && !fill}
+  <button type="button" class="btn btn--secondary chart-csv" onclick={csv}>{text.csv}</button>
+{/if}
 
 <style>
   /* The legend is built by uPlot at runtime, so its selectors are :global. It is a static key: swatch and name, no values. */

@@ -1028,6 +1028,7 @@ strong, b { font-weight: var(--weight-emphasis); }
 .chart-controls { align-items: flex-end; }
 .chart-reset { padding-inline: var(--space-3); }
 .chart-message { color: var(--fg-2); margin: var(--space-4) 0; }
+.chart-csv { margin-block-start: var(--space-2); }
 
 /* The drag handle. overflow:hidden keeps the frame's own height independent of
    the plot inside it, so recomputing the plot from clientHeight cannot make the
@@ -2335,6 +2336,7 @@ li:has(> .combobox__group) + li:has(> .combobox__group) { border-block-start: 1p
    because stacked hit boxes would overlap. Pinned by web/e2e/touch-targets.spec.js. */
 @media (hover: none) {
   .about-feedback__btn { min-block-size: 44px; }
+  .chart-csv { min-block-size: 44px; }
   :is(.masthead__brand, .langpick__btn, .colmenu__btn, .chart-reset, .map-locate-hint__btn, .map-play__btn,
     .map-window__btn, .data-refresh__btn--icon, .map-data-link .link, .about-back a, .about-step__extra p > a) {
     position: relative;
