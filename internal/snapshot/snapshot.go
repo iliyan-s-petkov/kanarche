@@ -196,6 +196,9 @@ type Snapshot struct {
 	// builds its envelope from scratch rather than from hexTiers.
 	coverage map[string]map[string]int
 
+	// communityDownSince is set only on the live snapshot, see hexPayload.CommunityDownSince.
+	communityDownSince time.Time
+
 	// Wind is the forecast overlay, and is the one Body that is legitimately
 	// empty: the layer is optional, its provider is external, and a zero value
 	// means the handler answers 503 rather than drawing a stale field.

@@ -475,6 +475,21 @@ func (s *Store) OfficialStations(ctx context.Context) ([]SensorReading, error) {
 	return out, nil
 }
 
+// CommunityLastSeen is when any community sensor last reported, or the zero time when there is none.
+// A timestamp ahead of our clock is a wrong sensor clock and is ignored.
+func (s *Store) CommunityLastSeen(ctx context.Context) (time.Time, error) {
+	var at *time.Time
+	err := s.pool.QueryRow(ctx,
+		`SELECT max(last_seen) FROM sensor WHERE source = 'sensor.community' AND last_seen <= now()`).Scan(&at)
+	if err != nil {
+		return time.Time{}, fmt.Errorf("store: community last seen: %w", err)
+	}
+	if at == nil {
+		return time.Time{}, nil
+	}
+	return at.UTC(), nil
+}
+
 // scanSensorReadings reads the projection sensorsSelect produces, for both the
 // live and the windowed query.
 func scanSensorReadings(rows pgx.Rows) ([]SensorReading, error) {

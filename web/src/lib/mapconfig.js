@@ -212,6 +212,7 @@ export function readConfig(el) {
       layers: Object.fromEntries(LAYER_ORDER.map((g) => [g, d[layerLabelKey(g)] || ''])),
       hint: d.tHint || '',
       noSources: d.tNoSources || '',
+      communityDown: d.tCommunityDown || '',
       rateLimited: d.tRateLimited || '',
       unavailable: d.tUnavailable || '',
       unscaled: d.tUnscaled || '',

@@ -335,6 +335,7 @@
   "map.panel.history_short": "Full history",
   "map.panel.resize": "Resize panel",
   "map.sheet.history": "Full history below",
+  "map.hint.community_down": "The sensor.community network has sent no data since {time}. We show only the official stations. The sensors will appear again when the data returns.",
   "map.hint.no_sources": "No networks are shown. Tick a network in Layers to see readings again.",
   "map.hint.select_area": "Select an area to see individual sensors",
   "map.label": "Air quality map",

@@ -2,6 +2,7 @@ import { motion } from './mapmotion.js'
 import { tierFor } from './tier.js'
 import { scaleFor } from './scaleinfo.js'
 import { getJSON } from './api.js'
+import { formatTime } from './freshness.js'
 import { hasScale } from './metrics.js'
 import { getSensorStatus, filterByStatus } from './sensorfilter.svelte.js'
 import { filterSensorFeatures, getShowFaulty } from './faultyfilter.svelte.js'
@@ -163,7 +164,7 @@ export async function refresh(map, state, cfg, chrome, force = false, { defer = 
   // refresh and cannot work the fallback out for itself.
   state.fellBack = effective !== tier
   setSourceViewAvailability(chrome, cfg.metric, cfg.t, state.coverage)
-  chrome.showHint(mapHint(cfg.t, { fellBack: state.fellBack, sources: getSources() }))
+  chrome.showHint(currentHint(state, cfg))
 
   // EFFECTIVE, not tier: on an area page opened at the sensor zoom with no slug
   // adopted, the dots are city aggregates while the page prints a sensor count.
@@ -322,9 +323,29 @@ export async function showArea(map, state, cfg, chrome, area) {
 // Returns '' when neither applies, because showHint's clear-on-empty is what
 // makes a hint disappear once it stops applying (see hintController in
 // chrome.js).
-export function mapHint(t, { fellBack, sources }) {
+export function mapHint(t, { fellBack, sources, outage = '' }) {
   if (sources && sources.size === 0) return t.noSources
+  if (outage) return outage
   return fellBack ? t.hint : ''
+}
+
+// outageText fills the silent-network notice, or is '' when the network reports.
+// The date is added when the outage did not begin today.
+export function outageText(t, since, now = new Date(), lang = 'bg') {
+  const at = new Date(since ?? NaN)
+  if (!t.communityDown || Number.isNaN(at.getTime())) return ''
+  const day = at.toDateString() === now.toDateString()
+    ? '' : `${at.toLocaleDateString(lang, { day: 'numeric', month: 'long' })}, `
+  return t.communityDown.replace('{time}', day + formatTime(at, lang))
+}
+
+// currentHint is the banner text for the map as it stands.
+export function currentHint(state, cfg) {
+  return mapHint(cfg.t, {
+    fellBack: state.fellBack,
+    sources: getSources(),
+    outage: outageText(cfg.t, state.communityDownSince, new Date(), cfg.lang || 'bg'),
+  })
 }
 
 // repaintSensors redraws the sensor tier from the payload already in hand.
@@ -427,6 +448,12 @@ export async function refreshHexes(map, state, cfg, fetchJSON = getJSON, { defer
   // data for the selected metric. Read off whichever body was drawn last, so a
   // window or viewport change updates it without a second request.
   state.coverage = state.hexBody?.coverage ?? null
+  // Only on a change: showHint on every pan would erase a message from another control.
+  const downSince = state.hexBody?.community_down_since ?? null
+  if (downSince !== (state.communityDownSince ?? null)) {
+    state.communityDownSince = downSince
+    state.onOutageChange?.()
+  }
   const bands = bandsFor(state.scales, cfg.metric)
   // The point tier is drawn at the size this zoom would have asked the grid for
   // — rounded the same way hexesURL rounds it, so the cell the reader sees is

@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"log/slog"
 	"math"
+	"slices"
 	"sort"
 	"time"
 
@@ -192,6 +193,11 @@ func Build(ctx context.Context, s *store.Store, h *Holder, now time.Time) (*Snap
 		return nil, err
 	}
 
+	if communitySilent(sensors) {
+		if snap.communityDownSince, err = s.CommunityLastSeen(ctx); err != nil {
+			slog.Warn("snapshot: community outage time unavailable", "error", err)
+		}
+	}
 	if err := buildHexes(snap, sensors, now); err != nil {
 		return nil, err
 	}
@@ -347,6 +353,11 @@ func buildAreas(ctx context.Context, s *store.Store, h *Holder, snap *Snapshot, 
 	return seriesBySlug, nil
 }
 
+// communitySilent reports that no community sensor has a fresh reading, so the map shows official stations only.
+func communitySilent(sensors []store.SensorReading) bool {
+	return !slices.ContainsFunc(sensors, func(sr store.SensorReading) bool { return sourceOf(sr) == "sensor.community" })
+}
+
 // buildHexes bins sensors into every published hex tier and the point tier.
 //
 // sensors is the one fetch Build made, not a second query: the grid is a
@@ -367,6 +378,7 @@ func buildHexes(snap *Snapshot, sensors []store.SensorReading, now time.Time) er
 	for _, res := range HexTiersKM {
 		p := hexPayloadFrom(now, usable, res)
 		p.Coverage = snap.coverage
+		p.CommunityDownSince = snap.communityDownSince
 		snap.hexTiers[res] = p
 	}
 	var err error

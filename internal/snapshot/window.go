@@ -102,6 +102,8 @@ func (s *Snapshot) windowShell() *Snapshot {
 	// Window() on one is the identity and cannot recurse.
 	w := *s
 	w.Windows = nil
+	// A window still averages the community readings from before the outage.
+	w.communityDownSince = time.Time{}
 
 	// Its own cache, not the live snapshot's: the assignment above copied the
 	// pointer, and a window's bodies are not the live ones under the same key.

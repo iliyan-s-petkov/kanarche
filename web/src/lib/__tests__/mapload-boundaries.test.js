@@ -12,7 +12,7 @@ vi.mock('../mapboundaries.js', () => ({ setBoundaries: h.setBoundaries }))
 // initData stands for the first data paint: it settles when the test says so.
 vi.mock('../mapdata.js', () => ({
   refresh: vi.fn(), refreshHexes: vi.fn(), onMetricChange: vi.fn(), applyMetricColours: vi.fn(),
-  mapHint: vi.fn(), repaintSensors: vi.fn(), setSourceViewAvailability: vi.fn(), mapInlineSize: () => 400,
+  currentHint: vi.fn(), repaintSensors: vi.fn(), setSourceViewAvailability: vi.fn(), mapInlineSize: () => 400,
   initData: () => new Promise((resolve) => { h.openInit = resolve }),
 }))
 vi.mock('../idle.js', () => ({ whenRenderSettled: () => Promise.resolve() }))
