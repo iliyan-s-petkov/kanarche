@@ -140,7 +140,7 @@ func TestLLMSTxtIsServedAsPlainText(t *testing.T) {
 }
 
 // llmsPages are the paths the llms.txt file must link, in its own format.
-var llmsPages = []string{"/", "/en/", "/areas", "/ranking", "/about", "/about-the-data", "/licences", "/privacy", "/sitemap.xml"}
+var llmsPages = []string{"/", "/en/", "/areas", "/ranking", "/uv", "/about", "/about-the-data", "/licences", "/privacy", "/sitemap.xml"}
 
 func TestLLMSTxtHasH1AndEveryPageURL(t *testing.T) {
 	body := fetch(t, renderer(t, fixture(t)), "/llms.txt").Body.String()

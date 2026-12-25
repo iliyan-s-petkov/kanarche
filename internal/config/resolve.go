@@ -20,6 +20,7 @@ type Config struct {
 	Upstream   Upstream
 	Wind       Wind
 	Pollen     Pollen
+	UV         UV
 	EEA        EEA
 	Cloudflare Cloudflare
 	Sea        Sea
@@ -164,6 +165,20 @@ type Wind struct {
 	PointsPerReq    int
 	MaxPayloadBytes int64
 	Retention       time.Duration
+}
+
+// UV configures the UV index forecast, kept in memory.
+type UV struct {
+	Enabled bool
+	URL     string
+	// UserAgent is derived from Listen.BaseURL.
+	UserAgent       string
+	PollInterval    time.Duration
+	RetryInterval   time.Duration
+	StaleAfter      time.Duration
+	RequestTimeout  time.Duration
+	PointsPerReq    int
+	MaxPayloadBytes int64
 }
 
 // Pollen configures the CAMS pollen forecast collector and table.
@@ -584,6 +599,17 @@ func resolve(r *raw) Config {
 			PointsPerReq:    *r.Wind.PointsPerReq,
 			MaxPayloadBytes: *r.Wind.MaxPayloadBytes,
 			Retention:       r.Wind.Retention.Std(),
+		},
+		UV: UV{
+			Enabled:         *r.UV.Enabled,
+			URL:             *r.UV.URL,
+			UserAgent:       CollectorUserAgent(*r.Listen.BaseURL),
+			PollInterval:    r.UV.PollInterval.Std(),
+			RetryInterval:   r.UV.RetryInterval.Std(),
+			StaleAfter:      r.UV.StaleAfter.Std(),
+			RequestTimeout:  r.UV.RequestTimeout.Std(),
+			PointsPerReq:    *r.UV.PointsPerReq,
+			MaxPayloadBytes: *r.UV.MaxPayloadBytes,
 		},
 		Pollen: Pollen{
 			Enabled:         *r.Pollen.Enabled,

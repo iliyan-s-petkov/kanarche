@@ -30,6 +30,7 @@ import (
 	"kanarche.eu/internal/upstream/cloudflare"
 	"kanarche.eu/internal/upstream/eea"
 	"kanarche.eu/internal/upstream/rzi"
+	"kanarche.eu/internal/uv"
 	"kanarche.eu/internal/web"
 	"kanarche.eu/internal/wind"
 
@@ -390,6 +391,8 @@ func runServe(ctx context.Context, cfg config.Config, apiPool, collectorPool *pg
 	}
 	holder := snapshot.NewHolder(cfg.Series, windCfg, holderOpts...)
 	pub := server.NewPublisher(collectorStore, holder, log)
+	// In memory only, so just serve fills it.
+	uvCache := uv.NewCache(cfg.UV.StaleAfter)
 
 	cat, err := i18n.LoadWithOverrides(cfg.I18n.Dir)
 	if err != nil {
@@ -428,6 +431,7 @@ func runServe(ctx context.Context, cfg config.Config, apiPool, collectorPool *pg
 		Store:         apiStore,
 		Publisher:     pub,
 		SeaSupplement: seaSupplementMeta(sup),
+		UV:            uvCache,
 		Logger:        log,
 	})
 	if err != nil {
@@ -495,6 +499,18 @@ func runServe(ctx context.Context, cfg config.Config, apiPool, collectorPool *pg
 		}()
 	} else {
 		close(pollenDone)
+	}
+
+	// Forecast for the big cities and area pages, kept in memory.
+	uvDone := make(chan struct{})
+	if cfg.UV.Enabled {
+		uc := uv.NewCollector(cfg.UV, uvCache, holder)
+		go func() {
+			defer close(uvDone)
+			uc.Loop(pollCtx)
+		}()
+	} else {
+		close(uvDone)
 	}
 
 	// Runs on cfg.EEA.PollInterval, sharing the collector pool.
@@ -576,6 +592,7 @@ func runServe(ctx context.Context, cfg config.Config, apiPool, collectorPool *pg
 	<-polled
 	<-windDone
 	<-pollenDone
+	<-uvDone
 	<-retryDone
 	<-eeaDone
 	<-cfDone

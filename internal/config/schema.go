@@ -17,6 +17,7 @@ type raw struct {
 	Upstream   *rawUpstream   `yaml:"upstream"`
 	Wind       *rawWind       `yaml:"wind"`
 	Pollen     *rawPollen     `yaml:"pollen"`
+	UV         *rawUV         `yaml:"uv"`
 	EEA        *rawEEA        `yaml:"eea"`
 	Cloudflare *rawCloudflare `yaml:"cloudflare"`
 	Sea        *rawSea        `yaml:"sea"`
@@ -168,6 +169,18 @@ type rawPollen struct {
 type rawPollenSpecies struct {
 	Name   *string    `yaml:"name"`
 	Levels *[]float64 `yaml:"levels"`
+}
+
+// rawUV configures the UV index forecast; see airbg.yaml uv.
+type rawUV struct {
+	Enabled         *bool     `yaml:"enabled"`
+	URL             *string   `yaml:"url"`
+	PollInterval    *Duration `yaml:"poll_interval"`
+	RetryInterval   *Duration `yaml:"retry_interval"`
+	StaleAfter      *Duration `yaml:"stale_after"`
+	RequestTimeout  *Duration `yaml:"request_timeout"`
+	PointsPerReq    *int      `yaml:"points_per_request"`
+	MaxPayloadBytes *int64    `yaml:"max_payload_bytes"`
 }
 
 // rawEEA configures the official-station feed. Shaped like rawWind: enabled is

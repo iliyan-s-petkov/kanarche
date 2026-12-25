@@ -31,6 +31,7 @@ import (
 	"kanarche.eu/internal/ratelimit"
 	"kanarche.eu/internal/snapshot"
 	"kanarche.eu/internal/tiles"
+	"kanarche.eu/internal/uv"
 	"kanarche.eu/internal/web"
 )
 
@@ -45,7 +46,9 @@ type Options struct {
 	Publisher *Publisher
 	// SeaSupplement is the snapshot header data for the sea API.
 	SeaSupplement api.SeaSupplementMeta
-	Logger        *slog.Logger
+	// UV is the forecast the pages read. Nil leaves them without values.
+	UV     *uv.Cache
+	Logger *slog.Logger
 	// Pre-bound listeners, for tests that need the OS-assigned port before
 	// Run starts. Nil means Run binds Config.Listen.Addr/MetricsAddr and
 	// Config.Tiles.Addr itself, as before.
@@ -104,6 +107,7 @@ func New(opts Options) (*Server, error) {
 	if err != nil {
 		return nil, fmt.Errorf("server: renderer: %w", err)
 	}
+	renderer.SetUV(opts.UV)
 
 	limiter := ratelimit.New(opts.Config.RateLimit.API, opts.Config.RateLimit.ShardCount)
 	pageLimiter := ratelimit.New(opts.Config.RateLimit.Pages, opts.Config.RateLimit.ShardCount)

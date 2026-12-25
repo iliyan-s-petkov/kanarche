@@ -77,6 +77,7 @@ func (rr *Renderer) handlers() map[string]http.Handler {
 		}
 		h["GET "+prefix+"/areas"] = http.HandlerFunc(rr.handleIndex)
 		h["GET "+prefix+rankingPath] = http.HandlerFunc(rr.handleRanking)
+		h["GET "+prefix+uvPath] = http.HandlerFunc(rr.handleUV)
 		h["GET "+prefix+"/area/{slug}"] = http.HandlerFunc(rr.handleArea)
 		h["GET "+prefix+"/about"] = http.HandlerFunc(rr.handleAboutProject)
 		h["GET "+prefix+"/about-the-data"] = http.HandlerFunc(rr.handleAbout)
@@ -233,6 +234,9 @@ func (rr *Renderer) handleArea(w http.ResponseWriter, r *http.Request) {
 		data.AreaWHODaysHTML = ""
 	}
 	data.AreaPollen = rr.pollenBlock(snap.Pollen(meta.Slug), lang)
+	if meta.Kind != "country" {
+		data.AreaUV = rr.uvBlock(data, meta.Slug)
+	}
 	rr.buildAreaLinks(&data, meta, row, snap, lang)
 	data.AreaFacts = rr.areaFacts(data, meta, snap)
 	data.AreaFAQ = data.faqBlock(data.AreaFacts)

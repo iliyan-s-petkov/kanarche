@@ -442,6 +442,22 @@
 {{template "nearbyList" .}}
 {{end}}
 
+{{/* UV index (PageData.AreaUV). */}}
+{{with .AreaUV}}
+<section class="uv" id="uv" aria-labelledby="uv-title">
+<h2 id="uv-title">{{$.T "uv.block.heading"}}</h2>
+<p>{{.Swatch}}{{.Peak}} {{.Now}}</p>
+<div class="uv-days">
+  <figure><figcaption>{{$.T "uv.day.today"}}</figcaption>{{.Today}}</figure>
+  {{with .Tomorrow}}<figure><figcaption>{{$.T "uv.day.tomorrow"}}</figcaption>{{.}}</figure>{{end}}
+</div>
+<p class="uv-small">{{$.T "uv.block.line"}}</p>
+<p>{{.Advice}} {{$.T "uv.block.who"}} <a class="link" href="{{$.Path "/uv"}}">{{$.T "uv.block.link"}}</a></p>
+<p class="uv-small">{{$.T "uv.note"}}</p>
+<p class="uv-small"><a class="link" href="https://open-meteo.com/" rel="noopener noreferrer">{{$.T "uv.credit"}}</a></p>
+</section>
+{{end}}
+
 {{/* Pollen forecast per species and local day (PageData.AreaPollen). */}}
 {{with .AreaPollen}}
 <section id="pollen" class="pollen" aria-labelledby="pollen-title">

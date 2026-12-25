@@ -1,0 +1,55 @@
+{{/* /uv: today's UV index in the big cities and what the values mean. Copy is owner-approved. */}}
+{{define "main"}}
+<div class="measure uv-page">
+{{template "breadcrumb" .}}
+<div class="page-head">
+  <h1 class="t-title">{{.T "uv.h1"}}</h1>
+  <p class="t-body">{{.T "uv.intro"}}</p>
+</div>
+{{if .UV.Rows}}
+<h2>{{.T "uv.cities.heading"}}</h2>
+<table class="uv-table">
+  <thead>
+    <tr><th scope="col">{{.T "uv.col.city"}}</th><th scope="col" class="n">{{.T "uv.col.peak"}}</th><th scope="col">{{.T "uv.col.level"}}</th><th scope="col" class="n">{{.T "uv.col.hour"}}</th></tr>
+  </thead>
+  <tbody>
+  {{range .UV.Rows}}
+    <tr><td><a class="link" href="{{$.Path (printf "/area/%s" .Slug)}}">{{.Name}}</a></td><td class="n"><strong>{{.Value}}</strong></td><td>{{.Swatch}}{{.Level}}</td><td class="n w">{{.Hour}}</td></tr>
+  {{end}}
+  </tbody>
+</table>
+<p class="uv-small">{{.T "uv.cities.note"}} {{.T "uv.note"}}</p>
+<p class="uv-small"><a class="link" href="https://open-meteo.com/" rel="noopener noreferrer">{{.T "uv.credit"}}</a></p>
+{{end}}
+<h2>{{.T "uv.scale.heading"}}</h2>
+<table class="uv-table">
+  <thead>
+    <tr><th scope="col">{{.T "uv.scale.col.value"}}</th><th scope="col">{{.T "uv.scale.col.level"}}</th><th scope="col">{{.T "uv.scale.col.advice"}}</th></tr>
+  </thead>
+  <tbody>
+  {{range .UV.Scale}}
+    <tr><td class="w">{{.Swatch}}{{.Range}}</td><td>{{.Level}}</td><td>{{.Advice}}</td></tr>
+  {{end}}
+  </tbody>
+</table>
+
+<h2>{{.T "uv.factors.heading"}}</h2>
+<ul>
+{{range .UV.Factors}}  <li><strong>{{.Name}}.</strong> {{.Text}}</li>
+{{end}}</ul>
+
+<section class="faq">
+  <h2>{{.UV.FAQ.Heading}}</h2>
+  {{range .UV.FAQ.Items}}
+  <h3>{{.Question}}</h3>
+  <p>{{.AnswerHTML}}</p>
+  {{end}}
+</section>
+
+<h2>{{.T "uv.sources.heading"}}</h2>
+<ul>
+{{range .UV.Sources}}  <li><a class="link" href="{{.URL}}" rel="noopener noreferrer">{{.Label}}</a></li>
+{{end}}</ul>
+<p class="uv-small">{{.T "uv.disclaimer"}}</p>
+</div>
+{{end}}

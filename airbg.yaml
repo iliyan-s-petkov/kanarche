@@ -211,6 +211,19 @@ wind:
   max_payload_bytes: 16777216
   retention: "48h"
 
+# UV index forecast from Open-Meteo, held in memory. See internal/uv/README.md.
+uv:
+  enabled: true
+  url: "https://api.open-meteo.com/v1/forecast"
+  poll_interval: "3h"
+  retry_interval: "10m"
+  # Older data is treated as no data.
+  stale_after: "24h"
+  request_timeout: "30s"
+  points_per_request: 100
+  # 16 MiB.
+  max_payload_bytes: 16777216
+
 # Forecast pollen, CAMS Europe via the Open-Meteo air-quality API (free tier:
 # non-commercial use, attribution required). Model output, not counts.
 pollen:

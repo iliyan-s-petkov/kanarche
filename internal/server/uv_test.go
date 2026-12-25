@@ -1,0 +1,56 @@
+package server
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"kanarche.eu/internal/config"
+	"kanarche.eu/internal/i18n"
+	"kanarche.eu/internal/snapshot"
+	"kanarche.eu/internal/uv"
+)
+
+// Options.UV has to reach the renderer, or the pages stay silently empty.
+func TestUVOptionReachesThePages(t *testing.T) {
+	cat, err := i18n.Load()
+	if err != nil {
+		t.Fatalf("i18n.Load: %v", err)
+	}
+	t.Setenv(config.DatabaseURLEnv, "postgres://user:pass@localhost:5432/airbg")
+	cfg, err := config.LoadFile(filepath.Join("..", "..", "airbg.yaml"))
+	if err != nil {
+		t.Fatalf("LoadFile: %v", err)
+	}
+	zone, err := time.LoadLocation("Europe/Sofia")
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now().In(zone)
+	midnight := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, zone)
+	var hours []uv.Hour
+	for h := midnight; h.Before(midnight.AddDate(0, 0, 1)); h = h.Add(time.Hour) {
+		hours = append(hours, uv.Hour{At: h, Value: 2})
+	}
+	cache := uv.NewCache(time.Hour)
+	cache.Store(map[string][]uv.Hour{"sofia": hours}, now)
+	holder := snapshot.NewHolder(cfg.Series, config.Wind{})
+	holder.Store(&snapshot.Snapshot{GeneratedAt: now, KnownSlugs: map[string]snapshot.AreaMeta{
+		"sofia": {Slug: "sofia", Kind: "city", NameBG: "София", NameEN: "Sofia"},
+	}})
+	srv, err := New(Options{Config: cfg, Catalogue: cat, Snapshots: holder, UV: cache})
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/uv", nil)
+	req.Host = "localhost"
+	srv.public.Handler.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `href="/area/sofia">София</a></td>`) {
+		t.Errorf("GET /uv = %d without the Sofia row", rec.Code)
+	}
+}
