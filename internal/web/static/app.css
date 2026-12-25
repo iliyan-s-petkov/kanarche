@@ -2499,6 +2499,8 @@ li:has(> .combobox__group) + li:has(> .combobox__group) { border-block-start: 1p
 /* UV index: the area block and /uv. */
 .uv { margin-block-start: var(--section-gap); }
 .uv h2, .uv-page h2 { font-size: var(--text-h2); margin-block-end: var(--space-2); }
+.uv-page h3 { font-size: var(--text-body); font-weight: 600; margin-block: var(--space-4) var(--space-1); }
+.uv-page h3 + p { margin-block-start: 0; }
 .uv p { margin-block: var(--space-1); }
 .uv-days { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); max-inline-size: 760px; margin-block: var(--space-3); }
 .uv-days figure { margin: 0; }
@@ -2518,5 +2520,7 @@ li:has(> .combobox__group) + li:has(> .combobox__group) { border-block-start: 1p
 .uv-table .w { white-space: nowrap; }
 @media (max-width: 671px) {
   .uv-days { grid-template-columns: 1fr; }
-  .uv-page h2, .uv-page .faq h2 { font-size: var(--text-body); font-weight: 600; }
+  .uv-page h2, .uv-page .faq h2 { font-size: var(--text-h2); font-weight: 600; }
+  .uv-table th, .uv-table td { padding-inline: var(--space-1); font-size: var(--text-compact); }
+  .uv-table .w:first-child { white-space: normal; }
 }

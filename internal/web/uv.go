@@ -106,7 +106,7 @@ func (p PageData) uvChart(day uv.Day, pastBefore int) template.HTML {
 	}
 	top := first
 	for h := first; h <= last; h++ {
-		if uvRound(values[h]) > uvRound(values[top]) {
+		if values[h] > values[top] {
 			top = h
 		}
 	}

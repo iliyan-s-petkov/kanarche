@@ -25,7 +25,7 @@ var uvZone = func() *time.Location {
 
 var uvTestNow = time.Date(2026, 7, 14, 14, 20, 0, 0, uvZone)
 
-// uvDays is n full days from 14 July: peak at 13:00, a tie later at 14:00.
+// uvDays is n full days from 14 July: peak at 13:00, and 12:00 rounds to the same number.
 func uvDays(n int, peak float64) []uv.Hour {
 	var out []uv.Hour
 	first := time.Date(2026, 7, 14, 0, 0, 0, 0, uvZone)
@@ -34,6 +34,8 @@ func uvDays(n int, peak float64) []uv.Hour {
 		switch h := t.Hour(); {
 		case h == 13:
 			v = peak
+		case h == 12:
+			v = peak - 0.5
 		case h == 14:
 			v = peak - 1
 		case h >= 6 && h <= 20:
@@ -99,6 +101,10 @@ func TestAreaUVBlock(t *testing.T) {
 	if !strings.Contains(uvBlockOf(fetch(t, rr, "/area/varna").Body.String()), `<path class="g" d="M4 89H336"/>`) {
 		t.Error("no line at value 3")
 	}
+	// The number sits on the highest bar, 13:00, also when a neighbour rounds to the same value.
+	if n := strings.Count(uvBlockOf(fetch(t, rr, "/area/varna").Body.String()), `<text class="v" x="169"`); n != 2 {
+		t.Errorf("peak numbers over 13:00 = %d, want 2", n)
+	}
 	// Hours before the current one are faded, today only; tomorrow is absent for sofia.
 	varna := uvBlockOf(fetch(t, rr, "/area/varna").Body.String())
 	if got := strings.Count(varna, `class="past"`); got != 8 {
@@ -159,6 +165,9 @@ func TestUVPage(t *testing.T) {
 			if !strings.Contains(body, w) {
 				t.Errorf("%s: lacks %q", c.path, w)
 			}
+		}
+		if n := strings.Count(body, `</td><td class="w"><svg class="uv-sw"`); n != 5 {
+			t.Errorf("%s: %d levels in the scale have a colour beside the name, want 5", c.path, n)
 		}
 		if strings.Count(body, "<h1") != 1 {
 			t.Errorf("%s: want one h1", c.path)
