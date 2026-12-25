@@ -119,7 +119,7 @@ func (p PageData) cityLiveDescription(row AreaRow) (string, bool) {
 		"{pm25}", formatValue(pm25, p.Lang),
 		"{pm10}", formatValue(pm10, p.Lang),
 		"{cat}", p.T("band."+band),
-	).Replace(p.T(key)), true
+	).Replace(p.T(row.descKey(key))), true
 }
 
 // cityLike is true for the kinds whose page reads as a settlement: provincial capitals and other towns.

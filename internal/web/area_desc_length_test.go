@@ -29,6 +29,7 @@ func TestAreaDescriptionsFitForEveryRealName(t *testing.T) {
 	files := []struct{ file, kind string }{
 		{"oblasti.geojson", "oblast"},
 		{"cities.geojson", "city"},
+		{"towns.geojson", "town"},
 		{"sofia-districts.geojson", "neighbourhood"},
 	}
 	total := 0
@@ -68,7 +69,7 @@ func TestAreaDescriptionsFitForEveryRealName(t *testing.T) {
 					row := AreaRow{Slug: p.Slug, Name: name, Kind: f.kind, Covered: true, Source: source}
 					_, desc := rr.areaSEO(row, lang)
 					total++
-					if f.kind == "city" && source == "" {
+					if cityLike(f.kind) {
 						// Longest band word and widest values the live city description can carry.
 						row.Values = map[string]float64{"P2": 999.9, "P1": 999.9}
 						pd := acPageData(rr, lang, time.Now(), time.Now())

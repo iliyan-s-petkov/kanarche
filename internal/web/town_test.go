@@ -53,6 +53,9 @@ func TestTownPageReadsLikeACityWithoutCapitalClaims(t *testing.T) {
 	if !strings.Contains(en, "Kazanlak is a town in ") || strings.Contains(en, "provincial capital") {
 		t.Error("the English town page lacks the town lead or claims a capital")
 	}
+	if !strings.Contains(en, "The town boundary we use to assign sensors covers 37 km².") {
+		t.Error("the English town page lacks the town boundary sentence")
+	}
 	sm := fetch(t, rr, "/sitemap.xml").Body.String()
 	for _, want := range []string{"/area/kazanlak<", "/en/area/kazanlak<"} {
 		if !strings.Contains(sm, want) {

@@ -179,7 +179,7 @@ func (rr *Renderer) townPlace(p PageData, meta snapshot.AreaMeta, snap *snapshot
 		parts = append(parts, p.factText("area.facts.place.town_lead", "{province}", province))
 	}
 	if km2 != "" {
-		parts = append(parts, p.factText("area.facts.place.city_own", "{km2}", km2))
+		parts = append(parts, p.factText("area.facts.place.town_own", "{km2}", km2))
 	}
 	return parts
 }
