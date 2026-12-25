@@ -2,6 +2,7 @@ import { motion } from './mapmotion.js'
 import { tierFor } from './tier.js'
 import { scaleFor } from './scaleinfo.js'
 import { getJSON } from './api.js'
+import { formatTime } from './freshness.js'
 import { hasScale } from './metrics.js'
 import { getSensorStatus, filterByStatus } from './sensorfilter.svelte.js'
 import { filterSensorFeatures, getShowFaulty } from './faultyfilter.svelte.js'
@@ -63,7 +64,7 @@ export function onMetricChange(map, state, cfg, chrome, metric) {
   // On every call the URL is unchanged, so refreshHexes recolours the body it
   // holds rather than refetching.
   refreshHexes(map, state, cfg)
-  setSourceViewAvailability(chrome, metric, cfg.t, state.coverage)
+  setSourceViewAvailability(chrome, metric, cfg.t, state.coverage, state.communityDownSince)
 }
 
 // The colour half of a metric change: which band table the markers are painted
@@ -110,7 +111,7 @@ export async function initData(map, state, cfg, chrome, place = null, alongside 
     alongside ? alongside() : null,
   ])
   for (const paint of paints) if (typeof paint === 'function') paint()
-  setSourceViewAvailability(chrome, cfg.metric, cfg.t, state.coverage)
+  setSourceViewAvailability(chrome, cfg.metric, cfg.t, state.coverage, state.communityDownSince)
 }
 
 // loadScales fetches the band tables once per page load. Cache-Control: public,
@@ -162,8 +163,8 @@ export async function refresh(map, state, cfg, chrome, force = false, { defer = 
   // Held for the source-toggle handler, which recomputes the hint without a
   // refresh and cannot work the fallback out for itself.
   state.fellBack = effective !== tier
-  setSourceViewAvailability(chrome, cfg.metric, cfg.t, state.coverage)
-  chrome.showHint(mapHint(cfg.t, { fellBack: state.fellBack, sources: getSources() }))
+  setSourceViewAvailability(chrome, cfg.metric, cfg.t, state.coverage, state.communityDownSince)
+  chrome.showHint(currentHint(state, cfg))
 
   // EFFECTIVE, not tier: on an area page opened at the sensor zoom with no slug
   // adopted, the dots are city aggregates while the page prints a sensor count.
@@ -322,9 +323,29 @@ export async function showArea(map, state, cfg, chrome, area) {
 // Returns '' when neither applies, because showHint's clear-on-empty is what
 // makes a hint disappear once it stops applying (see hintController in
 // chrome.js).
-export function mapHint(t, { fellBack, sources }) {
+export function mapHint(t, { fellBack, sources, outage = '' }) {
   if (sources && sources.size === 0) return t.noSources
+  if (outage) return outage
   return fellBack ? t.hint : ''
+}
+
+// outageText fills the silent-network notice, or is '' when the network reports.
+// The date is added when the outage did not begin today.
+export function outageText(t, since, now = new Date(), lang = 'bg') {
+  const at = new Date(since ?? NaN)
+  if (!t.communityDown || Number.isNaN(at.getTime())) return ''
+  const day = at.toDateString() === now.toDateString()
+    ? '' : `${at.toLocaleDateString(lang, { day: 'numeric', month: 'long' })}, `
+  return t.communityDown.replace('{time}', day + formatTime(at, lang))
+}
+
+// currentHint is the banner text for the map as it stands.
+export function currentHint(state, cfg) {
+  return mapHint(cfg.t, {
+    fellBack: state.fellBack,
+    sources: getSources(),
+    outage: outageText(cfg.t, state.communityDownSince, new Date(), cfg.lang || 'bg'),
+  })
 }
 
 // repaintSensors redraws the sensor tier from the payload already in hand.
@@ -349,7 +370,9 @@ export function repaintSensors(map, state, cfg) {
 // Never disables, and never counts. A per-metric station count used to be
 // appended here; it wrapped the option onto three lines and pushed the menu out
 // of shape, and the network total is already reported below the map.
-export function setSourceViewAvailability(chrome, metric, t, coverage) {
+// downSince is set while the community network is silent. The box stays usable:
+// the day and week views still hold its readings.
+export function setSourceViewAvailability(chrome, metric, t, coverage, downSince = null) {
   for (const [id, source] of [['communitySensors', 'sensor.community'], ['officialStations', 'eea']]) {
     const input = chrome.layersUI?.fieldset?.querySelector(`[data-layer-key="view:${id}"]`)
     if (!input) continue
@@ -357,6 +380,12 @@ export function setSourceViewAvailability(chrome, metric, t, coverage) {
     // name. Writing the label into it printed the count rotated 45 degrees.
     const span = input.parentElement?.querySelector('span:not(.colmenu__mark)')
     if (!span) continue
+    const silent = source === 'sensor.community' && !!downSince
+    input.parentElement.classList.toggle('colmenu__opt--silent', silent)
+    if (silent) {
+      span.textContent = `${t[id]}: ${t.noDataNow}`
+      continue
+    }
     // No coverage yet — the first paint runs before the grid has answered. The
     // bare label is the honest thing to show; a "0 with data" would be a claim
     // about the network rather than about what we have loaded. An empty object
@@ -427,6 +456,12 @@ export async function refreshHexes(map, state, cfg, fetchJSON = getJSON, { defer
   // data for the selected metric. Read off whichever body was drawn last, so a
   // window or viewport change updates it without a second request.
   state.coverage = state.hexBody?.coverage ?? null
+  // Only on a change: showHint on every pan would erase a message from another control.
+  const downSince = state.hexBody?.community_down_since ?? null
+  if (downSince !== (state.communityDownSince ?? null)) {
+    state.communityDownSince = downSince
+    state.onOutageChange?.()
+  }
   const bands = bandsFor(state.scales, cfg.metric)
   // The point tier is drawn at the size this zoom would have asked the grid for
   // — rounded the same way hexesURL rounds it, so the cell the reader sees is

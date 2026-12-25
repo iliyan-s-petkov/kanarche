@@ -201,6 +201,7 @@ export function readConfig(el) {
       viewOfficialStations: d.tViewOfficialStations || '',
       viewFaultyStations: d.tViewFaultyStations || '',
       notMeasured: d.tNotMeasured || '',
+      noDataNow: d.tNoDataNow || '',
       communitySensors: d.tViewCommunitySensors || '',
       officialStations: d.tViewOfficialStations || '',
       // One label per style group, keyed by the group's own name so the menu
@@ -212,6 +213,7 @@ export function readConfig(el) {
       layers: Object.fromEntries(LAYER_ORDER.map((g) => [g, d[layerLabelKey(g)] || ''])),
       hint: d.tHint || '',
       noSources: d.tNoSources || '',
+      communityDown: d.tCommunityDown || '',
       rateLimited: d.tRateLimited || '',
       unavailable: d.tUnavailable || '',
       unscaled: d.tUnscaled || '',

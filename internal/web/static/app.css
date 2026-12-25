@@ -255,13 +255,13 @@ strong, b { font-weight: var(--weight-emphasis); }
    the map it explains. What is left here is the two transient banners, which
    are messages and not part of the key.
 
-   The hint is the kit's own .map-hint — bottom centre, over the canvas — and
-   nothing here places it. It used to be pinned top-left from this file, which
+   The hint is a row of the bottom bar, above the pills, so a long message is
+   never covered by them (see .map-bar > .map-hint). It used to be pinned top-left from this file, which
    left the kit's inset-block-end standing underneath: anchored to both the top
    and the bottom, a one-line message stretched into a 314x465 translucent panel
    over the left third of the map the moment it appeared.
    TestAppCSSDoesNotCoAnchorAKitSelector is the guard. */
-.map-hint[hidden] { display: none; }
+.map-bar > .map-hint[hidden] { display: none; }
 /* .map__layers is its own z-index:3 stacking context and ties with .map-freshness;
    lift it above every map overlay while the panel is open. */
 .map__layers:has(.colmenu__panel:not([hidden])) { z-index: 7; }
@@ -282,7 +282,7 @@ strong, b { font-weight: var(--weight-emphasis); }
 .map-bar:has(.scale--onmap[open]) { align-items: flex-end; }
 /* The unscaled-colours note is its own glass pill on a row above the others. The
    end margin overflows the line so the pills after it wrap onto the next row. */
-.map-bar__note {
+.map-bar__note, .map-bar > .map-hint {
   flex: none; order: -1; margin: 0 100% 0 0; max-inline-size: 100%; box-sizing: border-box;
   padding: var(--space-1) var(--space-2); border-radius: var(--radius);
   background: var(--glass-bg); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
@@ -290,6 +290,7 @@ strong, b { font-weight: var(--weight-emphasis); }
   font-size: var(--text-caption); letter-spacing: var(--track-caption); color: var(--muted);
 }
 .map-bar__note[hidden] { display: none; }
+.map-bar > .map-hint { position: static; transform: none; order: -2; max-inline-size: min(100%, 40rem); color: var(--fg); pointer-events: none; }
 /* The forecast disclosure sits at the foot of the layers panel. */
 .map-layers__wind {
   margin: var(--space-2) 0 0; max-inline-size: 18rem;
@@ -477,6 +478,7 @@ strong, b { font-weight: var(--weight-emphasis); }
   border: 1px solid var(--glass-border);
 }
 .map__layers .colmenu__opt { white-space: nowrap; }
+.colmenu__opt--silent { color: var(--muted); }
 /* On a phone the panel is capped at the viewport, and a nowrap label past the cap overflows it. */
 @media (max-width: 480px) { .map__layers .colmenu__opt { white-space: normal; } }
 /* The shape each network is drawn in, beside its name in the layers menu. The
@@ -1613,7 +1615,7 @@ body:has(.map:fullscreen, .map--faux-full, .map-sensor-sheet) .back-to-top { dis
     inset-inline-end: var(--space-2); padding-inline-end: calc(44px + var(--space-1) * 2);
     flex-wrap: nowrap; gap: var(--space-2); align-items: flex-end;
   }
-  .map-bar:has(.map-bar__note:not([hidden])) { flex-wrap: wrap; }
+  .map-bar:has(.map-bar__note:not([hidden]), .map-hint:not([hidden])) { flex-wrap: wrap; }
   .map-freshness { margin: 0; margin-inline-start: auto; display: flex; align-items: center; gap: var(--space-1); flex: none; }
   /* Playing, the time row fills the bar beside the folded key; the window button stands down. */
   .map-freshness:has(.map-play--open) { flex: 1 1 auto; min-inline-size: 0; margin-inline-start: 0; }
@@ -1916,13 +1918,13 @@ body:has(.map:fullscreen, .map--faux-full, .map-sensor-sheet) .back-to-top { dis
 
 /* Solid fallbacks for the issue-578 glass: no backdrop-filter, or reduced transparency. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .map__layers .colmenu__panel, .map-shell .scale--onmap[open], .map-locate-hint__btn, .map-bar__note {
+  .map__layers .colmenu__panel, .map-shell .scale--onmap[open], .map-locate-hint__btn, .map-bar__note, .map-bar > .map-hint {
     background: var(--bg);
   }
   .map-locate-hint::after { background: var(--bg); }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .map__layers .colmenu__panel, .map-shell .scale--onmap[open], .map-locate-hint__btn, .map-bar__note {
+  .map__layers .colmenu__panel, .map-shell .scale--onmap[open], .map-locate-hint__btn, .map-bar__note, .map-bar > .map-hint {
     background: var(--bg);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;

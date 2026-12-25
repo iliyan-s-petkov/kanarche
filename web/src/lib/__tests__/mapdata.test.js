@@ -5,7 +5,7 @@
 // describe block here is pure-logic and does not mind it either.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import {
-  debounce, loadScales, initData, refreshHexes, showArea, mapHint,
+  debounce, loadScales, initData, refreshHexes, showArea, mapHint, outageText,
   setSourceViewAvailability, metricNote, cellTier, urlFor, refresh,
 } from '../mapdata.js'
 import { getSensors, getSensorArea, setSensors } from '../sensors.svelte.js'
@@ -831,6 +831,51 @@ describe('mapHint', () => {
   it('keeps the fallback hint while a network is still shown', () => {
     expect(mapHint(t, { fellBack: true, sources: new Set(['eea']) })).toBe(t.hint)
   })
+
+  it('names a silent community network ahead of the fallback hint, behind the no-network one', () => {
+    const outage = 'No data since 04:05'
+    expect(mapHint(t, { fellBack: true, sources: new Set(['eea']), outage })).toBe(outage)
+    expect(mapHint(t, { fellBack: false, sources: new Set(), outage })).toBe(t.noSources)
+  })
+})
+
+describe('outageText', () => {
+  const t = { communityDown: 'Няма данни от {time} ч.' }
+  const at = new Date(2026, 11, 25, 4, 5, 49)
+
+  it('gives the hour when the outage began today', () => {
+    expect(outageText(t, at.toISOString(), new Date(2026, 11, 25, 11, 35), 'bg')).toBe('Няма данни от 04:05 ч.')
+  })
+
+  it('adds the date when it began on another day', () => {
+    expect(outageText(t, at.toISOString(), new Date(2026, 11, 26, 0, 10), 'bg')).toBe('Няма данни от 25 декември, 04:05 ч.')
+  })
+
+  it('is empty with no outage, a bad time or no string', () => {
+    expect(outageText(t, undefined, new Date(), 'bg')).toBe('')
+    expect(outageText(t, 'x', new Date(), 'bg')).toBe('')
+    expect(outageText({}, at.toISOString(), new Date(), 'bg')).toBe('')
+  })
+})
+
+describe('refreshHexes and the outage', () => {
+  it('reports a start and an end once each, not every reload', async () => {
+    const since = '2026-12-25T02:05:49Z'
+    const seen = []
+    const state = { slug: null, scales: null, window: '' }
+    const map = { getZoom: () => 7, getSource: () => ({ setData: () => {} }) }
+    const cfg = { metric: 'P2', noDataColour: '#9ca3af', t: {} }
+    state.onOutageChange = () => seen.push(state.communityDownSince)
+    const load = async (extra) => {
+      state.hexUrl = null
+      await refreshHexes(map, state, cfg, async () => ({ resolution_km: 15, hexes: [], ...extra }))
+    }
+    await load({})
+    await load({ community_down_since: since })
+    await load({ community_down_since: since })
+    await load({})
+    expect(seen).toEqual([since, null])
+  })
 })
 
 describe('setSourceViewAvailability', () => {
@@ -838,6 +883,7 @@ describe('setSourceViewAvailability', () => {
     communitySensors: 'Citizen sensors',
     officialStations: 'Official stations',
     notMeasured: 'does not measure this',
+    noDataNow: 'no data right now',
   }
   const coverage = {
     'sensor.community': { P1: 1180, P2: 1180 },
@@ -865,6 +911,21 @@ describe('setSourceViewAvailability', () => {
     }
     return { chrome: { layersUI: { fieldset } }, boxes }
   }
+
+  it('marks a silent community network, keeps its box usable, and restores it', () => {
+    const { chrome, boxes } = menu()
+    const { input, span } = boxes.communitySensors
+    setSourceViewAvailability(chrome, 'P2', t, { eea: { P2: 4 } }, '2026-12-25T02:05:49Z')
+
+    expect(span.textContent).toBe('Citizen sensors: no data right now')
+    expect(input.parentElement.className).toContain('colmenu__opt--silent')
+    expect(input.disabled).toBe(false)
+    expect(boxes.officialStations.span.textContent).toBe('Official stations')
+
+    setSourceViewAvailability(chrome, 'P2', t, coverage, null)
+    expect(span.textContent).toBe('Citizen sensors')
+    expect(input.parentElement.className).not.toContain('colmenu__opt--silent')
+  })
 
   // The count used to be appended here. It wrapped the option onto three lines
   // and pushed the menu out of shape, and the number it reported is already in

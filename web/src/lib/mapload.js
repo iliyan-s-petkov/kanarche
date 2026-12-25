@@ -46,7 +46,7 @@ import {
 } from './pollen.js'
 import {
   refresh, refreshHexes, onMetricChange, applyMetricColours, initData,
-  mapHint, repaintSensors, setSourceViewAvailability, mapInlineSize,
+  currentHint, repaintSensors, setSourceViewAvailability, mapInlineSize,
 } from './mapdata.js'
 import {
   locateVisitor, openDeepLinkedSensor, placeVisitor, prefetchPlacement, LOCATE_TIMEOUT_MS,
@@ -414,13 +414,18 @@ export function installMapLoad({ map, state, cfg, chrome, vs, windState, boundar
       views: [...chrome.layerViews, ...sourceViews, chrome.inactiveView, faultyView, windView, seaView, ...pollenViews, boundaryView],
     })
 
-    setSourceViewAvailability(chrome, cfg.metric, cfg.t, state.coverage)
+    setSourceViewAvailability(chrome, cfg.metric, cfg.t, state.coverage, state.communityDownSince)
 
     // Wired here rather than in mount(), for the reason the layers menu is: a
     // pick reloads every data layer, and there is nothing to reload until the
     // sources exist. The grid comes along because it is the same readings under
     // the same markers, and a map where half the picture averaged a week and
     // the other half did not would be two answers to one question.
+    // On state because refreshHexes holds no chrome.
+    state.onOutageChange = () => {
+      chrome.showHint(currentHint(state, cfg))
+      setSourceViewAvailability(chrome, cfg.metric, cfg.t, state.coverage, state.communityDownSince)
+    }
     // On state so a metric switch, which holds no chrome of its own, can reset it.
     state.timelapse = installTimelapseLazy(map, state, cfg, chrome)
 
@@ -482,7 +487,7 @@ export function installMapLoad({ map, state, cfg, chrome, vs, windState, boundar
       // Unticking both networks empties the map, and the repaints alone would
       // leave that unexplained. Recomputed here rather than in repaintSensors
       // because the hint is chrome, not paint.
-      chrome.showHint(mapHint(cfg.t, { fellBack: state.fellBack, sources: getSources() }))
+      chrome.showHint(currentHint(state, cfg))
     })
 
     // What "refresh" MEANS lives here, with the map that owns the data; the

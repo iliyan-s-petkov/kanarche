@@ -781,10 +781,10 @@ describe('mountChrome anchors the key to the shell and the tier line outside it'
     expect(host.lastElementChild.className).toContain('map-tier')
   })
 
-  // The hint banner stays a child of the map; the unscaled note rides in the bar.
-  it('leaves the hint inside the map', () => {
+  // In the bar with the unscaled note, so the pills never cover a long message.
+  it('puts the hint in the bottom bar', () => {
     const { el } = chrome()
-    expect(el.querySelector('.map-hint')).not.toBeNull()
+    expect(el.parentElement.querySelector('.map-bar > .map-hint')).not.toBeNull()
   })
 
   // Without a shell the key still has to render. It anchors to the map instead,
@@ -895,7 +895,7 @@ describe('mountChrome() announces the hint banner', () => {
     document.body.appendChild(shell)
 
     mountChrome(el, readConfig(el))
-    expect(el.querySelector('.map-hint')?.getAttribute('aria-live')).toBe('polite')
+    expect(shell.querySelector('.map-hint')?.getAttribute('aria-live')).toBe('polite')
   })
 })
 

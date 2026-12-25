@@ -415,7 +415,7 @@ export function mountChrome(el, cfg) {
   // nothing here interrupts what the reader is doing.
   hint.setAttribute('aria-live', 'polite')
   hint.hidden = true
-  el.appendChild(hint)
+  bar.appendChild(hint)
 
   // The unscaled-metric explanation. A separate element from the hint/error
   // banner above, on purpose: hintController's whole reason to exist is the

@@ -109,6 +109,8 @@ type hexPayload struct {
 	// number can answer. Omitted when empty so a fixture-built payload does
 	// not serialise a null.
 	Coverage map[string]map[string]int `json:"coverage,omitempty"`
+	// CommunityDownSince is the last community reading while that network is silent; absent otherwise.
+	CommunityDownSince time.Time `json:"community_down_since,omitzero"`
 
 	// idx indexes Hexes for HexBody's viewport clip. Unexported, so a struct
 	// literal built directly (as tests do) leaves it nil; HexBody falls back
@@ -453,7 +455,7 @@ func (s *Snapshot) HexBody(resKM float64, bb BBox, clip bool) (Body, error) {
 			hexes = clipLinear(p.Hexes, bb)
 		}
 		out = hexPayload{GeneratedAt: p.GeneratedAt, ResolutionKM: p.ResolutionKM,
-			Coverage: p.Coverage, Hexes: hexes}
+			Coverage: p.Coverage, CommunityDownSince: p.CommunityDownSince, Hexes: hexes}
 	}
 	b, err := encode(out)
 	if err != nil {
@@ -505,7 +507,7 @@ func (s *Snapshot) PointBody(bb BBox) (Body, error) {
 		hexes = clipLinear(s.points, bb)
 	}
 	out := hexPayload{GeneratedAt: s.GeneratedAt, ResolutionKM: PointResolutionKM,
-		Coverage: s.coverage, Hexes: hexes}
+		Coverage: s.coverage, CommunityDownSince: s.communityDownSince, Hexes: hexes}
 	b, err := encode(out)
 	if err != nil {
 		return Body{}, err
