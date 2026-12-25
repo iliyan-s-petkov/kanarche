@@ -84,6 +84,7 @@ func (c Config) Validate() error {
 	c.validateUpstreamAndCache(&p)
 	c.validateWind(&p)
 	c.validatePollen(&p)
+	c.validateUV(&p)
 	c.validateEEA(&p)
 	c.validateCloudflare(&p)
 	c.validateSea(&p)
@@ -350,6 +351,28 @@ func (c Config) validateWind(p *problems) {
 	// Each run writes forecast_hours from its fetch hour; the next run must land inside that span.
 	if h := time.Duration(c.Wind.ForecastHours) * time.Hour; c.Wind.PollInterval >= h {
 		p.addf("wind.poll_interval (%v) is not shorter than wind.forecast_hours (%v); hours past the last run would have no forecast", c.Wind.PollInterval, h)
+	}
+}
+
+// validateUV checks the block even when disabled, like validateWind.
+func (c Config) validateUV(p *problems) {
+	uc := c.UV
+	if u, err := url.Parse(uc.URL); err != nil {
+		p.addf("uv.url = %q is not a URL: %s", uc.URL, parseErrorReason(err))
+	} else if u.Scheme != "https" {
+		p.addf("uv.url = %q must use https", uc.URL)
+	} else if u.Host == "" {
+		p.addf("uv.url = %q must be absolute", uc.URL)
+	} else if u.RawQuery != "" {
+		p.addf("uv.url = %q must carry no query string; the client builds every parameter", uc.URL)
+	}
+	p.positive("uv.poll_interval", uc.PollInterval)
+	p.positive("uv.retry_interval", uc.RetryInterval)
+	p.positive("uv.stale_after", uc.StaleAfter)
+	p.positive("uv.request_timeout", uc.RequestTimeout)
+	p.positiveInt("uv.points_per_request", uc.PointsPerReq)
+	if uc.MaxPayloadBytes <= 0 {
+		p.addf("uv.max_payload_bytes must be positive, got %d", uc.MaxPayloadBytes)
 	}
 }
 

@@ -30,6 +30,7 @@ import (
 	"kanarche.eu/internal/news"
 	"kanarche.eu/internal/snapshot"
 	"kanarche.eu/internal/upstream"
+	"kanarche.eu/internal/uv"
 )
 
 //go:embed templates/*.gohtml
@@ -90,6 +91,11 @@ type Renderer struct {
 	// The /news posts and the clock that decides which are public yet.
 	news    *news.Set
 	newsNow func() time.Time
+
+	// The UV forecast, nil until SetUV, and the clock that picks its current hour.
+	uv        *uv.Cache
+	uvNow     func() time.Time
+	sitemapUV string
 }
 
 // defaultPeriodName is the period whose window is series.default_window, so a
@@ -155,6 +161,7 @@ func NewRenderer(cat *i18n.Catalogue, holder *snapshot.Holder, cfg config.Config
 	}
 	rr.sofiaLoc = loc
 	rr.newsNow = time.Now
+	rr.uvNow = time.Now
 	if err := rr.loadEmbeddedNews(); err != nil {
 		return nil, err
 	}
@@ -163,7 +170,7 @@ func NewRenderer(cat *i18n.Catalogue, holder *snapshot.Holder, cfg config.Config
 
 	// "embed" is parsed with base.gohtml like the rest, and then redefines
 	// "base" itself: it needs base's map partials but none of its chrome.
-	for _, page := range []string{"index", "area", "about", "about_project", "privacy", "licences", "open_data", "terms", "pm", "air_pollution", "ranking", "build", "bathing", "news_list", "news_post", "error", "embed"} {
+	for _, page := range []string{"index", "area", "about", "about_project", "privacy", "licences", "open_data", "terms", "pm", "air_pollution", "ranking", "uv", "build", "bathing", "news_list", "news_post", "error", "embed"} {
 		t, err := template.New("base.gohtml").Funcs(templateFuncs).ParseFS(templateFS,
 			"templates/base.gohtml", "templates/"+page+".gohtml")
 		if err != nil {
@@ -233,6 +240,10 @@ type PageData struct {
 	AreaYearProfileHTML template.HTML
 	// AreaPollen is the pollen table and chip; nil without a forecast.
 	AreaPollen *PollenBlock
+	// AreaUV is the UV index section; nil without a forecast.
+	AreaUV *UVBlock
+	// UV is set on /uv only.
+	UV *UVPage
 	// AreaFAQ is the area page's FAQ, rendered once so the markup and the FAQPage JSON-LD share strings.
 	AreaFAQ *FAQBlock
 	// AreaFacts is the place, network and rank section above the FAQ.

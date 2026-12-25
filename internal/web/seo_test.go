@@ -116,8 +116,8 @@ func TestSitemapContainsEveryArea(t *testing.T) {
 			pages++
 		}
 	}
-	if pages != 30 {
-		t.Errorf("sitemap has %d non-news <url> entries, want 30", pages)
+	if pages != 32 {
+		t.Errorf("sitemap has %d non-news <url> entries, want 32", pages)
 	}
 }
 

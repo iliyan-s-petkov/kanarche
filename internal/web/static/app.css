@@ -2495,3 +2495,32 @@ li:has(> .combobox__group) + li:has(> .combobox__group) { border-block-start: 1p
   .ranking th, .ranking td { padding-inline: var(--space-1); }
   .ranking-spark { inline-size: 84px; block-size: auto; }
 }
+
+/* UV index: the area block and /uv. */
+.uv { margin-block-start: var(--section-gap); }
+.uv h2, .uv-page h2 { font-size: var(--text-h2); margin-block-end: var(--space-2); }
+.uv-page h3 { font-size: var(--text-body); font-weight: 600; margin-block: var(--space-4) var(--space-1); }
+.uv-page h3 + p { margin-block-start: 0; }
+.uv p { margin-block: var(--space-1); }
+.uv-days { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); max-inline-size: 760px; margin-block: var(--space-3); }
+.uv-days figure { margin: 0; }
+.uv-days figcaption { color: var(--muted); font-size: var(--text-compact); }
+.uv-days svg { inline-size: 100%; block-size: auto; display: block; overflow: visible; }
+.uv-days text { fill: var(--muted); font-size: 11px; }
+.uv-days .v { fill: var(--fg); font-weight: 600; }
+.uv-days .g { stroke: var(--muted); stroke-dasharray: 3 3; }
+.uv-days .b { stroke: var(--border); }
+.uv-days .past { opacity: .45; }
+.uv-sw { display: inline-block; margin-inline-end: 8px; vertical-align: -1px; }
+.uv-small { font-size: var(--text-caption); color: var(--muted); }
+.uv-table { border-collapse: collapse; inline-size: 100%; margin-block: var(--space-3); }
+.uv-table th, .uv-table td { padding: var(--space-2); text-align: start; border-block-end: 1px solid var(--border-faint); vertical-align: top; }
+.uv-table thead th { color: var(--muted); font-size: var(--text-compact); font-weight: var(--weight-emphasis); }
+.uv-table .n { text-align: end; font-variant-numeric: tabular-nums; }
+.uv-table .w { white-space: nowrap; }
+@media (max-width: 671px) {
+  .uv-days { grid-template-columns: 1fr; }
+  .uv-page h2, .uv-page .faq h2 { font-size: var(--text-h2); font-weight: 600; }
+  .uv-table th, .uv-table td { padding-inline: var(--space-1); font-size: var(--text-compact); }
+  .uv-table .w:first-child { white-space: normal; }
+}

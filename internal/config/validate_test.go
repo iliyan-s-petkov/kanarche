@@ -907,3 +907,32 @@ func TestSeaRZIShippedDefaults(t *testing.T) {
 		t.Errorf("caps = %d, %v", r.MaxFileBytes, r.RequestTimeout)
 	}
 }
+
+func TestUVValidationRejectsBadSettings(t *testing.T) {
+	for name, mutate := range map[string]func(*Config){
+		"http url":            func(c *Config) { c.UV.URL = "http://example.invalid/v1/forecast" },
+		"url with a query":    func(c *Config) { c.UV.URL = "https://example.invalid/v1/forecast?x=1" },
+		"empty host":          func(c *Config) { c.UV.URL = "https:///v1/forecast" },
+		"zero poll_interval":  func(c *Config) { c.UV.PollInterval = 0 },
+		"zero retry_interval": func(c *Config) { c.UV.RetryInterval = 0 },
+		"zero stale_after":    func(c *Config) { c.UV.StaleAfter = 0 },
+		"zero timeout":        func(c *Config) { c.UV.RequestTimeout = 0 },
+		"zero points":         func(c *Config) { c.UV.PointsPerReq = 0 },
+		"zero payload":        func(c *Config) { c.UV.MaxPayloadBytes = 0 },
+	} {
+		cfg := good(t)
+		mutate(&cfg)
+		if err := cfg.Validate(); err == nil || !strings.Contains(err.Error(), "uv.") {
+			t.Errorf("%s: Validate() = %v, want a uv. error", name, err)
+		}
+	}
+}
+
+func TestCommittedUVSettings(t *testing.T) {
+	c := good(t).UV
+	if !c.Enabled || c.URL != "https://api.open-meteo.com/v1/forecast" || c.PollInterval != 3*time.Hour ||
+		c.RetryInterval != 10*time.Minute || c.StaleAfter != 24*time.Hour || c.RequestTimeout != 30*time.Second ||
+		c.PointsPerReq != 100 || c.UserAgent != CollectorUserAgent(good(t).Listen.BaseURL) {
+		t.Errorf("uv = %+v", c)
+	}
+}

@@ -91,6 +91,7 @@ func (rr *Renderer) llmsTxt() string {
 		{"/en/", "Map (English)", en("seo.home.description")},
 		{"/areas", "Areas", en("seo.areas.description")},
 		{rankingPath, "City ranking", en("seo.ranking.description")},
+		{uvPath, "UV index", en("uv.description")},
 		{"/about", "About", en("seo.about.description")},
 		{"/about-the-data", "About the data", en("seo.about_data.description")},
 		{"/licences", "Licences", en("seo.licences.description")},
@@ -174,7 +175,8 @@ func (rr *Renderer) sitemapBytes(snap *snapshot.Snapshot) ([]byte, error) {
 	// A post becomes public on its date, so the day is part of the cache key.
 	now := rr.newsNow()
 	today := newsDay(now.In(rr.sofiaLoc))
-	if rr.sitemapBody != nil && rr.sitemapAt.Equal(generatedAt) && rr.sitemapDay == today {
+	uvDay := rr.uvLastMod(snap)
+	if rr.sitemapBody != nil && rr.sitemapAt.Equal(generatedAt) && rr.sitemapDay == today && rr.sitemapUV == uvDay {
 		return rr.sitemapBody, nil
 	}
 
@@ -207,6 +209,7 @@ func (rr *Renderer) sitemapBytes(snap *snapshot.Snapshot) ([]byte, error) {
 		// The ranking changes on the day after its last day.
 		entries = append(entries, entry{path: rankingPath, lastMod: first.AddDate(0, 0, 7).Format("2006-01-02")})
 	}
+	entries = append(entries, entry{path: uvPath, lastMod: uvDay})
 	for _, p := range []string{"/about", "/about-the-data", "/privacy", "/licences", "/open-data", "/terms", "/pm25", "/pm10", "/air-pollution", "/build-a-sensor", "/bathing-water"} {
 		entries = append(entries, entry{path: p, lastMod: staticPagesLastMod})
 	}
@@ -250,6 +253,7 @@ func (rr *Renderer) sitemapBytes(snap *snapshot.Snapshot) ([]byte, error) {
 
 	rr.sitemapAt = generatedAt
 	rr.sitemapDay = today
+	rr.sitemapUV = uvDay
 	rr.sitemapBody = body
 	return body, nil
 }
