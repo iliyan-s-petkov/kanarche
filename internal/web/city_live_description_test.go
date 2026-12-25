@@ -16,10 +16,15 @@ func liveCityFixture(generatedAt time.Time) *snapshot.Snapshot {
 			DefaultZoom: 11, Covered: true, SensorCount: 9, Values: values}
 	}
 	both := map[string]float64{"P2": 12.44, "P1": 21.06}
+	plovdiv := city("plovdiv", "Пловдив", "Plovdiv", both)
+	plovdiv.Source = "eea"
+	town := city("kazanlak", "Казанлък", "Kazanlak", both)
+	town.Kind = "town"
 	return &snapshot.Snapshot{
 		GeneratedAt: generatedAt,
 		KnownSlugs: map[string]snapshot.AreaMeta{
-			"plovdiv":  city("plovdiv", "Пловдив", "Plovdiv", both),
+			"plovdiv":  plovdiv,
+			"kazanlak": town,
 			"varna":    city("varna", "Варна", "Varna", both),
 			"vidin":    city("vidin", "Видин", "Vidin", both),
 			"smolyan":  city("smolyan", "Смолян", "Smolyan", nil),
@@ -64,6 +69,32 @@ func TestCityDescriptionLiveEN(t *testing.T) {
 	}
 }
 
+// A place without official data must not claim official stations.
+func TestCityDescriptionNamesOnlyCitizenSensorsWithoutOfficialData(t *testing.T) {
+	snap := liveCityFixture(time.Now())
+	for path, want := range map[string]string{
+		"/area/kazanlak":    "В Казанлък ФПЧ2.5 е 12,4 µg/m³, ФПЧ10 е 21,1 µg/m³. AQI (ЕС): задоволително. Данни от граждански сензори, с графика за 24 часа.",
+		"/area/varna":       "Във Варна ФПЧ2.5 е 12,4 µg/m³, ФПЧ10 е 21,1 µg/m³. AQI (ЕС): задоволително. Данни от граждански сензори, с графика за 24 часа.",
+		"/en/area/kazanlak": "In Kazanlak PM2.5 is 12.4 µg/m³ and PM10 is 21.1 µg/m³. AQI (EU): fair. Data from citizen sensors, with a 24-hour chart.",
+		"/en/area/varna":    "In Varna PM2.5 is 12.4 µg/m³ and PM10 is 21.1 µg/m³. AQI (EU): fair. Data from citizen sensors, with a 24-hour chart.",
+	} {
+		if got, _, _ := cityDescriptions(t, snap, path); got != want {
+			t.Errorf("%s: got %q\nwant %q", path, got, want)
+		}
+	}
+	varna := snap.KnownSlugs["varna"]
+	varna.Source = "eea"
+	snap.KnownSlugs["varna"] = varna
+	for path, want := range map[string]string{
+		"/area/varna":    "Данни от граждански сензори и станции на ИАОС, с графика за 24 часа.",
+		"/en/area/varna": "Data from citizen sensors and IAOS stations, with a 24-hour chart.",
+	} {
+		if got, _, _ := cityDescriptions(t, snap, path); !strings.HasSuffix(got, want) {
+			t.Errorf("%s: got %q, want suffix %q", path, got, want)
+		}
+	}
+}
+
 func TestCityDescriptionUsesVavForVAndF(t *testing.T) {
 	for _, c := range []struct{ path, prefix string }{
 		{"/area/varna", "Във Варна ФПЧ2.5 е "},
@@ -94,8 +125,8 @@ func TestCityDescriptionFallsBackWithoutData(t *testing.T) {
 func TestCityDescriptionFallsBackWhenStale(t *testing.T) {
 	snap := liveCityFixture(time.Now().Add(-time.Hour))
 	for _, c := range []struct{ path, lang, name string }{
-		{"/area/plovdiv", i18n.DefaultLang, "Пловдив"},
-		{"/en/area/plovdiv", "en", "Plovdiv"},
+		{"/area/varna", i18n.DefaultLang, "Варна"},
+		{"/en/area/varna", "en", "Varna"},
 	} {
 		got, _, _ := cityDescriptions(t, snap, c.path)
 		if want := staticDescription(t, c.lang, c.name); got != want {
