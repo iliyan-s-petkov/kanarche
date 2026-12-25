@@ -641,10 +641,10 @@ i18n:
 # colors_and_type.css, components.css — and refuses any path segment beginning
 # with a dot at any depth. See docs/backlog/design-kit-route-decision.md.
 #
-# Empty means the route does not exist. Set to "" before the site is reachable
-# from outside the LAN: the kit is a review surface, not part of the site.
+# Empty means the route does not exist, which is the shipped setting. For local
+# review set KANARCHE_DESIGN_KIT_DIR, see design-kit/README-repo.md.
 design_kit:
-  dir: "/design-kit"  # design-kit/ in the repo, copied in by the Dockerfile
+  dir: ""
 
 # Footer profile links, rendered only when set (https URLs). GitHub always shows.
 # Env: KANARCHE_SOCIAL_FACEBOOK_URL, KANARCHE_SOCIAL_LINKEDIN_URL.

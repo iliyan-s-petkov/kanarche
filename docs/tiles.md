@@ -256,9 +256,9 @@ Adding an origin needs no basemap regeneration and no change to the app's CSP â€
 `connect-src` governs what the *site* may fetch, and the other host has a CSP
 of its own.
 
-**The design kit is deliberately not in this list.** It is served from
-`https://airbg.org/design-kit/`, so its fetches come from an origin that is
-already allowed, and the preview it renders is the one production renders.
+**The design kit is deliberately not in this list.** Production does
+not serve it. A local review serves it from the app itself, so its fetches come
+from the same origin as the local site.
 Because the kit is same-origin, the app's `connect-src` is what governs its tile
 fetches â€” the deployed policy already names `tiles.public_url`'s origin, and
 startup validation fails loudly if it stops doing so. A *mirror* of the kit
