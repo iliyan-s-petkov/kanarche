@@ -34,6 +34,7 @@ import { findSensor } from '../lib/sensors.svelte.js'
 import { createSeaPanelLazy } from '../lib/seapanel-lazy.js'
 import { SEA_LAYER_ID } from '../lib/sea.js'
 import { POLLEN_FILL_LAYER_ID, pollenHref } from '../lib/pollen.js'
+import { UV_FILL_LAYER_ID } from '../lib/uv.js'
 import { ringCentroid } from '../lib/geometry.js'
 import { bandsFor } from '../lib/mappaint.js'
 import { describeReading } from '../lib/nearbylist.js'
@@ -156,7 +157,8 @@ export function mount(el) {
   const seaPanel = createSeaPanelLazy(el, cfg)
   const seaState = { on: false, body: null, loading: false, closePanel: seaPanel.close }
   // The pollen provinces: one fetch per page, home map only (cfg.pollenLayer).
-  const pollenState = { on: false, body: null, loading: false }
+  const pollenState = { on: false, body: null }
+  const uvState = { on: false, body: null }
 
   chrome.locateButton.addEventListener('click', () => locateMe(map, state, cfg, chrome))
   installLocateHint(map, chrome.locateButton, cfg, {
@@ -196,7 +198,7 @@ export function mount(el) {
   // One object rather than four `let`s because the handler is async: by the
   // time it runs, mount() has returned and cannot receive them.
   const subs = {}
-  installMapLoad({ map, state, cfg, chrome, vs, windState, boundaryState, seaState, pollenState, onMoveEnd, subs })
+  installMapLoad({ map, state, cfg, chrome, vs, windState, boundaryState, seaState, pollenState, uvState, onMoveEnd, subs })
 
   map.on('moveend', onMoveEnd)
   trackLastView(map, cfg)
@@ -364,7 +366,7 @@ export function mount(el) {
   // more specific claim — a dot is a station, a cell is a bin — and this is
   // what the ground between them means.
   map.on('click', (e) => {
-    if (!boundaryState.on || pollenState.on) return
+    if (!boundaryState.on || pollenState.on || uvState.on) return
     if (hit(map, e.point, [LAYER_ID, ...HEX_CELL_LAYERS, SEA_LAYER_ID]).length) return
     const slug = boundaryChoice(state, hit(map, e.point, [BOUNDARY_FILL_LAYER_ID])[0])
     if (!slug) return
@@ -375,15 +377,18 @@ export function mount(el) {
     if (bounds) map.fitBounds(bounds, motion({ padding: BOUNDARY_FIT_PADDING }))
   })
 
-  // With pollen on, a province opens its area page; a marker or bathing site still claims its own click.
+  // With pollen or UV on, a province opens its area page; a marker or bathing site still claims its own click.
   map.on('click', (e) => {
-    if (!pollenState.on) return
+    const layer = (pollenState.on && POLLEN_FILL_LAYER_ID) || (uvState.on && UV_FILL_LAYER_ID)
+    if (!layer) return
     if (hit(map, e.point, [LAYER_ID, FAULTY_LAYER_ID, SEA_LAYER_ID]).length) return
-    const href = pollenHref(hit(map, e.point, [POLLEN_FILL_LAYER_ID])[0], cfg.langPrefix)
+    const href = pollenHref(hit(map, e.point, [layer])[0], cfg.langPrefix)
     if (href) window.location.assign(href)
   })
-  map.on('mouseenter', POLLEN_FILL_LAYER_ID, () => { map.getCanvas().style.cursor = 'pointer' })
-  map.on('mouseleave', POLLEN_FILL_LAYER_ID, () => { map.getCanvas().style.cursor = '' })
+  for (const id of [POLLEN_FILL_LAYER_ID, UV_FILL_LAYER_ID]) {
+    map.on('mouseenter', id, () => { map.getCanvas().style.cursor = 'pointer' })
+    map.on('mouseleave', id, () => { map.getCanvas().style.cursor = '' })
+  }
 
   return {
     map,

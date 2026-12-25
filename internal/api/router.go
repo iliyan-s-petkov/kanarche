@@ -20,6 +20,7 @@ import (
 	"kanarche.eu/internal/ratelimit"
 	"kanarche.eu/internal/snapshot"
 	"kanarche.eu/internal/store"
+	"kanarche.eu/internal/uv"
 )
 
 // DataSource is the whole database surface this package uses. Narrowed to four
@@ -77,8 +78,11 @@ type Deps struct {
 	// read once at startup. The zero value serves empty strings.
 	SeaSupplement SeaSupplementMeta
 
+	// UV is the forecast behind /api/v1/uv. Nil answers 503.
+	UV *uv.Cache
+
 	// Clock is the time source of the sea cache and its season and staleness
-	// rules. Nil means time.Now.
+	// rules, and of the UV day. Nil means time.Now.
 	Clock func() time.Time
 
 	// visitors is set by NewRouter, one per router.
@@ -167,6 +171,7 @@ func (d Deps) handlers() map[string]http.HandlerFunc {
 		"GET /api/v1/area/{slug}/series":  redirectRetiredSlug(d.handleAreaSeries),
 		"GET /api/v1/area/{slug}/pollen":  redirectRetiredSlug(d.handleAreaPollen),
 		"GET /api/v1/pollen":              d.handlePollenMap,
+		"GET /api/v1/uv":                  d.handleUVMap,
 		"GET /api/v1/sensor/{id}/series":  d.handleSensorSeries,
 		"GET /api/v1/sensor/{id}/locate":  d.handleSensorLocate,
 		"GET /api/v1/locate":              d.handleLocate,

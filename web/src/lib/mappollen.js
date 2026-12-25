@@ -17,42 +17,58 @@ export function readThemeVar(name) {
 }
 
 // Same shape as setSea: fetch once, show or hide, return the state reached.
-export async function setPollen(map, cfg, chrome, st, on, fetchJSON = getJSON, read = readThemeVar) {
+export function setPollen(map, cfg, chrome, st, on, fetchJSON = getJSON, read = readThemeVar) {
+  return setProvinceLayer(map, st, on, {
+    layers: POLLEN_LAYERS,
+    legend: (shown) => chrome.showPollen(shown),
+    load: async () => {
+      const [boundaries, pollen] = await Promise.all([fetchJSON('/api/v1/boundaries'), fetchJSON('/api/v1/pollen')])
+      return pollenFeatures(boundaries, pollen)
+    },
+    draw: (body) => {
+      map.getSource?.(POLLEN_SOURCE_ID)?.setData(body)
+      // Read at each toggle: the theme can change between one and the next.
+      if (!map.getLayer?.(POLLEN_FILL_LAYER_ID)) return
+      const paint = pollenFillPaint(pollenColours(read, cfg.noDataColour), cfg.noDataColour)
+      for (const [k, v] of Object.entries(paint)) map.setPaintProperty(POLLEN_FILL_LAYER_ID, k, v)
+    },
+  })
+}
+
+// A layer that fills the provinces in place of the grid; pollen and UV share it.
+export async function setProvinceLayer(map, st, on, { layers, legend, load, draw }) {
+  // The last choice, which a fetch still in flight has to obey when it lands.
+  st.want = on
   if (!on) {
     st.on = false
-    show(map, false)
-    chrome.showPollen(false)
+    show(map, layers, false)
+    legend(false)
     return false
   }
-  if (st.loading) return st.on
   if (!st.body) {
-    st.loading = true
     try {
-      const [boundaries, pollen] = await Promise.all([fetchJSON('/api/v1/boundaries'), fetchJSON('/api/v1/pollen')])
-      st.body = pollenFeatures(boundaries, pollen)
+      st.pending ??= load().finally(() => { st.pending = null })
+      st.body = await st.pending
     } catch {
-      show(map, false)
-      chrome.showPollen(false)
+      // Switched off meanwhile: the grid may now be hidden by the other layer, so leave it.
+      if (st.want) {
+        show(map, layers, false)
+        legend(false)
+      }
       return false
-    } finally {
-      st.loading = false
     }
+    if (!st.want) return false
   }
-  map.getSource?.(POLLEN_SOURCE_ID)?.setData(st.body)
-  // Read at each toggle: the theme can change between one and the next.
-  if (map.getLayer?.(POLLEN_FILL_LAYER_ID)) {
-    const paint = pollenFillPaint(pollenColours(read, cfg.noDataColour), cfg.noDataColour)
-    for (const [k, v] of Object.entries(paint)) map.setPaintProperty(POLLEN_FILL_LAYER_ID, k, v)
-  }
-  show(map, true)
+  draw(st.body)
+  show(map, layers, true)
   st.on = true
-  chrome.showPollen(true)
+  legend(true)
   return true
 }
 
-// Pollen on hides the grid and shows the provinces; off restores the grid.
-function show(map, on) {
-  for (const id of POLLEN_LAYERS) setVisibility(map, id, on ? 'visible' : 'none')
+// On hides the grid and shows the provinces; off restores the grid.
+function show(map, layers, on) {
+  for (const id of layers) setVisibility(map, id, on ? 'visible' : 'none')
   for (const id of POLLEN_HIDES) setVisibility(map, id, on ? 'none' : 'visible')
 }
 

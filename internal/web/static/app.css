@@ -413,9 +413,14 @@ strong, b { font-weight: var(--weight-emphasis); }
 /* Pollen on: the key is pollen only (setPollenLegend hides the metric's parts); the folded pill drops its ramp. */
 .scale--onmap.scale--pollen > .scale__label, .scale--onmap.scale--pollen > .scale__bands, .scale--onmap.scale--pollen > .scale__none { display: none; }
 /* Pollen on: the metric key is gone, so the first visible section has no rule above it; each later one keeps it. */
-.scale--pollen > :is(.scale__wind, .scale__sea, .scale__pollen) { margin-block-start: 0; padding-block-start: 0; border-block-start: 0; }
-.scale--pollen > .scale__wind:not([hidden]) ~ .scale__sea, .scale--pollen > :is(.scale__wind, .scale__sea):not([hidden]) ~ .scale__pollen { margin-block-start: var(--space-3); padding-block-start: var(--space-2); border-block-start: 1px solid var(--border); }
+.scale--pollen > :is(.scale__wind, .scale__sea, .scale__pollen, .scale__uv) { margin-block-start: 0; padding-block-start: 0; border-block-start: 0; }
+.scale--pollen > .scale__wind:not([hidden]) ~ .scale__sea, .scale--pollen > :is(.scale__wind, .scale__sea):not([hidden]) ~ .scale__pollen, .scale--pollen > :is(.scale__wind, .scale__sea):not([hidden]) ~ .scale__uv { margin-block-start: var(--space-3); padding-block-start: var(--space-2); border-block-start: 1px solid var(--border); }
 .scale--onmap.scale--pollen:not([open]) .scale__toggle::after { content: none; }
+/* UV key: pollen's layout; the colours are the swatches' own fill. */
+.scale__uv { margin-block: var(--space-3) 0; padding-block-start: var(--space-2); border-block-start: 1px solid var(--border); display: grid; gap: var(--space-1); }
+.scale__uv[hidden] { display: none; }
+.scale__uv-head { margin: 0; color: var(--fg-2); font-size: var(--text-caption); letter-spacing: var(--track-caption); }
+.legend-swatch--uv { clip-path: none; block-size: 12px; fill-opacity: 0.7; }
 .legend-swatch--pollen { clip-path: none; block-size: 12px; fill-opacity: 0.7; }
 .legend-swatch--pollen-low { color: var(--pollen-low); fill-opacity: 0.35; }
 .legend-swatch--pollen-moderate { color: var(--pollen-moderate); }
@@ -1366,11 +1371,11 @@ html:has(> body.embed) { block-size: 100%; }
 .scale__info:focus-visible { box-shadow: var(--focus-ring); }
 /* A section's own (i), under its swatches: the grid's gap already spaces it. */
 /* Heading rows carry their own (i) at the right end; the text wraps in column one. */
-.scale--onmap > .scale__label:not([hidden]), .scale__sea-head, .scale__pollen-head {
+.scale--onmap > .scale__label:not([hidden]), .scale__sea-head, .scale__pollen-head, .scale__uv-head {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-2); align-items: start;
 }
 /* The negative block margin keeps the 24px button from growing the caption row. */
-:is(.scale__label, .scale__sea-head, .scale__pollen-head) > .scale__info { margin-block: -0.25rem; }
+:is(.scale__label, .scale__sea-head, .scale__pollen-head, .scale__uv-head) > .scale__info { margin-block: -0.25rem; }
 /* Hit area is a pseudo-element, so a larger target never changes layout. */
 .scale__info { position: relative; }
 .scale__info::after { content: ""; position: absolute; inset: 0; }

@@ -117,6 +117,7 @@
         <li><a href="{{.Path "/"}}">{{.T "nav.map"}}</a></li>
         {{range .FooterAreas}}<li><a href="{{$.Path (printf "/area/%s" .Slug)}}">{{.Name}}</a></li>
         {{end}}<li><a href="{{.Path "/areas"}}">{{.T "footer.all_areas"}}</a></li>
+        <li><a href="{{.Path "/uv"}}">{{.T "footer.uv"}}</a></li>
       </ul>
     </nav>
     <nav class="footer__col" aria-labelledby="footer-sources-h">

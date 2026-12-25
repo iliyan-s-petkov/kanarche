@@ -33,6 +33,8 @@ for (const vp of VIEWPORTS) {
       // Sample three points per row: the pill overlaps only part of the width.
       for (let i = 0; i < count; i++) {
         const opt = options.nth(i)
+        // The panel scrolls inside itself when the list is taller than a small phone's map.
+        await opt.scrollIntoViewIfNeeded()
         const box = await opt.boundingBox()
         expect(box, `option ${i} has no box`).not.toBeNull()
         const cy = box.y + box.height / 2

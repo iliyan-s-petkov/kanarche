@@ -1,4 +1,4 @@
-// The (i) dialogs for the pollen and bathing-water legend sections: a title,
+// The (i) dialogs for the pollen, UV and bathing-water legend sections: a title,
 // some paragraphs and outbound links. Same native <dialog> and classes as the
 // metric scale dialog (scaledialog.js), so Escape, focus trap and focus return
 // are browser behaviour here too.
@@ -23,6 +23,11 @@ export function pollenInfoContent(info) {
       { label: info.linkChart, href: POLLEN_LINKS.chart },
     ],
   }
+}
+
+// Dialog content from the data-t-uv-info-* texts; `href` is the localised UV page.
+export function uvInfoContent(info, href) {
+  return { title: info.title, paragraphs: [info.body, info.note], links: [{ label: info.link, href, sameTab: true }] }
 }
 
 // Dialog content from the data-t-sea-info-* texts. info.rzi is empty unless RZI is enabled,
@@ -79,14 +84,16 @@ export function createInfoDialog(doc, { closeLabel }) {
         p.textContent = text
         return p
       })
-      for (const { label, href } of links) {
+      for (const { label, href, sameTab } of links) {
         const a = doc.createElement('a')
         a.className = 'link scaleinfo__source'
         a.textContent = label
         a.href = href
-        // Outbound: the opener stays unreachable from the other site.
-        a.target = '_blank'
-        a.rel = 'noopener noreferrer'
+        // Outbound: the opener stays unreachable from the other site. Our own pages open here.
+        if (!sameTab) {
+          a.target = '_blank'
+          a.rel = 'noopener noreferrer'
+        }
         nodes.push(a)
       }
       body.replaceChildren(...nodes)
