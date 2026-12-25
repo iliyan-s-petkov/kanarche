@@ -12,7 +12,7 @@ function env({ phone = true, panelTop = 917, scrollY = 0, full = false, reduce =
   }
   // The sticky masthead ends at 48px; dockTop is where the map dock's top edge sits.
   const rect = { '.masthead': { top: 0, bottom: 48 }, '.map-dock': { top: dockTop, bottom: (dockTop ?? 0) + 338 } }
-  const ownerDocument = { querySelector: (sel) => (sel === '.map-dock' && dockTop === null ? null : rect[sel] && { getBoundingClientRect: () => rect[sel] }) }
+  const ownerDocument = { body: {}, activeElement: {}, querySelector: (sel) => (sel === '.map-dock' && dockTop === null ? null : rect[sel] && { getBoundingClientRect: () => rect[sel] }) }
   const panel = {
     getBoundingClientRect: () => ({ top: panelTop }), scrollIntoView: vi.fn(), focus: vi.fn(),
     ownerDocument,
@@ -54,6 +54,28 @@ describe('panel scroll', () => {
     const e = env({ panelTop: 300 }); const s = createPanelScroll(e)
     s.opened({ initial: false })
     expect(e.panel.scrollIntoView).not.toHaveBeenCalled()
+  })
+  // Escape closes the card only from inside it.
+  it('focuses a panel that is already on screen, and hands focus back without scrolling', () => {
+    const e = env({ panelTop: 300 }); const s = createPanelScroll(e)
+    s.opened({ initial: false })
+    expect(e.panel.focus).toHaveBeenCalledWith({ preventScroll: true })
+    expect(s.closed()).toBe(true)
+    expect(e.win.scrollTo).not.toHaveBeenCalled()
+    expect(s.closed()).toBe(false)
+  })
+  it('leaves focus alone when a saved sensor opens on load and nothing is focused', () => {
+    const e = env({ panelTop: 300 }); const s = createPanelScroll(e)
+    e.panel.ownerDocument.activeElement = e.panel.ownerDocument.body
+    s.opened({ initial: false })
+    expect(e.panel.focus).not.toHaveBeenCalled()
+    expect(s.closed()).toBe(false)
+  })
+  it('leaves focus alone on the initial deep-link load', () => {
+    const e = env({ panelTop: 300 }); const s = createPanelScroll(e)
+    s.opened({ initial: true })
+    expect(e.panel.focus).not.toHaveBeenCalled()
+    expect(s.closed()).toBe(false)
   })
   it('does nothing on desktop or in fullscreen', () => {
     for (const e of [env({ phone: false }), env({ full: true })]) {
@@ -115,7 +137,7 @@ describe('panel scroll', () => {
   it('does not move the page on close when it did not auto-scroll', () => {
     const e = env({ panelTop: 300 }); const s = createPanelScroll(e)
     s.opened({ initial: false })
-    expect(s.closed()).toBe(false)
+    expect(s.closed()).toBe(true)
     expect(e.win.scrollTo).not.toHaveBeenCalled()
   })
   it('forgets the position once used', () => {

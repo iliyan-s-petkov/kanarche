@@ -23,9 +23,9 @@ function render(items) {
 const item = { id: 1, name: 'Sensor 1', place: '2 km north of the map centre', reading: '12.3 µg/m³ · good', readingSpoken: '12.3 micrograms per cubic metre · good' }
 
 describe('NearbyList heading', () => {
-  it('puts the title and count in an h3 inside the summary', () => {
+  it('puts the title and count in an h2 inside the summary', () => {
     const el = render([item])
-    expect(el.querySelector('summary > h3').textContent).toBe('Sensors in view (1)')
+    expect(el.querySelector('summary > h2').textContent).toBe('Sensors in view (1)')
   })
 })
 
