@@ -65,6 +65,7 @@ type whoDaysCache struct {
 	day      time.Time
 	bySlug   map[string]WHODays
 	profiles map[string]YearProfile
+	weeks    map[string]Week
 	lastFail time.Time
 	running  bool
 	wg       sync.WaitGroup
@@ -89,6 +90,10 @@ func (c *whoDaysCache) apply(ctx context.Context, snap *Snapshot, now time.Time,
 			meta.YearProfile = &y
 			snap.KnownSlugs[slug] = meta
 		}
+		if w, ok := c.weeks[slug]; ok {
+			meta.Week = &w
+			snap.KnownSlugs[slug] = meta
+		}
 	}
 }
 
@@ -110,6 +115,7 @@ func (c *whoDaysCache) refresh(ctx context.Context, now time.Time, fetch whoDail
 	}
 	by := make(map[string]WHODays, len(series))
 	profiles := make(map[string]YearProfile, len(series))
+	weeks := make(map[string]Week, len(series))
 	for slug, pts := range series {
 		if sum := summariseWHODays(pts, since, now); sum != nil {
 			by[slug] = *sum
@@ -117,8 +123,11 @@ func (c *whoDaysCache) refresh(ctx context.Context, now time.Time, fetch whoDail
 		if prof := summariseYearProfile(pts, since, now); prof != nil {
 			profiles[slug] = *prof
 		}
+		if week := summariseWeek(pts, now); week != nil {
+			weeks[slug] = *week
+		}
 	}
-	c.bySlug, c.profiles, c.day, c.lastFail = by, profiles, now.UTC().Truncate(24*time.Hour), time.Time{}
+	c.bySlug, c.profiles, c.weeks, c.day, c.lastFail = by, profiles, weeks, now.UTC().Truncate(24*time.Hour), time.Time{}
 	slog.Info("snapshot: days over WHO guideline refreshed", "areas", len(by), "duration", time.Since(start))
 }
 

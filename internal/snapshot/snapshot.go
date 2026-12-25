@@ -138,6 +138,8 @@ type AreaMeta struct {
 	WHODays *WHODays
 	// YearProfile is the last 12 months of daily PM2.5 means, from the same daily series as WHODays.
 	YearProfile *YearProfile
+	// Week is the last 7 full days of daily PM2.5 means, nil with too few days.
+	Week *Week
 	// Km2 is the boundary's size in square kilometres, 0 when unknown.
 	// Read once per snapshot build.
 	Km2 float64

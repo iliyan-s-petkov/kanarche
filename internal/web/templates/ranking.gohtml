@@ -1,0 +1,40 @@
+{{/* /ranking: cities by mean PM2.5 over the last 7 full days. Copy is owner-approved. */}}
+{{define "main"}}
+<div class="measure">
+{{template "breadcrumb" .}}
+<div class="page-head">
+  <h1 class="t-title">{{.T "ranking.h1"}}</h1>
+  <p class="t-body">{{.Ranking.Intro}}</p>
+</div>
+
+<table class="table ranking" aria-label="{{.T "ranking.h1"}}">
+  <thead>
+    <tr>
+      <th scope="col" class="num ranking-pos">{{.T "ranking.col.position"}}</th>
+      <th scope="col">{{.T "ranking.col.city"}}</th>
+      <th scope="col" class="num">{{.T "ranking.col.mean"}}</th>
+      <th scope="col" class="ranking-trend">{{.T "ranking.col.trend"}}</th>
+      <th scope="col" class="sensors">{{.T "ranking.col.days_over"}}</th>
+      <th scope="col" class="num">{{.T "ranking.col.change"}}</th>
+    </tr>
+  </thead>
+  <tbody>
+  {{range .Ranking.Rows}}
+    <tr>
+      <td class="num ranking-pos">{{.Pos}}</td>
+      <td class="name"><a class="link" href="{{$.Path (printf "/area/%s" .Slug)}}">{{.Name}}</a></td>
+      <td class="num ranking-mean">{{.Mean}}</td>
+      <td class="ranking-trend">{{.Spark}}</td>
+      <td class="sensors">{{.DaysOver}}</td>
+      <td class="num{{if not .Change}} nodata{{end}}">{{or .Change ($.T "ranking.no_data")}}</td>
+    </tr>
+  {{end}}
+  </tbody>
+</table>
+
+<h2>{{.T "ranking.how.heading"}}</h2>
+<p>{{.T "ranking.how.line"}}</p>
+<p>{{.T "ranking.how.sources"}}</p>
+<p>{{.T "ranking.how.days"}}{{with .Ranking.LeftOut}} {{.}}{{end}}</p>
+</div>
+{{end}}

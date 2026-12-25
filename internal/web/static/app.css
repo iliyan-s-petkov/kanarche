@@ -2484,3 +2484,14 @@ li:has(> .combobox__group) + li:has(> .combobox__group) { border-block-start: 1p
 .visitors-chart .uplot { font-family: inherit; }
 .visitors-chart .u-legend .u-series:first-child .u-marker { display: none; }
 .visitors-chart .u-legend .u-value { padding-inline-start: var(--space-1); }
+.ranking th { vertical-align: bottom; }
+.ranking .ranking-pos { color: var(--muted); }
+.ranking .ranking-mean { font-weight: var(--weight-emphasis); }
+.ranking-spark { display: block; }
+.ranking-line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.ranking-dot { fill: var(--accent); stroke: var(--bg); stroke-width: 2; }
+.ranking-who { fill: none; stroke: var(--muted); stroke-dasharray: 3 3; }
+@media (max-width: 671px) {
+  .ranking th, .ranking td { padding-inline: var(--space-1); }
+  .ranking-spark { inline-size: 84px; block-size: auto; }
+}

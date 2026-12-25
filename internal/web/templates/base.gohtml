@@ -47,7 +47,7 @@
   <a class="masthead__brand" href="{{.Path "/"}}" aria-label="{{.T "seo.title_brand"}}"><img src="{{.Static "favicon.svg"}}" data-logo="kanarche-1b" width="22" height="22" alt="">{{.T "brand.wordmark"}}</a>
   <nav class="masthead__nav" aria-label="{{.T "nav.map"}}">
     <a class="masthead__link" href="{{.Path "/"}}"{{if .OnPath "/"}} aria-current="page"{{end}}>{{.T "nav.map"}}</a>
-    <a class="masthead__link" href="{{.Path "/areas"}}"{{if .OnPath "/areas"}} aria-current="page"{{end}}>{{.T "nav.areas"}}</a>
+    <a class="masthead__link" href="{{.Path "/areas"}}"{{if .OnPath "/areas"}} aria-current="page"{{else if .OnPath "/ranking"}} aria-current="true"{{end}}>{{.T "nav.areas"}}</a>
     <a class="masthead__link masthead__link--news" href="{{.Path "/news"}}"{{if .OnNews}} aria-current="page"{{end}}>{{.T "nav.news"}}</a>
     <a class="masthead__link masthead__link--about" href="{{.Path "/about"}}"{{if .OnPath "/about"}} aria-current="page"{{end}}>{{.T "nav.about"}}</a>
     {{with .FeedbackLink}}<a class="masthead__link masthead__link--feedback" href="{{.}}" target="_blank" rel="noopener noreferrer">{{$.T "nav.feedback"}}</a>{{end}}
