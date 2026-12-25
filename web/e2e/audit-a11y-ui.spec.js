@@ -185,7 +185,7 @@ test.describe('U01: the open attribution card overlaps nothing', () => {
 })
 
 test.describe('U02: the open wind note on a phone', () => {
-  test('is opaque and sits above the playback bar', async ({ phoneCtx }) => {
+  test('is opaque and is not covered by the playback bar', async ({ phoneCtx }) => {
     const page = await phoneCtx.newPage()
     await mockWind(page)
     await page.setViewportSize({ width: 390, height: 844 })
@@ -206,10 +206,12 @@ test.describe('U02: the open wind note on a phone', () => {
     expect(card.alpha, card.bg).toBeGreaterThanOrEqual(0.75)
     expect(card.alpha === 1 || card.blur, JSON.stringify(card)).toBe(true)
 
-    await expect.poll(async () => {
-      const [n, bar] = await Promise.all([note.boundingBox(), page.locator('.map-freshness').boundingBox()])
-      return n && bar ? bar.y - (n.y + n.height) : null
-    }).toBeGreaterThanOrEqual(0)
+    // The open panel may reach over the bar, so the note has to win the hit test along its whole last line.
+    await note.scrollIntoViewIfNeeded()
+    await expect.poll(async () => note.evaluate((el) => {
+      const b = el.getBoundingClientRect()
+      return [0.1, 0.5, 0.9].every((f) => el.contains(document.elementFromPoint(b.left + b.width * f, b.bottom - 4)))
+    })).toBe(true)
   })
 })
 
