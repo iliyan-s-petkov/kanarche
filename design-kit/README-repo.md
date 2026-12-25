@@ -1,14 +1,14 @@
 # Why the design kit lives in this repo
 
 The kit is the design contract for airbg.org: `DESIGN.md`, the tokens, and a
-clickable prototype of every screen. The app serves it at `/design-kit/` when
-`design_kit.dir` points here.
+clickable prototype of every screen. The app serves it at `/design-kit/` only
+when `design_kit.dir` points here, which is for local review.
 
 It is authored elsewhere — in an OpenDesign project directory under
 `~/Library/Application Support/`, which the editor writes to in place. That
 directory is not a deployable source: a host cannot pull from a laptop path, and
 an rsync someone remembers to run is not a deploy step. The first time it is
-forgotten, `/design-kit/` is silently stale while still rendering correctly.
+forgotten, the site is silently built from a stale kit.
 
 So the kit was imported here, and **this copy is now the source of truth** —
 edited directly, and committed like any other part of the app. The host only
@@ -29,16 +29,12 @@ working tree is dirty — so committing is the gate, not a person. Nothing left
 uncommitted can reach the host, and a passing local page proves nothing about
 what is being served.
 
-**https://airbg.org/design-kit/ no longer loads from the LAN.** As of
-2026-09-03 the origin requires Cloudflare's client certificate, so a direct
-connection to the host fails the TLS handshake — see
-`docs/backlog/origin-is-open-and-enumeration-mutations.md` for why it accepted
-anyone until then. Nothing about the kit changed and the route is still served;
-it is just no longer reachable from here.
+**Production does not serve the kit.** The shipped `design_kit.dir` is empty and
+the image does not contain these files. The site uses only the kit's CSS, which
+the frontend build includes.
 
-Review it locally instead, which is strictly better than the host ever was —
-this serves the **working tree**, so uncommitted work is visible, while the host
-only ever showed what was committed and deployed:
+Review it locally. This serves the **working tree**, so uncommitted work is
+visible:
 
     docker compose up -d db
     export KANARCHE_DATABASE_URL='postgres://airbg:airbg@localhost:5432/airbg?sslmode=disable'
@@ -48,14 +44,12 @@ only ever showed what was committed and deployed:
 
 No secret store and no certificate: `docker-compose.yml` is development-only and
 every credential in it has a development fallback. `KANARCHE_DESIGN_KIT_DIR`
-overrides `design_kit.dir`, whose shipped value is the in-image path — see
+overrides `design_kit.dir`, whose shipped value is empty — see
 `docs/configuration.md` for the `KANARCHE_*` naming rule. `migrate` must have run
 once against that database; `import-areas` is not needed for the kit route.
 
 `file://` also renders the kit, but the tiles stand down and the SVG basemap
 draws in their place — that validates layout and not the basemap integration.
-The SSH forward in `docs/deployment.md` reaches the deployed app directly,
-bypassing Caddy, if what you need is specifically the host's copy.
 
 ## What the app actually serves
 

@@ -48,19 +48,36 @@ func noRedirect() *http.Client {
 	}}
 }
 
-// designKitInRepo is where the kit is committed; designKitInImage is where the
-// Dockerfile copies it to and what the shipped design_kit.dir names. Two paths
-// for one tree, which is exactly the pair that can drift.
-const (
-	designKitInRepo  = "design-kit"
-	designKitInImage = "/design-kit"
-)
-
-// The shipped configuration enables the route, so the committed kit must be
-// servable as committed. A kit that only works from a hand-curated directory is
-// one nobody notices is broken until they open it.
-func TestTheShippedConfigurationServesTheCommittedKit(t *testing.T) {
+// The kit is a review surface for local use, not part of the public site.
+func TestTheShippedConfigurationDoesNotServeTheKit(t *testing.T) {
 	public, _ := running(t)
+	for _, path := range []string{"/design-kit/", "/design-kit/ui_kits/app/", "/design-kit/tokens.css"} {
+		resp, err := noRedirect().Get("http://" + public + path)
+		if err != nil {
+			t.Fatalf("GET %s: %v", path, err)
+		}
+		resp.Body.Close()
+		if resp.StatusCode != http.StatusNotFound {
+			t.Errorf("GET %s = %d, want 404", path, resp.StatusCode)
+		}
+	}
+}
+
+// The build stage needs the kit's CSS. The final image must not carry the kit.
+func TestTheFinalImageDoesNotCarryTheKit(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "..", "Dockerfile"))
+	if err != nil {
+		t.Fatalf("read Dockerfile: %v", err)
+	}
+	final := string(raw)[strings.LastIndex(string(raw), "\nFROM "):]
+	if strings.Contains(final, "COPY design-kit") {
+		t.Error("the final stage of the Dockerfile copies design-kit")
+	}
+}
+
+// Local review sets KANARCHE_DESIGN_KIT_DIR to the repo's kit, so it must be servable as committed.
+func TestTheCommittedKitIsServable(t *testing.T) {
+	public, _, _ := start(t, "", func(c *config.Config) { c.DesignKit.Dir = filepath.Join("..", "..", "design-kit") })
 	resp, err := noRedirect().Get("http://" + public + "/design-kit/ui_kits/app/")
 	if err != nil {
 		t.Fatalf("GET: %v", err)
@@ -68,36 +85,10 @@ func TestTheShippedConfigurationServesTheCommittedKit(t *testing.T) {
 	defer resp.Body.Close()
 	body, _ := io.ReadAll(resp.Body)
 	if resp.StatusCode != http.StatusOK {
-		t.Fatalf("status = %d, want 200; the committed design-kit/ is not servable at the shipped design_kit.dir", resp.StatusCode)
+		t.Fatalf("status = %d, want 200", resp.StatusCode)
 	}
 	if !strings.Contains(string(body), "<html") {
 		t.Errorf("body = %.80q, want the kit's entry page", body)
-	}
-}
-
-// The one thing the Go tests cannot otherwise see: design_kit.dir names a path
-// that exists only because the Dockerfile puts the kit there. Editing either
-// side alone leaves a startup failure that appears in the image and nowhere
-// else — every Go test would still pass, because testConfig repoints the path.
-func TestTheDockerfileCopiesTheKitWhereTheConfigLooksForIt(t *testing.T) {
-	raw, err := os.ReadFile(filepath.Join("..", "..", "Dockerfile"))
-	if err != nil {
-		t.Fatalf("read Dockerfile: %v", err)
-	}
-	want := "COPY " + designKitInRepo + " " + designKitInImage
-	if !strings.Contains(string(raw), want) {
-		t.Errorf("Dockerfile has no %q", want)
-	}
-
-	// Loaded raw rather than through testConfig, which repoints design_kit.dir
-	// at the repo copy — the whole point here is what the file actually says.
-	t.Setenv(config.DatabaseURLEnv, "postgres://user:pass@localhost:5432/airbg")
-	cfg, err := config.LoadFile(filepath.Join("..", "..", "airbg.yaml"))
-	if err != nil {
-		t.Fatalf("LoadFile: %v", err)
-	}
-	if cfg.DesignKit.Dir != designKitInImage {
-		t.Errorf("shipped design_kit.dir = %q, want %q — the Dockerfile copies the kit there", cfg.DesignKit.Dir, designKitInImage)
 	}
 }
 
