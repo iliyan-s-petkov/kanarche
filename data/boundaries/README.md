@@ -220,3 +220,14 @@ Plovdiv's 6 and Varna's 5 districts, OSM `admin_level=6` relations (ODbL 1.0), c
 airbg import-areas data/boundaries/plovdiv-districts.geojson neighbourhood
 airbg import-areas data/boundaries/varna-districts.geojson neighbourhood
 ```
+
+## `towns.geojson`
+
+Towns that are not provincial capitals, kind `town`: Botevgrad (relation 17813811) and
+Kazanlak (13489942), both OSM `admin_level=8`, ODbL 1.0, same cleaning pipeline as
+`cities.geojson`. A town needs a settlement-level boundary. A municipality boundary is not used.
+Asenovgrad and Radomir had none (checked 2026-12-25).
+
+```
+airbg import-areas data/boundaries/towns.geojson town
+```

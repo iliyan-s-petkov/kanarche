@@ -29,6 +29,7 @@ func TestCommittedBoundariesImport(t *testing.T) {
 		// is exact above — it is a fact about the country, not a fixture
 		// artifact. A file with 28 would mean a duplicated Sofia polygon.
 		{"../../data/boundaries/cities.geojson", "city", 27, 27},
+		{"../../data/boundaries/towns.geojson", "town", 2, 2},
 		// Sofia has 24 raiони (districts).
 		{"../../data/boundaries/sofia-districts.geojson", "neighbourhood", 24, 24},
 		{"../../data/boundaries/plovdiv-districts.geojson", "neighbourhood", 6, 6},
@@ -394,6 +395,34 @@ func TestCountryBoundaryDoesNotOverlapNeighbours(t *testing.T) {
 		}
 		if areaKM2 > maxOverlapKM2 {
 			t.Errorf("bulgaria overlaps %s by %.5f km^2, want <= %.2f km^2", neighbour, areaKM2, maxOverlapKM2)
+		}
+	}
+}
+
+// TestTownBoundariesContainTheirSensors pins each town polygon to where its live sensors are (lon, lat).
+func TestTownBoundariesContainTheirSensors(t *testing.T) {
+	ctx, pool := migrated(t)
+	if _, err := area.Import(ctx, pool, "../../data/boundaries/towns.geojson", "town"); err != nil {
+		t.Fatalf("Import: %v", err)
+	}
+	for slug, points := range map[string][][2]float64{
+		"botevgrad": {{23.792, 42.910}, {23.800, 42.906}, {23.790, 42.902}},
+		"kazanlak":  {{25.374, 42.622}, {25.386, 42.626}, {25.386, 42.622}},
+	} {
+		for _, p := range points {
+			var covered bool
+			var zoom int
+			if err := pool.QueryRow(ctx,
+				`SELECT ST_Covers(geom, ST_SetSRID(ST_MakePoint($2, $3), 4326)::geography), default_zoom
+				   FROM area WHERE slug = $1 AND kind = 'town'`, slug, p[0], p[1]).Scan(&covered, &zoom); err != nil {
+				t.Fatalf("%s: %v", slug, err)
+			}
+			if !covered {
+				t.Errorf("%s does not cover %v", slug, p)
+			}
+			if zoom != 11 {
+				t.Errorf("%s default_zoom = %d, want 11", slug, zoom)
+			}
 		}
 	}
 }

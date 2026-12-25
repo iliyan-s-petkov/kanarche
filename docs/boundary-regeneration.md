@@ -229,6 +229,10 @@ relation(area.sofia)["boundary"="administrative"]["admin_level"="6"];
 out geom;
 ```
 
+**Towns (`towns.geojson`).** Relations 17813811 (Botevgrad) and 13489942
+(Kazanlak), `admin_level=8` only, fetched as `relation(<id>); out geom;`. Never
+fall back to the municipality. Properties and cleaning are as for cities.
+
 `out geom;` returns full outer-ring coordinates inline — no separate
 `out body`/`out skel` pass is needed.
 

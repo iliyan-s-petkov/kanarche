@@ -43,7 +43,7 @@ func (p PageData) areaPlain(row AreaRow) string {
 	switch row.Kind {
 	case "oblast":
 		return p.oblastFormKey(row, "seo.oblast.inline")
-	case "city":
+	case "city", "town":
 		return row.Name
 	default:
 		return strings.ReplaceAll(p.T("area.plain.district"), "{name}", row.Name)
@@ -141,6 +141,8 @@ func (rr *Renderer) placeFact(p PageData, meta snapshot.AreaMeta, snap *snapshot
 	switch meta.Kind {
 	case "city":
 		parts = rr.cityPlace(p, meta, snap, km2)
+	case "town":
+		parts = rr.townPlace(p, meta, snap, km2)
 	case "oblast":
 		parts = p.sizedPlace(meta, snap, km2, "area.facts.place.oblast_lead", "area.facts.place.size_rank_oblast")
 	case "neighbourhood":
@@ -164,6 +166,19 @@ func (rr *Renderer) cityPlace(p PageData, meta snapshot.AreaMeta, snap *snapshot
 			parts = append(parts, p.factText("area.facts.place.city_muni_size", "{km2}", km2))
 		}
 	case km2 != "":
+		parts = append(parts, p.factText("area.facts.place.city_own", "{km2}", km2))
+	}
+	return parts
+}
+
+// townPlace names the province and the size of the settlement boundary.
+func (rr *Renderer) townPlace(p PageData, meta snapshot.AreaMeta, snap *snapshot.Snapshot, km2 string) []string {
+	var parts []string
+	if parent, ok := snap.KnownSlugs[meta.ParentSlug]; ok && parent.Kind == "oblast" {
+		province := p.oblastFormKey(rr.rowFrom(parent, p.Lang), "seo.oblast.inline")
+		parts = append(parts, p.factText("area.facts.place.town_lead", "{province}", province))
+	}
+	if km2 != "" {
 		parts = append(parts, p.factText("area.facts.place.city_own", "{km2}", km2))
 	}
 	return parts

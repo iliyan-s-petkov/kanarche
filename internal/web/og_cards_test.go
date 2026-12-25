@@ -68,7 +68,7 @@ func TestAreaPageWithoutCardFallsBack(t *testing.T) {
 // TestEveryBoundaryAreaHasACardInBothLanguages: a new area in the boundary
 // files cannot ship without a card, because its page would silently fall back.
 func TestEveryBoundaryAreaHasACardInBothLanguages(t *testing.T) {
-	areas := ogBoundaryAreas(t, "oblasti.geojson", "cities.geojson", "sofia-districts.geojson")
+	areas := ogBoundaryAreas(t, "oblasti.geojson", "cities.geojson", "towns.geojson", "sofia-districts.geojson")
 	snap := areaPageFixture(t)
 	snap.KnownSlugs = map[string]snapshot.AreaMeta{}
 	for _, a := range areas {

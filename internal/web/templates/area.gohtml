@@ -463,7 +463,7 @@
      the figures rather than beside them: this is where-else, not how-much.
      No values here, just navigation; the readouts above and the province
      list already carry the numbers. */}}
-{{if or .AreaParentBlock .AreaChildrenBlock .AreaNearestBlock}}
+{{if or .AreaParentBlock .AreaChildrenBlock .AreaTownsBlock .AreaNearestBlock}}
 <nav class="area-links" aria-label="{{.T "area.links.label"}}">
 {{with .AreaParentBlock}}
 <div class="area-links__block">
@@ -478,7 +478,12 @@
 {{end}}<ul>{{range .Items}}<li><a class="link" href="{{$.Path (printf "/area/%s" .Slug)}}">{{.Name}}</a></li>{{end}}</ul>{{if .Fold}}</details>{{end}}
 </div>
 {{end}}
-{{with .AreaNearestBlock}}
+{{with .AreaTownsBlock}}
+<div class="area-links__block">
+<h2>{{.Label}}</h2>
+<ul>{{range .Items}}<li><a class="link" href="{{$.Path (printf "/area/%s" .Slug)}}">{{.Name}}</a></li>{{end}}</ul>
+</div>
+{{end}}{{with .AreaNearestBlock}}
 <div class="area-links__block">
 {{if .Fold}}<details class="link-fold"><summary>{{end}}<h2>{{.Label}}</h2>{{if .Fold}}</summary>{{end}}
 <ul>{{range .Items}}<li><a class="link" href="{{$.Path (printf "/area/%s" .Slug)}}">{{.Name}}</a></li>{{end}}</ul>{{if .Fold}}</details>{{end}}

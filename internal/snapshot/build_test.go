@@ -618,3 +618,28 @@ func TestBuildRoundsServedCoordinatesToThreeDecimals(t *testing.T) {
 		}
 	}
 }
+
+// TestBuildPutsTownsInTheCityTier: a town is drawn with the cities and is the deep link for its sensors.
+func TestBuildPutsTownsInTheCityTier(t *testing.T) {
+	ctx, pool := migrated(t)
+	seed(t, ctx, pool)
+	if _, err := pool.Exec(ctx,
+		`INSERT INTO area (slug, kind, name_bg, name_en, geom)
+		 VALUES ('testtown', 'town', 'Град', 'Town',
+		         ST_Buffer(ST_SetSRID(ST_MakePoint(23.3219, 42.6977), 4326)::geography, 5000)::geography)`); err != nil {
+		t.Fatalf("seed town: %v", err)
+	}
+	if _, _, err := area.AssignSensors(ctx, pool, time.Minute); err != nil {
+		t.Fatalf("AssignSensors: %v", err)
+	}
+	snap, err := snapshot.Build(ctx, testStore(t, pool), testHolder(t), time.Now().UTC())
+	if err != nil {
+		t.Fatalf("Build: %v", err)
+	}
+	if !bytes.Contains(snap.OverviewCity.JSON, []byte("testtown")) {
+		t.Error("the city tier does not list the town")
+	}
+	if got := snap.SensorLocations[100].Slug; got != "testtown" {
+		t.Errorf("sensor 100 links to %q, want the town", got)
+	}
+}

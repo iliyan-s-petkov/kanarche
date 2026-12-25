@@ -219,7 +219,7 @@ func (rr *Renderer) handleArea(w http.ResponseWriter, r *http.Request) {
 	data.AreaNowHTML = data.areaNowHTML(row) + data.areaAQIHTML(row)
 	data.AreaDayHTML = data.areaDayHTML(row)
 	data.AreaHealthHTML = data.areaHealthHTML(row)
-	if row.Kind == "city" {
+	if cityLike(row.Kind) {
 		data.AreaCompareHTML = data.areaCompareHTML(row)
 		data.AreaSeasonHTML = data.areaSeasonHTML()
 	}
@@ -265,7 +265,7 @@ func (rr *Renderer) areaSEO(row AreaRow, lang string) (title, description string
 		core := strings.ReplaceAll(rr.cat.T(lang, "seo.oblast.title"), "{label}", label)
 		desc := strings.ReplaceAll(rr.cat.T(lang, row.descKey("seo.oblast.description")), "{inline}", inline)
 		return composeTitle(core, brand), desc
-	case "city":
+	case "city", "town":
 		// Same в/във rule as the h1 (startsWithVav); the _vav key exists only in bg.
 		titleKey := "seo.city.title"
 		if startsWithVav(row.Name) && rr.cat.Has(lang, "seo.city.title_vav") {
