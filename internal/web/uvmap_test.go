@@ -51,6 +51,8 @@ func TestUVTextsOnOtherPages(t *testing.T) {
       </ul>`, ">Open-Meteo wind and UV index<"},
 		"/licences":    {"обобщена по райони от Канарче. Прогноза за UV индекса, обобщена по райони от Канарче. "},
 		"/en/licences": {"aggregated per area by Kanarche. UV index forecast, summarised per area by Kanarche. "},
+		"/terms":       {"Данните за вятъра и UV индекса от Open-Meteo, прогнозата за прашец"},
+		"/en/terms":    {"Open-Meteo wind and UV index data, the CAMS pollen forecast"},
 		"/about":       {"Прашецът, UV индексът, водите за къпане, неактивните и неизправните станции са изключени, докато не ги поискате."},
 		"/en/about":    {"Pollen, the UV index, bathing water, inactive stations and faulty stations stay off until you ask for them."},
 	} {
