@@ -108,7 +108,11 @@ func (rr *Renderer) ranking(p PageData, snap *snapshot.Snapshot, first time.Time
 		out.Rows = append(out.Rows, row)
 	}
 	if len(leftOut) > 0 {
-		out.LeftOut = strings.ReplaceAll(p.T("ranking.left_out"), "{list}", strings.Join(leftOut, ", "))
+		key := "ranking.left_out"
+		if len(leftOut) == 1 {
+			key = "ranking.left_out_one"
+		}
+		out.LeftOut = strings.ReplaceAll(p.T(key), "{list}", strings.Join(leftOut, ", "))
 	}
 	return out
 }

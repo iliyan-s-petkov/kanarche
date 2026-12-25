@@ -186,6 +186,17 @@ func TestRankingWithoutLeftOutCities(t *testing.T) {
 	}
 }
 
+func TestRankingWithOneLeftOutCity(t *testing.T) {
+	snap := rankingFixture(rankDay(2026, 12, 18))
+	delete(snap.KnownSlugs, "shumen")
+	rr := renderer(t, snap)
+	for path, want := range map[string]string{"/ranking": "Сега извън нея е Добрич.", "/en/ranking": "Not in it now: Dobrich."} {
+		if text := plain(fetch(t, rr, path).Body.String()); !strings.Contains(text, want) {
+			t.Errorf("%s lacks %q", path, want)
+		}
+	}
+}
+
 func TestRankingHeadSitemapAndLinks(t *testing.T) {
 	rr := renderer(t, rankingFixture(rankDay(2026, 12, 18)))
 	sitemap := fetch(t, rr, "/sitemap.xml").Body.String()
