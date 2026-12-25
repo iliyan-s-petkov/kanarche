@@ -64,7 +64,7 @@ export function onMetricChange(map, state, cfg, chrome, metric) {
   // On every call the URL is unchanged, so refreshHexes recolours the body it
   // holds rather than refetching.
   refreshHexes(map, state, cfg)
-  setSourceViewAvailability(chrome, metric, cfg.t, state.coverage)
+  setSourceViewAvailability(chrome, metric, cfg.t, state.coverage, state.communityDownSince)
 }
 
 // The colour half of a metric change: which band table the markers are painted
@@ -111,7 +111,7 @@ export async function initData(map, state, cfg, chrome, place = null, alongside 
     alongside ? alongside() : null,
   ])
   for (const paint of paints) if (typeof paint === 'function') paint()
-  setSourceViewAvailability(chrome, cfg.metric, cfg.t, state.coverage)
+  setSourceViewAvailability(chrome, cfg.metric, cfg.t, state.coverage, state.communityDownSince)
 }
 
 // loadScales fetches the band tables once per page load. Cache-Control: public,
@@ -163,7 +163,7 @@ export async function refresh(map, state, cfg, chrome, force = false, { defer = 
   // Held for the source-toggle handler, which recomputes the hint without a
   // refresh and cannot work the fallback out for itself.
   state.fellBack = effective !== tier
-  setSourceViewAvailability(chrome, cfg.metric, cfg.t, state.coverage)
+  setSourceViewAvailability(chrome, cfg.metric, cfg.t, state.coverage, state.communityDownSince)
   chrome.showHint(currentHint(state, cfg))
 
   // EFFECTIVE, not tier: on an area page opened at the sensor zoom with no slug
@@ -370,7 +370,9 @@ export function repaintSensors(map, state, cfg) {
 // Never disables, and never counts. A per-metric station count used to be
 // appended here; it wrapped the option onto three lines and pushed the menu out
 // of shape, and the network total is already reported below the map.
-export function setSourceViewAvailability(chrome, metric, t, coverage) {
+// downSince is set while the community network is silent. The box stays usable:
+// the day and week views still hold its readings.
+export function setSourceViewAvailability(chrome, metric, t, coverage, downSince = null) {
   for (const [id, source] of [['communitySensors', 'sensor.community'], ['officialStations', 'eea']]) {
     const input = chrome.layersUI?.fieldset?.querySelector(`[data-layer-key="view:${id}"]`)
     if (!input) continue
@@ -378,6 +380,12 @@ export function setSourceViewAvailability(chrome, metric, t, coverage) {
     // name. Writing the label into it printed the count rotated 45 degrees.
     const span = input.parentElement?.querySelector('span:not(.colmenu__mark)')
     if (!span) continue
+    const silent = source === 'sensor.community' && !!downSince
+    input.parentElement.classList.toggle('colmenu__opt--silent', silent)
+    if (silent) {
+      span.textContent = `${t[id]}: ${t.noDataNow}`
+      continue
+    }
     // No coverage yet — the first paint runs before the grid has answered. The
     // bare label is the honest thing to show; a "0 with data" would be a claim
     // about the network rather than about what we have loaded. An empty object

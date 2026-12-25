@@ -414,7 +414,7 @@ export function installMapLoad({ map, state, cfg, chrome, vs, windState, boundar
       views: [...chrome.layerViews, ...sourceViews, chrome.inactiveView, faultyView, windView, seaView, ...pollenViews, boundaryView],
     })
 
-    setSourceViewAvailability(chrome, cfg.metric, cfg.t, state.coverage)
+    setSourceViewAvailability(chrome, cfg.metric, cfg.t, state.coverage, state.communityDownSince)
 
     // Wired here rather than in mount(), for the reason the layers menu is: a
     // pick reloads every data layer, and there is nothing to reload until the
@@ -422,7 +422,10 @@ export function installMapLoad({ map, state, cfg, chrome, vs, windState, boundar
     // the same markers, and a map where half the picture averaged a week and
     // the other half did not would be two answers to one question.
     // On state because refreshHexes holds no chrome.
-    state.onOutageChange = () => chrome.showHint(currentHint(state, cfg))
+    state.onOutageChange = () => {
+      chrome.showHint(currentHint(state, cfg))
+      setSourceViewAvailability(chrome, cfg.metric, cfg.t, state.coverage, state.communityDownSince)
+    }
     // On state so a metric switch, which holds no chrome of its own, can reset it.
     state.timelapse = installTimelapseLazy(map, state, cfg, chrome)
 

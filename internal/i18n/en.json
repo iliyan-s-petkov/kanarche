@@ -379,6 +379,7 @@
   "map.view.faulty_stations": "Faulty stations",
   "map.view.inactive_stations": "Inactive stations",
   "map.view.legend": "Scale",
+  "map.view.no_data_now": "no data right now",
   "map.view.not_measured": "does not measure this",
   "map.view.official_stations": "Official stations",
   "map.window.24h": "Last 24 hours",

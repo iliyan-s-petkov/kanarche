@@ -201,6 +201,7 @@ export function readConfig(el) {
       viewOfficialStations: d.tViewOfficialStations || '',
       viewFaultyStations: d.tViewFaultyStations || '',
       notMeasured: d.tNotMeasured || '',
+      noDataNow: d.tNoDataNow || '',
       communitySensors: d.tViewCommunitySensors || '',
       officialStations: d.tViewOfficialStations || '',
       // One label per style group, keyed by the group's own name so the menu

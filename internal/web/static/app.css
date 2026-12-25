@@ -478,6 +478,7 @@ strong, b { font-weight: var(--weight-emphasis); }
   border: 1px solid var(--glass-border);
 }
 .map__layers .colmenu__opt { white-space: nowrap; }
+.colmenu__opt--silent { color: var(--muted); }
 /* On a phone the panel is capped at the viewport, and a nowrap label past the cap overflows it. */
 @media (max-width: 480px) { .map__layers .colmenu__opt { white-space: normal; } }
 /* The shape each network is drawn in, beside its name in the layers menu. The

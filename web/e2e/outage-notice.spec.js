@@ -39,11 +39,20 @@ for (const [name, viewport] of Object.entries({ desktop: { width: 1280, height: 
         expect(box.y + box.height).toBeLessThanOrEqual(p.y + 1)
       }
 
+      const network = page.locator('label:has([data-layer-key="view:communitySensors"])')
+      const silent = path === '/' ? 'няма данни в момента' : 'no data right now'
+      const layers = page.locator('.map__layers button[aria-expanded]').first()
+      await layers.click()
+      await expect(network).toContainText(silent)
+      if (process.env.OUTAGE_SHOTS) await page.screenshot({ path: `${process.env.OUTAGE_SHOTS}/menu-${name}${path === '/' ? '-bg' : '-en'}.png` })
+      await layers.click()
+
       down = false
       if (name === 'phone') await page.locator('.map-window__btn').click()
       await page.locator('.data-refresh__btn--icon').click()
       await page.locator('.data-refresh__panel button').first().click()
       await expect(hint).toBeHidden()
+      await expect(network).not.toContainText(silent)
     })
   }
 }

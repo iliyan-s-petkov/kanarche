@@ -379,6 +379,7 @@
   "map.view.faulty_stations": "Неизправни станции",
   "map.view.inactive_stations": "Неактивни станции",
   "map.view.legend": "Скала",
+  "map.view.no_data_now": "няма данни в момента",
   "map.view.not_measured": "не измерва това",
   "map.view.official_stations": "Официални станции",
   "map.window.24h": "Последните 24 часа",

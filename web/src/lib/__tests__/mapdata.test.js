@@ -883,6 +883,7 @@ describe('setSourceViewAvailability', () => {
     communitySensors: 'Citizen sensors',
     officialStations: 'Official stations',
     notMeasured: 'does not measure this',
+    noDataNow: 'no data right now',
   }
   const coverage = {
     'sensor.community': { P1: 1180, P2: 1180 },
@@ -910,6 +911,21 @@ describe('setSourceViewAvailability', () => {
     }
     return { chrome: { layersUI: { fieldset } }, boxes }
   }
+
+  it('marks a silent community network, keeps its box usable, and restores it', () => {
+    const { chrome, boxes } = menu()
+    const { input, span } = boxes.communitySensors
+    setSourceViewAvailability(chrome, 'P2', t, { eea: { P2: 4 } }, '2026-12-25T02:05:49Z')
+
+    expect(span.textContent).toBe('Citizen sensors: no data right now')
+    expect(input.parentElement.className).toContain('colmenu__opt--silent')
+    expect(input.disabled).toBe(false)
+    expect(boxes.officialStations.span.textContent).toBe('Official stations')
+
+    setSourceViewAvailability(chrome, 'P2', t, coverage, null)
+    expect(span.textContent).toBe('Citizen sensors')
+    expect(input.parentElement.className).not.toContain('colmenu__opt--silent')
+  })
 
   // The count used to be appended here. It wrapped the option onto three lines
   // and pushed the menu out of shape, and the number it reported is already in
