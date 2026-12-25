@@ -90,6 +90,7 @@ func (rr *Renderer) llmsTxt() string {
 		{"/", "Map (Bulgarian)", en("seo.home.description")},
 		{"/en/", "Map (English)", en("seo.home.description")},
 		{"/areas", "Areas", en("seo.areas.description")},
+		{rankingPath, "City ranking", en("seo.ranking.description")},
 		{"/about", "About", en("seo.about.description")},
 		{"/about-the-data", "About the data", en("seo.about_data.description")},
 		{"/licences", "Licences", en("seo.licences.description")},
@@ -202,6 +203,10 @@ func (rr *Renderer) sitemapBytes(snap *snapshot.Snapshot) ([]byte, error) {
 	}
 	entries := make([]entry, 0, len(slugs)+10)
 	entries = append(entries, entry{path: "/", lastMod: day}, entry{path: "/areas", lastMod: day})
+	if first, ok := rankingWeek(snap); ok {
+		// The ranking changes on the day after its last day.
+		entries = append(entries, entry{path: rankingPath, lastMod: first.AddDate(0, 0, 7).Format("2006-01-02")})
+	}
 	for _, p := range []string{"/about", "/about-the-data", "/privacy", "/licences", "/open-data", "/terms", "/pm25", "/pm10", "/air-pollution", "/build-a-sensor", "/bathing-water"} {
 		entries = append(entries, entry{path: p, lastMod: staticPagesLastMod})
 	}

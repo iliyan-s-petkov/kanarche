@@ -56,6 +56,7 @@ func crumbHrefs(body string) []string {
 func TestBreadcrumbOLMatchesBreadcrumbListJSONLD(t *testing.T) {
 	area := renderer(t, jsonLDFixture(t))
 	news := newsRenderer(t)
+	ranked := renderer(t, rankingFixture(rankDay(2026, 12, 18)))
 	cases := []struct {
 		rr   *web.Renderer
 		path string
@@ -80,6 +81,8 @@ func TestBreadcrumbOLMatchesBreadcrumbListJSONLD(t *testing.T) {
 		{area, "/licences", 2},
 		{area, "/en/open-data", 2},
 		{area, "/en/areas", 2},
+		{ranked, "/ranking", 2},
+		{ranked, "/en/ranking", 2},
 		{news, "/news", 2},
 		{news, "/en/news", 2},
 		{news, "/news/2026-09-sofia", 3},

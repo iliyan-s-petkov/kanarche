@@ -404,6 +404,7 @@
      the list is ranked by the reading and the silent provinces sit at the end,
      which looks like alphabetical order that gave up unless it is said. */}}
 <p class="table-note">{{.T "table.note"}}</p>
+{{if .HasRanking}}<p><a class="link" href="{{.Path "/ranking"}}">{{.T "ranking.link"}}</a></p>{{end}}
 
 {{/* The province-by-province link tree (§3): 79 links a crawler and a
      no-JS reader can both follow, that the table above does not carry —

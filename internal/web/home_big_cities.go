@@ -93,6 +93,9 @@ func (p PageData) HomeBigCitiesHTML() template.HTML {
 		b.WriteString(p.bigCityItem(a))
 	}
 	b.WriteString(`</ul><ul class="home-big-cities__more">`)
+	if p.HasRanking {
+		b.WriteString(`<li><a class="link" href="` + htmlEscape(p.Path(rankingPath)) + `">` + htmlEscape(p.T("ranking.link")) + `</a></li>`)
+	}
 	if p.HomeSofia {
 		b.WriteString(`<li><a class="link" href="` + htmlEscape(p.Path("/area/"+sofiaHubSlug)) + `">` + htmlEscape(p.T("home.cities.sofia")) + `</a></li>`)
 	}
