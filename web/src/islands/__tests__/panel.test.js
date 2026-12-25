@@ -65,6 +65,7 @@ const PANEL_ATTR_FIXTURES = {
   tChartTextNone: '{metric}, {period}: no readings.',
   tChartTextCaptionByHour: 'Hourly averages for {metric}, {period}',
   tChartTextCaptionByDay: 'Daily averages for {metric}, {period}',
+  tChartCsv: 'Download CSV',
   tChartUnavailable: 'unavailable',
   periods: '24h,7d',
   periodLabels: '24 hours,7 days',

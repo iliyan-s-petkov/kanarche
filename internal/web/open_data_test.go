@@ -73,6 +73,19 @@ func TestOpenDataPageRendersInBothLanguages(t *testing.T) {
 	}
 }
 
+// The approved sentence about the CSV button under each chart.
+func TestOpenDataNamesTheCSVButton(t *testing.T) {
+	rr := openDataRenderer(t, nil)
+	for path, want := range map[string]string{
+		"/open-data":    "Данните от всяка графика могат да се изтеглят като CSV с бутона под нея.",
+		"/en/open-data": "The data in each chart can be downloaded as CSV with the button below it.",
+	} {
+		if text := plain(fetch(t, rr, path).Body.String()); !strings.Contains(text, want) {
+			t.Errorf("%s lacks %q", path, want)
+		}
+	}
+}
+
 // Paragraph 5 is approved copy; with the committed config it must read exactly so.
 func TestOpenDataFairUseReadsAsApprovedWithCommittedConfig(t *testing.T) {
 	want := map[string]string{
