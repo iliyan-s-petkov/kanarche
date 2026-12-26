@@ -1,7 +1,7 @@
 // The reactive mirror of the URL hash. Every decision lives in viewstate.js;
 // this file holds $state, the listener, and the one policy that needs the
 // History API: which writes are destinations and which are settings.
-import { parseHash, serialiseHash } from './viewstate.js'
+import { cleanCompareIds, parseHash, serialiseHash } from './viewstate.js'
 import { SOURCES, getSources, setSourceEnabled, onSourceChange } from './sourcefilter.svelte.js'
 
 // Applies only the sources whose desired state differs from the live one —
@@ -17,6 +17,7 @@ export function createViewState({ metrics, defaultMetric, win = globalThis }) {
   const initial = parseHash(win.location.hash, { metrics, defaultMetric })
   let metric = $state(initial.metric)
   let sensorId = $state(initial.sensorId)
+  let compareIds = $state.raw(initial.compareIds)
   applySources(initial.sources)
 
   // Plain (non-rune) subscriber list — added ONLY because a consumer
@@ -53,6 +54,7 @@ export function createViewState({ metrics, defaultMetric, win = globalThis }) {
     const sensorChanged = next.sensorId !== sensorId
     metric = next.metric
     sensorId = next.sensorId
+    compareIds = next.compareIds
     // Reuses `writing`: applying a hash-originated source change must not,
     // in turn, write the hash again.
     writing = true
@@ -76,7 +78,7 @@ export function createViewState({ metrics, defaultMetric, win = globalThis }) {
   // with what is rendered. An empty serialisation is written as the bare path,
   // not as '#' — otherwise the address bar keeps a dangling hash forever.
   function write(push) {
-    const hash = serialiseHash({ metric, sensorId, sources: getSources() }, defaultMetric)
+    const hash = serialiseHash({ metric, sensorId, sources: getSources(), compareIds }, defaultMetric)
     const url = win.location.pathname + win.location.search + hash
     writing = true
     // finally, not a bare assignment after: real browsers enforce a
@@ -95,6 +97,12 @@ export function createViewState({ metrics, defaultMetric, win = globalThis }) {
   return {
     get metric() { return metric },
     get sensorId() { return sensorId },
+    get compareIds() { return compareIds },
+    // A view setting of the open sensor, like the metric: replaceState.
+    setCompare(ids) {
+      compareIds = cleanCompareIds(ids, sensorId)
+      write(false)
+    },
     // A view setting: replaceState, so the back stack stays navigational.
     setMetric(next) {
       if (!metrics.includes(next) || next === metric) return
@@ -119,11 +127,13 @@ export function createViewState({ metrics, defaultMetric, win = globalThis }) {
     openSensor(id) {
       if (id === sensorId) return
       sensorId = id
+      compareIds = []
       write(true)
     },
     closeSensor() {
       if (sensorId === null) return
       sensorId = null
+      compareIds = []
       write(true)
     },
     destroy() {
