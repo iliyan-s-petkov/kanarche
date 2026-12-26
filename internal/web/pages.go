@@ -81,6 +81,7 @@ func (rr *Renderer) handlers() map[string]http.Handler {
 		h["GET "+prefix+"/area/{slug}"] = http.HandlerFunc(rr.handleArea)
 		h["GET "+prefix+"/about"] = http.HandlerFunc(rr.handleAboutProject)
 		h["GET "+prefix+"/about-the-data"] = http.HandlerFunc(rr.handleAbout)
+		h["GET "+prefix+"/manifest.webmanifest"] = rr.handleManifest(lang, prefix)
 		h["GET "+prefix+"/privacy"] = http.HandlerFunc(rr.handlePrivacy)
 		h["GET "+prefix+"/licences"] = http.HandlerFunc(rr.handleLicences)
 		h["GET "+prefix+"/open-data"] = http.HandlerFunc(rr.handleOpenData)
@@ -101,6 +102,7 @@ func (rr *Renderer) handlers() map[string]http.Handler {
 	h["GET /robots.txt"] = http.HandlerFunc(rr.handleRobots)
 	h["GET /llms.txt"] = http.HandlerFunc(rr.handleLLMSTxt)
 	h["GET /.well-known/security.txt"] = http.HandlerFunc(rr.handleSecurityTxt)
+	h["GET /sw.js"] = http.HandlerFunc(handleServiceWorker)
 	h["GET /sitemap.xml"] = http.HandlerFunc(rr.handleSitemap)
 
 	// Content-hashed bundles: cacheable forever, because the name changes when
@@ -463,6 +465,7 @@ func (rr *Renderer) handleEmbed(w http.ResponseWriter, r *http.Request) {
 	// The one real difference in the sensor card's host markup across the
 	// three pages that mount it — see PanelHostClass and "sensorCardHost".
 	data.PanelHostClass = "embed__panel"
+	data.alertKey = ""
 
 	query := r.URL.Query()
 	if metric := query.Get("metric"); slices.Contains(data.Metrics, metric) {

@@ -34,7 +34,8 @@
 {{end}}<link rel="icon" href="{{.Static "favicon.svg"}}" type="image/svg+xml">
 <link rel="icon" href="{{.Static "favicon-32.png"}}" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="{{.Static "apple-touch-icon.png"}}" sizes="180x180">
-{{with .Assets.Style "theme"}}<link rel="stylesheet" href="{{.}}">
+{{if .AlertsAttr}}<link rel="manifest" href="{{.Path "/manifest.webmanifest"}}">
+{{end}}{{with .Assets.Style "theme"}}<link rel="stylesheet" href="{{.}}">
 {{else}}<link rel="stylesheet" href="{{.Static "theme.css"}}">
 {{end}}<link rel="stylesheet" href="{{.Static "app.css"}}">
 {{with .Assets.Style "main"}}<link rel="stylesheet" href="{{.}}">
@@ -344,7 +345,7 @@
      data-t-station-code="{{.T "panel.station.code"}}"
      data-t-station-type="{{.T "panel.station.type"}}"
      data-t-station-area="{{.T "panel.station.area"}}"
-     {{template "bandLabels" .}}></div>{{end}}
+     {{template "bandLabels" .}}{{with .AlertsAttr}} data-alerts="{{.}}"{{end}}></div>{{end}}
 
 {{/* The six band names, as words beside every colour (EAQI labels, band.* keys). */}}
 {{define "bandLabels"}}data-t-band-good="{{.T "band.good"}}"
