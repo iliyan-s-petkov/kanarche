@@ -2323,6 +2323,10 @@ body:has(.map:fullscreen, .map--faux-full, .map-sensor-sheet) .back-to-top { dis
   inline-size: 44px; block-size: 44px; padding: 0;
 }
 .footer .footer__social-link { padding-block: 0; }
+/* The Bulgarian source names leave no room for the icons beside the columns: they take their own row. */
+@media (min-width: 1024px) and (max-width: 1199px) {
+  .footer__social { grid-column: 1 / -1; }
+}
 .footer__bar {
   display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-6);
   margin-block-start: var(--space-6); padding-block-start: var(--space-4);
