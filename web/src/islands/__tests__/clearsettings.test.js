@@ -3,7 +3,7 @@
 // jsdom because mount() reads data-* attributes and wires a real click
 // listener; the storage side uses a fake store so a "leaves foreign keys
 // alone" assertion does not depend on what else jsdom's localStorage holds.
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi, afterEach } from 'vitest'
 import { clearKeys, mount } from '../clearsettings.js'
 
 function fakeStore(initial = {}) {
@@ -72,4 +72,20 @@ describe('mount (#585)', () => {
     const status = el.querySelector('[data-role="status"]')
     expect(status.textContent).toBe('Cleared.')
   })
+
+  it('also turns the alerts off on the server, and asks it nothing without alerts', async () => {
+    const fetch = vi.fn(async () => ({ ok: true }))
+    vi.stubGlobal('fetch', fetch)
+    const el = button({ keys: 'kanarche:alerts', confirm: 'Cleared.' })
+    const store = fakeStore({ 'kanarche:alerts': JSON.stringify({ endpoint: 'https://push.test/1', limits: {} }) })
+    mount(el, store)
+    el.querySelector('button').click()
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(1))
+    expect(fetch.mock.calls[0][1]).toMatchObject({ method: 'DELETE', body: '{"endpoint":"https://push.test/1"}' })
+    expect(store.data).toEqual({})
+    el.querySelector('button').click()
+    await new Promise((r) => setTimeout(r))
+    expect(fetch).toHaveBeenCalledTimes(1)
+  })
+  afterEach(() => vi.unstubAllGlobals())
 })

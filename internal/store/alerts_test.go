@@ -181,3 +181,18 @@ func TestAlertReadings(t *testing.T) {
 		t.Errorf("station = %+v", r)
 	}
 }
+
+func TestAlertNamesTheOfficialStation(t *testing.T) {
+	ctx, pool, s := alertStore(t)
+	if _, err := pool.Exec(ctx, `UPDATE sensor SET station_name = 'Младост' WHERE sensor_id = 2`); err != nil {
+		t.Fatal(err)
+	}
+	for id, want := range map[int64]string{1: "", 2: "Младост"} {
+		if err := s.SaveAlert(ctx, alertSub("e", id), ""); err != nil {
+			t.Fatal(err)
+		}
+		if got, _, err := s.GetAlert(ctx, "e"); err != nil || got.Station != want {
+			t.Errorf("sensor %d: station %q, %v, want %q", id, got.Station, err, want)
+		}
+	}
+}

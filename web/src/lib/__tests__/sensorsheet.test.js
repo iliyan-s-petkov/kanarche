@@ -178,6 +178,22 @@ describe('the fullscreen sensor sheet', () => {
     expect(ctx.host.querySelector('input[name="panel-metric"][value="P2"]').checked).toBe(false)
   })
 
+  it('Escape in an open dialog is left to the dialog', async () => {
+    ctx = page()
+    ctx.full.click()
+    ctx.vs.openSensor(101)
+    await settle()
+    const dialog = document.createElement('dialog')
+    dialog.setAttribute('open', '')
+    document.body.append(dialog)
+    const esc = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+    dialog.dispatchEvent(esc)
+    dialog.remove()
+    await settle()
+    expect(esc.defaultPrevented).toBe(false)
+    expect(ctx.el.querySelector('.map-sensor-sheet')).toBeTruthy()
+  })
+
   it('Escape closes the sheet first, then leaves fullscreen', async () => {
     ctx = page()
     ctx.full.click()
