@@ -118,10 +118,8 @@
     <div class="alert-dialog__row alert-dialog__quiet">
       <label><input type="checkbox" bind:checked={form.quiet.on} />{t.quiet}</label>
       <span class="alert-dialog__hours">
-        <span aria-hidden="true">{t.from}</span>
-        <input type="time" required disabled={!form.quiet.on} aria-label={`${t.quiet}: ${t.from}`} bind:value={form.quiet.from} />
-        <span aria-hidden="true">{t.to}</span>
-        <input type="time" required disabled={!form.quiet.on} aria-label={`${t.quiet}: ${t.to}`} bind:value={form.quiet.to} />
+        <span class="alert-dialog__hour"><span aria-hidden="true">{t.from}</span> <input type="time" required disabled={!form.quiet.on} aria-label={`${t.quiet}: ${t.from}`} bind:value={form.quiet.from} /></span>
+        <span class="alert-dialog__hour"><span aria-hidden="true">{t.to}</span> <input type="time" required disabled={!form.quiet.on} aria-label={`${t.quiet}: ${t.to}`} bind:value={form.quiet.to} /></span>
       </span>
     </div>
     <p class="alert-dialog__small">{t.quiet_hint}</p>

@@ -51,7 +51,8 @@ for (const [name, opts, path] of [
     const dialog = page.locator('.alert-dialog')
     await expect(dialog).toBeVisible()
     await expect(dialog.locator('h2')).toContainText(String(id))
-    // Nothing in the dialog is wider than the dialog.
+    // Nothing in the dialog is wider than the dialog, also with the wide time fields of a 12-hour clock.
+    await dialog.locator('input[type="time"]').evaluateAll((els) => els.forEach((el) => { el.style.minInlineSize = '8rem' }))
     expect(await dialog.evaluate((d) => d.scrollWidth - d.clientWidth)).toBeLessThanOrEqual(0)
     await shot(page, `alerts-new-${opts.viewport.width}`)
 
@@ -112,14 +113,18 @@ test('the service worker shows a pushed message', async ({ browser, baseURL }) =
   await cdp.send('ServiceWorker.enable')
   await page.goto('/en/about')
   await page.evaluate(async () => { await navigator.serviceWorker.register('/sw.js'); await navigator.serviceWorker.ready })
-  await cdp.send('ServiceWorker.deliverPushMessage', {
-    origin: new URL(baseURL).origin, registrationId: await registered,
-    data: JSON.stringify({ title: 'PM2.5 rose above 50 µg/m³', body: 'Sensor 7: 61 µg/m³ at 08:20', url: '/en/#sensor=7', tag: 'P2' }),
-  })
   const shown = () => page.evaluate(async () => {
     const reg = await navigator.serviceWorker.ready
     return (await reg.getNotifications()).map((n) => ({ title: n.title, body: n.body, tag: n.tag, url: n.data.url }))
   })
-  await expect.poll(shown).toEqual([{ title: 'PM2.5 rose above 50 µg/m³', body: 'Sensor 7: 61 µg/m³ at 08:20', tag: 'P2', url: '/en/#sensor=7' }])
+  // A push sent while the worker is still activating is lost, so it is sent until it shows.
+  const registrationId = await registered
+  await expect(async () => {
+    await cdp.send('ServiceWorker.deliverPushMessage', {
+      origin: new URL(baseURL).origin, registrationId,
+      data: JSON.stringify({ title: 'PM2.5 rose above 50 µg/m³', body: 'Sensor 7: 61 µg/m³ at 08:20', url: '/en/#sensor=7', tag: 'P2' }),
+    })
+    expect(await shown()).toEqual([{ title: 'PM2.5 rose above 50 µg/m³', body: 'Sensor 7: 61 µg/m³ at 08:20', tag: 'P2', url: '/en/#sensor=7' }])
+  }).toPass({ timeout: 15000 })
   await context.close()
 })

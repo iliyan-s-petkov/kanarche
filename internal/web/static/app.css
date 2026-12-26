@@ -804,7 +804,8 @@ strong, b { font-weight: var(--weight-emphasis); }
 .alert-dialog input:disabled { color: var(--muted); background: var(--surface-2); }
 .alert-dialog__quiet { flex-wrap: wrap; row-gap: 0; }
 .alert-dialog__quiet label { flex: 1 0 auto; }
-.alert-dialog__hours { display: flex; align-items: center; gap: var(--space-2); }
+.alert-dialog__hours, .alert-dialog__hour { display: flex; align-items: center; gap: var(--space-2); }
+.alert-dialog__hours { flex-wrap: wrap; }
 .alert-dialog__small { color: var(--fg-2); font-size: .82rem; }
 .alert-dialog__small:last-child { margin: 0; }
 .alert-dialog__error { font-weight: var(--weight-emphasis); }
