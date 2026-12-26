@@ -74,3 +74,32 @@ func TestAreaPageHoldsAHiddenWarningsBoxForItsProvince(t *testing.T) {
 		t.Error("the embed has a warnings box")
 	}
 }
+
+func TestMeteoAlarmIsNamedInFooterAboutAndTerms(t *testing.T) {
+	rr := renderer(t, fixture(t))
+	for path, wants := range map[string][]string{
+		"/":                  {`<a href="https://www.meteoalarm.org" rel="noopener noreferrer">Предупреждения за времето от MeteoAlarm<`},
+		"/en/":               {`<a href="https://www.meteoalarm.org" rel="noopener noreferrer">MeteoAlarm weather warnings<`},
+		"/about-the-data":    {"Предупреждения за времето, издадени от НИМХ, чрез MeteoAlarm (CC BY 4.0)."},
+		"/en/about-the-data": {"Weather warnings issued by NIMH, via MeteoAlarm (CC BY 4.0)."},
+		"/about":             {"вятърът, предупрежденията за времето и границите на областите са включени"},
+		"/en/about":          {"wind, weather warnings and province outlines are on at first."},
+		"/terms": {
+			"<li>предупреждения за времето, издадени от Националния институт по метеорология и хидрология (НИМХ), чрез MeteoAlarm</li>",
+			"Предупрежденията за времето от MeteoAlarm са под лиценз CC BY 4.0.",
+			"Copernicus, Open-Meteo, OpenStreetMap, НИМХ или MeteoAlarm,",
+		},
+		"/en/terms": {
+			"<li>weather warnings issued by the National Institute of Meteorology and Hydrology (NIMH), via MeteoAlarm</li>",
+			"MeteoAlarm weather warnings are under CC BY 4.0.",
+			"Copernicus, Open-Meteo, OpenStreetMap, NIMH or MeteoAlarm,",
+		},
+	} {
+		body := html.UnescapeString(fetch(t, rr, path).Body.String())
+		for _, want := range wants {
+			if !strings.Contains(body, want) {
+				t.Errorf("%s lacks %q", path, want)
+			}
+		}
+	}
+}
