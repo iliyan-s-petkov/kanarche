@@ -433,7 +433,7 @@ func runServe(ctx context.Context, cfg config.Config, apiPool, collectorPool *pg
 	// the configured basemap host reaches the CSP, and it keeps the server
 	// package from needing to know how a policy is assembled.
 	sup := loadSupplement(cfg)
-	srv, err := server.New(server.Options{
+	opts := server.Options{
 		Config:        cfg,
 		Catalogue:     cat,
 		Snapshots:     holder,
@@ -442,7 +442,12 @@ func runServe(ctx context.Context, cfg config.Config, apiPool, collectorPool *pg
 		SeaSupplement: seaSupplementMeta(sup),
 		UV:            uvCache,
 		Logger:        log,
-	})
+	}
+	// Assigned only with a key: a nil *push.Sender in the interface is not nil.
+	if pusher != nil {
+		opts.Alerts, opts.Push = apiStore, pusher
+	}
+	srv, err := server.New(opts)
 	if err != nil {
 		return err
 	}

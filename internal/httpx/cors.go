@@ -16,9 +16,9 @@ import (
 // same per-route bucket as any other, which is the point: this widens who may
 // read the API, never how much of it they may read.
 //
-// No preflight handling. Every route is a GET with no custom request headers,
-// which is a simple request — a browser sends it without asking first. An
-// OPTIONS arriving here means something the API does not serve anyway.
+// No preflight handling. The cross-origin surface is the GET routes, which are
+// simple requests. The alert routes are same-origin only, and an unanswered
+// preflight keeps other origins off them.
 func CORS(next http.Handler, a *origin.Allowlist) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// Echoed byte for byte. A browser compares ACAO to the Origin it sent,

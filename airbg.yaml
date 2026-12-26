@@ -153,6 +153,12 @@ ratelimit:
     burst: 5
     ttl: "30m"
     evict_interval: "5m"
+  # Per client, on /api/v1/alerts only: a few saves, then one per 10s.
+  alerts:
+    per_second: 0.1
+    burst: 5
+    ttl: "30m"
+    evict_interval: "5m"
   # Breadth limiting: not about request rate but about how much of the dataset
   # one client can enumerate. Anti-extraction here is tiering plus rate
   # limiting, not authentication.

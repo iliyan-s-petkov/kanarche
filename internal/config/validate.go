@@ -231,6 +231,7 @@ func (c Config) validateRateLimit(p *problems) {
 		"ratelimit.pages":   c.RateLimit.Pages,
 		"ratelimit.series":  c.RateLimit.Series.Bucket,
 		"ratelimit.geocode": c.RateLimit.Geocode,
+		"ratelimit.alerts":  c.RateLimit.Alerts,
 	} {
 		p.positiveFloat(path+".per_second", b.PerSecond)
 		p.positiveFloat(path+".burst", b.Burst)
