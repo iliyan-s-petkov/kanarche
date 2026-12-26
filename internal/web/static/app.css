@@ -1660,8 +1660,9 @@ body:has(.map:fullscreen, .map--faux-full, .map-sensor-sheet) .back-to-top { dis
   }
   .map-bar:has(.map-bar__note:not([hidden]), .map-hint:not([hidden])) { flex-wrap: wrap; }
   .map-freshness { margin: 0; margin-inline-start: auto; display: flex; align-items: center; gap: var(--space-1); flex: none; }
-  /* Playing, the time row fills the bar beside the folded key; the window button stands down. */
-  .map-freshness:has(.map-play--open) { flex: 1 1 auto; min-inline-size: 0; margin-inline-start: 0; }
+  /* Playing, the time row takes a full line under the folded key; the window button stands down. */
+  .map-bar:has(.map-play--open) { flex-wrap: wrap; }
+  .map-freshness:has(.map-play--open) { flex: 1 1 100%; min-inline-size: 0; margin-inline-start: 0; }
   .map-freshness:has(.map-play--open) .map-window { display: none; }
   /* The phone's home for the refresh controls: chrome.js moves them in here so
      the corner holds one control instead of two. */
@@ -1710,7 +1711,12 @@ body:has(.map:fullscreen, .map--faux-full, .map-sensor-sheet) .back-to-top { dis
   .map-play:not(.map-play--open) { block-size: 44px; }
   .map-play--open { position: static; block-size: 48px; flex: 1 1 auto; min-inline-size: 0; }
   .map-play--open .map-play__scrub { flex: 1 1 auto; inline-size: auto; min-inline-size: 0; }
-  .map-play__note { max-inline-size: none; }
+  .map-play--open > .map-play__btn { flex: none; }
+  /* Above the bar: in the row it would take the slider's whole width. */
+  .map-play--open .map-play__note {
+    position: absolute; inset-block-end: calc(100% + var(--space-2)); inset-inline-start: 0; max-inline-size: none;
+    padding: var(--space-1) var(--space-2); background: var(--bg); border-radius: var(--radius); box-shadow: var(--elev-raised);
+  }
   /* The buttons themselves are the 44px tap targets (A04). */
   .map-play__btn, .map-window__btn { inline-size: 44px; block-size: 44px; min-block-size: 44px; }
   .map-window__btn { inline-size: auto; min-inline-size: 44px; }
