@@ -230,6 +230,21 @@ uv:
   # 16 MiB.
   max_payload_bytes: 16777216
 
+# NIMH weather warnings from MeteoAlarm, held in memory. The times follow from
+# its terms, see internal/meteoalarm/README.md.
+meteoalarm:
+  enabled: true
+  url: "https://feeds.meteoalarm.org/api/v1/warnings/feeds-bulgaria"
+  poll_interval: "2m"
+  retry_interval: "1m"
+  # Older data is treated as no data.
+  stale_after: "7m"
+  # Lifetime of /api/v1/weather-warnings in browsers and shared caches.
+  max_age: "60s"
+  request_timeout: "30s"
+  # 16 MiB.
+  max_payload_bytes: 16777216
+
 # Forecast pollen, CAMS Europe via the Open-Meteo air-quality API (free tier:
 # non-commercial use, attribution required). Model output, not counts.
 pollen:

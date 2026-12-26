@@ -1,0 +1,486 @@
+{
+ "warnings": [
+  {
+   "alert": {
+    "identifier": "2.49.0.0.100.0.BG.261221120000.211226094509Z1411",
+    "incidents": "Alert",
+    "info": [
+     {
+      "area": [
+       {
+        "areaDesc": "Видин",
+        "geocode": [
+         {
+          "value": "BG311",
+          "valueName": "NUTS3"
+         }
+        ]
+       },
+       {
+        "areaDesc": "Монтана",
+        "geocode": [
+         {
+          "value": "BG312",
+          "valueName": "NUTS3"
+         }
+        ]
+       }
+      ],
+      "category": [
+       "Met"
+      ],
+      "certainty": "Likely",
+      "description": "Няма опасност",
+      "effective": "2026-12-22T00:00:01+02:00",
+      "event": "Няма опасност",
+      "expires": "2026-12-23T00:00:00+02:00",
+      "headline": "Няма опасност",
+      "instruction": "Специални инструкции не са необходими",
+      "language": "bg",
+      "onset": "2026-12-22T00:00:01+02:00",
+      "parameter": [
+       {
+        "value": "1; green; Minor",
+        "valueName": "awareness_level"
+       },
+       {
+        "value": "5; high-temperature",
+        "valueName": "awareness_type"
+       }
+      ],
+      "responseType": [
+       "None"
+      ],
+      "senderName": "NIMH",
+      "severity": "Minor",
+      "urgency": "Immediate",
+      "web": "http://www.weather.bg"
+     },
+     {
+      "area": [
+       {
+        "areaDesc": "Vidin",
+        "geocode": [
+         {
+          "value": "BG311",
+          "valueName": "NUTS3"
+         }
+        ]
+       },
+       {
+        "areaDesc": "Montana",
+        "geocode": [
+         {
+          "value": "BG312",
+          "valueName": "NUTS3"
+         }
+        ]
+       }
+      ],
+      "category": [
+       "Met"
+      ],
+      "certainty": "Likely",
+      "description": "No hazardous events",
+      "effective": "2026-12-22T00:00:01+02:00",
+      "event": "No hazardous events",
+      "expires": "2026-12-23T00:00:00+02:00",
+      "headline": "No hazardous events",
+      "instruction": "Special instructions are not necessary",
+      "language": "en-GB",
+      "onset": "2026-12-22T00:00:01+02:00",
+      "parameter": [
+       {
+        "value": "1; green; Minor",
+        "valueName": "awareness_level"
+       },
+       {
+        "value": "5; high-temperature",
+        "valueName": "awareness_type"
+       }
+      ],
+      "responseType": [
+       "None"
+      ],
+      "senderName": "NIMH",
+      "severity": "Minor",
+      "urgency": "Immediate",
+      "web": "http://www.weather.bg"
+     }
+    ],
+    "msgType": "Alert",
+    "scope": "Public",
+    "sender": "meteoalarm@meteo.bg",
+    "sent": "2026-12-21T12:00:00+02:00",
+    "status": "Actual"
+   },
+   "uuid": "f803a8c6-df6d-41d3-a941-87b122da2e69"
+  },
+  {
+   "alert": {
+    "identifier": "2.49.0.0.100.0.BG.261221120000.211226114514Z1031",
+    "incidents": "Alert",
+    "info": [
+     {
+      "area": [
+       {
+        "areaDesc": "Кърджали",
+        "geocode": [
+         {
+          "value": "BG425",
+          "valueName": "NUTS3"
+         }
+        ]
+       },
+       {
+        "areaDesc": "Смолян",
+        "geocode": [
+         {
+          "value": "BG424",
+          "valueName": "NUTS3"
+         }
+        ]
+       }
+      ],
+      "category": [
+       "Met"
+      ],
+      "certainty": "Likely",
+      "description": "Значителни валежи, в крайните южни райони на областта с количества над 35 mm. Силен вятър от юг-югозапад с пориви до 25 m/s.",
+      "effective": "2026-12-22T00:00:01+02:00",
+      "event": "Значителни валежи и силен вятър!",
+      "expires": "2026-12-23T00:00:00+02:00",
+      "headline": "Значителни валежи и силен вятър!",
+      "instruction": "Следвайте инструкциите на местните власти",
+      "language": "bg",
+      "onset": "2026-12-22T00:00:01+02:00",
+      "parameter": [
+       {
+        "value": "3; orange; Severe",
+        "valueName": "awareness_level"
+       },
+       {
+        "value": "1; Wind",
+        "valueName": "awareness_type"
+       }
+      ],
+      "responseType": [
+       "None"
+      ],
+      "senderName": "NIMH",
+      "severity": "Severe",
+      "urgency": "Immediate",
+      "web": "http://www.weather.bg"
+     },
+     {
+      "area": [
+       {
+        "areaDesc": "Kardzhali",
+        "geocode": [
+         {
+          "value": "BG425",
+          "valueName": "NUTS3"
+         }
+        ]
+       },
+       {
+        "areaDesc": "Smolyan",
+        "geocode": [
+         {
+          "value": "BG424",
+          "valueName": "NUTS3"
+         }
+        ]
+       }
+      ],
+      "category": [
+       "Met"
+      ],
+      "certainty": "Likely",
+      "description": "Heavy precipitation, with amounts exceeding 35 mm in the southernmost parts of the region. Strong SSW wind with gusts up to 25 m/s.",
+      "effective": "2026-12-22T00:00:01+02:00",
+      "event": "Heavy precipitation and strong wind!",
+      "expires": "2026-12-23T00:00:00+02:00",
+      "headline": "Heavy precipitation and strong wind!",
+      "instruction": "Follow the local authority instructions",
+      "language": "en-GB",
+      "onset": "2026-12-22T00:00:01+02:00",
+      "parameter": [
+       {
+        "value": "3; orange; Severe",
+        "valueName": "awareness_level"
+       },
+       {
+        "value": "1; Wind",
+        "valueName": "awareness_type"
+       }
+      ],
+      "responseType": [
+       "None"
+      ],
+      "senderName": "NIMH",
+      "severity": "Severe",
+      "urgency": "Immediate",
+      "web": "http://www.weather.bg"
+     }
+    ],
+    "msgType": "Alert",
+    "scope": "Public",
+    "sender": "meteoalarm@meteo.bg",
+    "sent": "2026-12-21T12:00:00+02:00",
+    "status": "Actual"
+   },
+   "uuid": "23f6e989-5d77-4ae2-b2f1-ba9956f0ab9c"
+  },
+  {
+   "alert": {
+    "identifier": "2.49.0.0.100.0.BG.261221120000.211226114514Z1931",
+    "incidents": "Alert",
+    "info": [
+     {
+      "area": [
+       {
+        "areaDesc": "Благоевград",
+        "geocode": [
+         {
+          "value": "BG413",
+          "valueName": "NUTS3"
+         }
+        ]
+       },
+       {
+        "areaDesc": "Кърджали",
+        "geocode": [
+         {
+          "value": "BG425",
+          "valueName": "NUTS3"
+         }
+        ]
+       },
+       {
+        "areaDesc": "Смолян",
+        "geocode": [
+         {
+          "value": "BG424",
+          "valueName": "NUTS3"
+         }
+        ]
+       }
+      ],
+      "category": [
+       "Met"
+      ],
+      "certainty": "Likely",
+      "description": "Значителни валежи, в крайните южни райони на областта с количества над 35 mm.",
+      "effective": "2026-12-22T00:00:01+02:00",
+      "event": "Значителни валежи!",
+      "expires": "2026-12-23T00:00:00+02:00",
+      "headline": "Значителни валежи!",
+      "instruction": "Следвайте инструкциите на местните власти",
+      "language": "bg",
+      "onset": "2026-12-22T00:00:01+02:00",
+      "parameter": [
+       {
+        "value": "3; orange; Severe",
+        "valueName": "awareness_level"
+       },
+       {
+        "value": "10; Rain",
+        "valueName": "awareness_type"
+       }
+      ],
+      "responseType": [
+       "None"
+      ],
+      "senderName": "NIMH",
+      "severity": "Severe",
+      "urgency": "Immediate",
+      "web": "http://www.weather.bg"
+     },
+     {
+      "area": [
+       {
+        "areaDesc": "Blagoevgrad",
+        "geocode": [
+         {
+          "value": "BG413",
+          "valueName": "NUTS3"
+         }
+        ]
+       },
+       {
+        "areaDesc": "Kardzhali",
+        "geocode": [
+         {
+          "value": "BG425",
+          "valueName": "NUTS3"
+         }
+        ]
+       },
+       {
+        "areaDesc": "Smolyan",
+        "geocode": [
+         {
+          "value": "BG424",
+          "valueName": "NUTS3"
+         }
+        ]
+       }
+      ],
+      "category": [
+       "Met"
+      ],
+      "certainty": "Likely",
+      "description": "Heavy precipitation, with amounts exceeding 35 mm in the southernmost parts of the region.",
+      "effective": "2026-12-22T00:00:01+02:00",
+      "event": "Heavy rain!",
+      "expires": "2026-12-23T00:00:00+02:00",
+      "headline": "Heavy rain!",
+      "instruction": "Follow the local authority instructions",
+      "language": "en-GB",
+      "onset": "2026-12-22T00:00:01+02:00",
+      "parameter": [
+       {
+        "value": "3; orange; Severe",
+        "valueName": "awareness_level"
+       },
+       {
+        "value": "10; Rain",
+        "valueName": "awareness_type"
+       }
+      ],
+      "responseType": [
+       "None"
+      ],
+      "senderName": "NIMH",
+      "severity": "Severe",
+      "urgency": "Immediate",
+      "web": "http://www.weather.bg"
+     }
+    ],
+    "msgType": "Alert",
+    "scope": "Public",
+    "sender": "meteoalarm@meteo.bg",
+    "sent": "2026-12-21T12:00:00+02:00",
+    "status": "Actual"
+   },
+   "uuid": "d9d35901-c5cd-4e3c-8c19-ce34d44a1fd0"
+  },
+  {
+   "alert": {
+    "identifier": "2.49.0.0.100.0.BG.261221120000.211226114514Z1921",
+    "incidents": "Alert",
+    "info": [
+     {
+      "area": [
+       {
+        "areaDesc": "Пазарджик",
+        "geocode": [
+         {
+          "value": "BG423",
+          "valueName": "NUTS3"
+         }
+        ]
+       },
+       {
+        "areaDesc": "Пловдив",
+        "geocode": [
+         {
+          "value": "BG421",
+          "valueName": "NUTS3"
+         }
+        ]
+       }
+      ],
+      "category": [
+       "Met"
+      ],
+      "certainty": "Likely",
+      "description": "Значителни валежи с количества 25-35 mm в южните райони от областта.",
+      "effective": "2026-12-22T00:00:01+02:00",
+      "event": "Значителни валежи!",
+      "expires": "2026-12-23T00:00:00+02:00",
+      "headline": "Значителни валежи!",
+      "instruction": "Следвайте инструкциите на местните власти",
+      "language": "bg",
+      "onset": "2026-12-22T00:00:01+02:00",
+      "parameter": [
+       {
+        "value": "2; yellow; Moderate",
+        "valueName": "awareness_level"
+       },
+       {
+        "value": "10; Rain",
+        "valueName": "awareness_type"
+       }
+      ],
+      "responseType": [
+       "None"
+      ],
+      "senderName": "NIMH",
+      "severity": "Moderate",
+      "urgency": "Immediate",
+      "web": "http://www.weather.bg"
+     },
+     {
+      "area": [
+       {
+        "areaDesc": "Pazardzhik",
+        "geocode": [
+         {
+          "value": "BG423",
+          "valueName": "NUTS3"
+         }
+        ]
+       },
+       {
+        "areaDesc": "Plovdiv",
+        "geocode": [
+         {
+          "value": "BG421",
+          "valueName": "NUTS3"
+         }
+        ]
+       }
+      ],
+      "category": [
+       "Met"
+      ],
+      "certainty": "Likely",
+      "description": "Heavy rain in the southern part of the region; total amount 25-35 mm.",
+      "effective": "2026-12-22T00:00:01+02:00",
+      "event": "Heavy rain!",
+      "expires": "2026-12-23T00:00:00+02:00",
+      "headline": "Heavy rain!",
+      "instruction": "Follow the local authority instructions",
+      "language": "en-GB",
+      "onset": "2026-12-22T00:00:01+02:00",
+      "parameter": [
+       {
+        "value": "2; yellow; Moderate",
+        "valueName": "awareness_level"
+       },
+       {
+        "value": "10; Rain",
+        "valueName": "awareness_type"
+       }
+      ],
+      "responseType": [
+       "None"
+      ],
+      "senderName": "NIMH",
+      "severity": "Moderate",
+      "urgency": "Immediate",
+      "web": "http://www.weather.bg"
+     }
+    ],
+    "msgType": "Alert",
+    "scope": "Public",
+    "sender": "meteoalarm@meteo.bg",
+    "sent": "2026-12-21T12:00:00+02:00",
+    "status": "Actual"
+   },
+   "uuid": "20a5cc26-4ab9-469c-b479-53a1e6a1d115"
+  }
+ ]
+}
