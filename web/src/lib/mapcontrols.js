@@ -124,7 +124,8 @@ export function mountFullscreen(frame, { label, exitLabel, onChange }, doc = doc
   // The browser handles Escape in real fullscreen. The fallback is an ordinary
   // element with a class on it, so it has to handle its own.
   doc.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && frame.classList.contains('map--faux-full')) exit()
+    // An open dialog owns its Escape.
+    if (e.key === 'Escape' && frame.classList.contains('map--faux-full') && !doc.querySelector('dialog[open]')) exit()
   })
   doc.addEventListener('fullscreenchange', paint)
 
