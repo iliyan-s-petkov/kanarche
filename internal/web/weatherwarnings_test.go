@@ -21,3 +21,35 @@ func TestLicencesCreditsMeteoAlarmWithTheDelayNote(t *testing.T) {
 		}
 	}
 }
+
+func TestHomeMapCarriesTheWarningsLayer(t *testing.T) {
+	rr := renderer(t, fixture(t))
+	for path, want := range map[string][]string{
+		"/": {`data-warnings-layer="true"`, `data-warnings-url="https://www.meteoalarm.org"`,
+			`data-t-warnings-layer="Предупреждения за времето"`, `data-t-warnings-none="Няма предупреждения в момента"`,
+			`data-t-warnings-title="Предупреждение за времето: {level} ниво"`,
+			`data-t-warnings-level-yellow="жълто"`, `data-t-warnings-level-orange="оранжево"`, `data-t-warnings-level-red="червено"`,
+			`data-t-warnings-time="В сила от {from} ч. до {to} ч."`,
+			`data-t-warnings-source="Издадено от НИМХ на {sent} ч. Източник: {link}"`,
+			`data-t-warnings-province="Област {name}"`, `data-t-warnings-province-sofiyska-oblast="Софийска област"`,
+			`data-t-warnings-province-sofia-grad-oblast="Област София-град"`},
+		"/en/": {`data-t-warnings-layer="Weather warnings"`, `data-t-warnings-none="No warnings right now"`,
+			`data-t-warnings-title="Weather warning: {level} level"`,
+			`data-t-warnings-level-yellow="yellow"`, `data-t-warnings-level-orange="orange"`, `data-t-warnings-level-red="red"`,
+			`data-t-warnings-time="In force from {from} to {to}."`,
+			`data-t-warnings-source="Issued by NIMH on {sent}. Source: {link}"`,
+			`data-t-warnings-province="{name} Province"`},
+	} {
+		body := html.UnescapeString(fetch(t, rr, path).Body.String())
+		for _, w := range want {
+			if !strings.Contains(body, w) {
+				t.Errorf("%s lacks %s", path, w)
+			}
+		}
+	}
+	for _, path := range []string{"/area/sofia", "/embed/area/sofia"} {
+		if strings.Contains(fetch(t, rr, path).Body.String(), "data-warnings-layer") {
+			t.Errorf("%s: the warnings layer is for the home map only", path)
+		}
+	}
+}

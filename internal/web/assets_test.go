@@ -336,6 +336,10 @@ func TestSiteOnlyTokensFollowTheTheme(t *testing.T) {
 		t.Fatal("the theme entry defines no site-only tokens; the pattern no longer matches")
 	}
 	for _, name := range order {
+		// The warning levels are fixed colours by definition, and lie on the map or beside text in the page's own ink.
+		if strings.HasPrefix(name, "--weather-") {
+			continue
+		}
 		if found := cssColour.FindAllString(last[name], -1); len(found) != 0 {
 			t.Errorf("%s is finally defined as the literal colour %v; derive it from a kit token so it follows the dark theme the kit ships", name, found)
 		}

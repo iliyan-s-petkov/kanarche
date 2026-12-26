@@ -80,6 +80,9 @@ export function getJSON(url, { retryOn429 = true, signal = null } = {}) {
   return attach(entry, url, signal)
 }
 
+// One request past the page cache, for a body that is polled. The browser's HTTP cache still applies.
+export const getFresh = (url, signal) => fetchOnce(url, false, signal)
+
 function startFetch(url, retryOn429) {
   const controller = new AbortController()
   const entry = { controller, waiters: 0, promise: null }

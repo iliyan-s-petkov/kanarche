@@ -3,6 +3,7 @@ import { LAYER_ORDER } from './maplayers.js'
 import { seaColours, readSeaTexts } from './sea.js'
 import { readPollenTexts } from './pollen.js'
 import { readUVTexts } from './uv.js'
+import { readWarningTexts } from './warnings.js'
 import { readBandNames } from './bandname.js'
 
 // Whether the colour key is unrolled. Its own key, not part of the layers
@@ -119,6 +120,8 @@ export function readConfig(el) {
     // Home map only, like pollen; the credit link is pollen's.
     uvLayer: d.uvLayer === 'true',
     uvHref: d.uvHref || '',
+    // Home map only.
+    warningsLayer: d.warningsLayer === 'true',
     // One positional list, in WINDOW_CHOICES order — the same idiom as
     // data-metric-labels, and for the same reason a per-window attribute cannot
     // work: data-t-window-24h arrives in the dataset as tWindow-24h.
@@ -233,6 +236,7 @@ export function readConfig(el) {
       sea: readSeaTexts(d),
       pollen: readPollenTexts(d),
       uv: readUVTexts(d),
+      warnings: readWarningTexts(d),
       // MapLibre's own UI strings (canvas name, attribution toggle), see map.js.
       mapTitle: d.tMapTitle || '',
       attributionToggle: d.tAttributionToggle || '',
