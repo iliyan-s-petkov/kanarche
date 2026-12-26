@@ -19,6 +19,7 @@ import (
 	"kanarche.eu/internal/config"
 	"kanarche.eu/internal/geocode"
 	"kanarche.eu/internal/i18n"
+	"kanarche.eu/internal/meteoalarm"
 	"kanarche.eu/internal/ratelimit"
 	"kanarche.eu/internal/snapshot"
 	"kanarche.eu/internal/store"
@@ -90,8 +91,11 @@ type Deps struct {
 	// UV is the forecast behind /api/v1/uv. Nil answers 503.
 	UV *uv.Cache
 
+	// Warnings is the data behind /api/v1/weather-warnings. Nil answers 503.
+	Warnings *meteoalarm.Cache
+
 	// Clock is the time source of the sea cache and its season and staleness
-	// rules, and of the UV day. Nil means time.Now.
+	// rules, of the UV day and of the weather warnings. Nil means time.Now.
 	Clock func() time.Time
 
 	// visitors is set by NewRouter, one per router.
@@ -181,6 +185,7 @@ func (d Deps) handlers() map[string]http.HandlerFunc {
 		"GET /api/v1/area/{slug}/pollen":  redirectRetiredSlug(d.handleAreaPollen),
 		"GET /api/v1/pollen":              d.handlePollenMap,
 		"GET /api/v1/uv":                  d.handleUVMap,
+		"GET /api/v1/weather-warnings":    d.handleWeatherWarnings,
 		"GET /api/v1/sensor/{id}/series":  d.handleSensorSeries,
 		"GET /api/v1/sensor/{id}/locate":  d.handleSensorLocate,
 		"GET /api/v1/locate":              d.handleLocate,

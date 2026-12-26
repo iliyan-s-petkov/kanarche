@@ -945,6 +945,36 @@ func TestUVValidationRejectsBadSettings(t *testing.T) {
 	}
 }
 
+func TestMeteoAlarmValidationRejectsBadSettings(t *testing.T) {
+	for name, mutate := range map[string]func(*Config){
+		"http url":              func(c *Config) { c.MeteoAlarm.URL = "http://example.invalid/feed" },
+		"empty host":            func(c *Config) { c.MeteoAlarm.URL = "https:///feed" },
+		"zero poll_interval":    func(c *Config) { c.MeteoAlarm.PollInterval = 0 },
+		"zero retry_interval":   func(c *Config) { c.MeteoAlarm.RetryInterval = 0 },
+		"zero stale_after":      func(c *Config) { c.MeteoAlarm.StaleAfter = 0 },
+		"zero max_age":          func(c *Config) { c.MeteoAlarm.MaxAge = 0 },
+		"zero timeout":          func(c *Config) { c.MeteoAlarm.RequestTimeout = 0 },
+		"zero payload":          func(c *Config) { c.MeteoAlarm.MaxPayloadBytes = 0 },
+		"poll not before stale": func(c *Config) { c.MeteoAlarm.PollInterval = c.MeteoAlarm.StaleAfter },
+		"over ten minutes old":  func(c *Config) { c.MeteoAlarm.StaleAfter = 10 * time.Minute },
+	} {
+		cfg := good(t)
+		mutate(&cfg)
+		if err := cfg.Validate(); err == nil || !strings.Contains(err.Error(), "meteoalarm.") {
+			t.Errorf("%s: Validate() = %v, want a meteoalarm. error", name, err)
+		}
+	}
+}
+
+func TestCommittedMeteoAlarmSettings(t *testing.T) {
+	c := good(t).MeteoAlarm
+	if !c.Enabled || c.URL != "https://feeds.meteoalarm.org/api/v1/warnings/feeds-bulgaria" || c.PollInterval != 2*time.Minute ||
+		c.RetryInterval != time.Minute || c.StaleAfter != 7*time.Minute || c.MaxAge != time.Minute ||
+		c.UserAgent != CollectorUserAgent(good(t).Listen.BaseURL) {
+		t.Errorf("meteoalarm = %+v", c)
+	}
+}
+
 func TestCommittedUVSettings(t *testing.T) {
 	c := good(t).UV
 	if !c.Enabled || c.URL != "https://api.open-meteo.com/v1/forecast" || c.PollInterval != 3*time.Hour ||

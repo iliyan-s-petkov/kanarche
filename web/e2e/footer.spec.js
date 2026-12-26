@@ -80,9 +80,9 @@ for (const [width, path] of [[1440, '/'], [1440, '/en/'], [1024, '/'], [1024, '/
   })
 }
 
-test('footer does not overflow horizontally at 672, 800, 1024', async ({ ctx }) => {
+test('footer does not overflow horizontally at 672, 800, 1024, 1200', async ({ ctx }) => {
   for (const path of ['/', '/en/']) {
-    for (const width of [672, 800, 1024]) {
+    for (const width of [672, 800, 1024, 1200]) {
       const page = await ctx.newPage()
       await page.setViewportSize({ width, height: 900 })
       await page.goto(path)

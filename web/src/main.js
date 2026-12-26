@@ -28,6 +28,7 @@ const ISLANDS = {
   clearsettings: () => import('./islands/clearsettings.js'),
   copycode: () => import('./islands/copycode.js'),
   visitors: () => import('./islands/visitors.js'),
+  weatherwarnings: () => import('./islands/weatherwarnings.js'),
 }
 
 // resolveLoader is the pure lookup at the heart of "leave the server-rendered

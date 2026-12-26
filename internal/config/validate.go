@@ -85,6 +85,7 @@ func (c Config) Validate() error {
 	c.validateWind(&p)
 	c.validatePollen(&p)
 	c.validateUV(&p)
+	c.validateMeteoAlarm(&p)
 	c.validateEEA(&p)
 	c.validateCloudflare(&p)
 	c.validateSea(&p)
@@ -374,6 +375,35 @@ func (c Config) validateUV(p *problems) {
 	p.positiveInt("uv.points_per_request", uc.PointsPerReq)
 	if uc.MaxPayloadBytes <= 0 {
 		p.addf("uv.max_payload_bytes must be positive, got %d", uc.MaxPayloadBytes)
+	}
+}
+
+// meteoAlarmMaxDelay is the longest delay the MeteoAlarm terms allow.
+const meteoAlarmMaxDelay = 10 * time.Minute
+
+// validateMeteoAlarm checks the block even when disabled, like validateWind.
+func (c Config) validateMeteoAlarm(p *problems) {
+	mc := c.MeteoAlarm
+	if u, err := url.Parse(mc.URL); err != nil {
+		p.addf("meteoalarm.url = %q is not a URL: %s", mc.URL, parseErrorReason(err))
+	} else if u.Scheme != "https" {
+		p.addf("meteoalarm.url = %q must use https", mc.URL)
+	} else if u.Host == "" {
+		p.addf("meteoalarm.url = %q must be absolute", mc.URL)
+	}
+	p.positive("meteoalarm.poll_interval", mc.PollInterval)
+	p.positive("meteoalarm.retry_interval", mc.RetryInterval)
+	p.positive("meteoalarm.stale_after", mc.StaleAfter)
+	p.positive("meteoalarm.max_age", mc.MaxAge)
+	p.positive("meteoalarm.request_timeout", mc.RequestTimeout)
+	if mc.MaxPayloadBytes <= 0 {
+		p.addf("meteoalarm.max_payload_bytes must be positive, got %d", mc.MaxPayloadBytes)
+	}
+	if mc.PollInterval >= mc.StaleAfter {
+		p.addf("meteoalarm.poll_interval (%v) must be shorter than meteoalarm.stale_after (%v)", mc.PollInterval, mc.StaleAfter)
+	}
+	if d := mc.StaleAfter + mc.MaxAge; d > meteoAlarmMaxDelay {
+		p.addf("meteoalarm.stale_after plus meteoalarm.max_age (%v) exceeds the %v the MeteoAlarm terms allow", d, meteoAlarmMaxDelay)
 	}
 }
 

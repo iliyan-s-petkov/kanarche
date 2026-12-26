@@ -21,6 +21,7 @@ type Config struct {
 	Wind       Wind
 	Pollen     Pollen
 	UV         UV
+	MeteoAlarm MeteoAlarm
 	EEA        EEA
 	Cloudflare Cloudflare
 	Sea        Sea
@@ -179,6 +180,20 @@ type UV struct {
 	StaleAfter      time.Duration
 	RequestTimeout  time.Duration
 	PointsPerReq    int
+	MaxPayloadBytes int64
+}
+
+// MeteoAlarm configures the weather warnings, kept in memory.
+type MeteoAlarm struct {
+	Enabled bool
+	URL     string
+	// UserAgent is derived from Listen.BaseURL.
+	UserAgent       string
+	PollInterval    time.Duration
+	RetryInterval   time.Duration
+	StaleAfter      time.Duration
+	MaxAge          time.Duration
+	RequestTimeout  time.Duration
 	MaxPayloadBytes int64
 }
 
@@ -614,6 +629,17 @@ func resolve(r *raw) Config {
 			RequestTimeout:  r.UV.RequestTimeout.Std(),
 			PointsPerReq:    *r.UV.PointsPerReq,
 			MaxPayloadBytes: *r.UV.MaxPayloadBytes,
+		},
+		MeteoAlarm: MeteoAlarm{
+			Enabled:         *r.MeteoAlarm.Enabled,
+			URL:             *r.MeteoAlarm.URL,
+			UserAgent:       CollectorUserAgent(*r.Listen.BaseURL),
+			PollInterval:    r.MeteoAlarm.PollInterval.Std(),
+			RetryInterval:   r.MeteoAlarm.RetryInterval.Std(),
+			StaleAfter:      r.MeteoAlarm.StaleAfter.Std(),
+			MaxAge:          r.MeteoAlarm.MaxAge.Std(),
+			RequestTimeout:  r.MeteoAlarm.RequestTimeout.Std(),
+			MaxPayloadBytes: *r.MeteoAlarm.MaxPayloadBytes,
 		},
 		Pollen: Pollen{
 			Enabled:         *r.Pollen.Enabled,

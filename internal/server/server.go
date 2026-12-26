@@ -27,6 +27,7 @@ import (
 	"kanarche.eu/internal/geocode"
 	"kanarche.eu/internal/httpx"
 	"kanarche.eu/internal/i18n"
+	"kanarche.eu/internal/meteoalarm"
 	"kanarche.eu/internal/metrics"
 	"kanarche.eu/internal/origin"
 	"kanarche.eu/internal/ratelimit"
@@ -53,8 +54,10 @@ type Options struct {
 	// SeaSupplement is the snapshot header data for the sea API.
 	SeaSupplement api.SeaSupplementMeta
 	// UV is the forecast the pages read. Nil leaves them without values.
-	UV     *uv.Cache
-	Logger *slog.Logger
+	UV *uv.Cache
+	// Warnings is the NIMH weather warnings. Nil answers 503.
+	Warnings *meteoalarm.Cache
+	Logger   *slog.Logger
 	// Pre-bound listeners, for tests that need the OS-assigned port before
 	// Run starts. Nil means Run binds Config.Listen.Addr/MetricsAddr and
 	// Config.Tiles.Addr itself, as before.
@@ -139,6 +142,7 @@ func New(opts Options) (*Server, error) {
 		Store:          opts.Store,
 		SeaSupplement:  opts.SeaSupplement,
 		UV:             opts.UV,
+		Warnings:       opts.Warnings,
 		SeriesLimiter:  seriesLimiter,
 		Admission:      admission,
 		Geocoder:       geocode.New(opts.Config.Geocoder),

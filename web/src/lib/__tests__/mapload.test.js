@@ -25,13 +25,13 @@ describe('the UV layers', () => {
     expect(at).toEqual([...at].sort((a, b) => a - b))
     expect(load).toMatch(/exclusive: 'province-fill',\s+apply: \(on\) => setPollen/)
     expect(load).toMatch(/exclusive: 'province-fill',\s+apply: \(on\) => setUV/)
-    expect(load).toContain('...pollenViews, ...uvViews, boundaryView')
+    expect(load).toContain('...pollenViews, ...uvViews, ...warningViews, boundaryView')
   })
 })
 
 describe('the load handler\'s teardown handles', () => {
-  it('assigns the seven the island knows about', () => {
-    expect(assigned).toEqual(['uncontrast', 'unfilter', 'unfilterFaulty', 'unfilterSource', 'unhashsensor', 'unprovide', 'unsubscribe'])
+  it('assigns the eight the island knows about', () => {
+    expect(assigned).toEqual(['stopWarnings', 'uncontrast', 'unfilter', 'unfilterFaulty', 'unfilterSource', 'unhashsensor', 'unprovide', 'unsubscribe'])
   })
 
   // A11Y-05: the basemap stays light in both themes, so the map outlines keep the dark ink and nothing repaints them.

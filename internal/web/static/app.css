@@ -294,11 +294,11 @@ strong, b { font-weight: var(--weight-emphasis); }
 .map-bar__note[hidden] { display: none; }
 .map-bar > .map-hint { position: static; transform: none; order: -2; max-inline-size: min(100%, 40rem); color: var(--fg); pointer-events: none; }
 /* The forecast disclosure sits at the foot of the layers panel. */
-.map-layers__wind {
+.map-layers__wind, .map-layers__warnings {
   margin: var(--space-2) 0 0; max-inline-size: 18rem;
   font-size: var(--text-caption); letter-spacing: var(--track-caption); color: var(--fg-2);
 }
-.map-layers__wind[hidden] { display: none; }
+.map-layers__wind[hidden], .map-layers__warnings[hidden] { display: none; }
 /* Beside the refresh button in the bottom-left cluster, not across the top of
    the map: the top centre is where the reader is looking at the MAP, and a
    control parked there is furniture over the thing it describes.
@@ -1703,8 +1703,9 @@ body:has(.map:fullscreen, .map--faux-full, .map-sensor-sheet) .back-to-top { dis
   }
   .map-bar:has(.map-bar__note:not([hidden]), .map-hint:not([hidden])) { flex-wrap: wrap; }
   .map-freshness { margin: 0; margin-inline-start: auto; display: flex; align-items: center; gap: var(--space-1); flex: none; }
-  /* Playing, the time row fills the bar beside the folded key; the window button stands down. */
-  .map-freshness:has(.map-play--open) { flex: 1 1 auto; min-inline-size: 0; margin-inline-start: 0; }
+  /* Playing, the time row takes a full line under the folded key; the window button stands down. */
+  .map-bar:has(.map-play--open) { flex-wrap: wrap; }
+  .map-freshness:has(.map-play--open) { flex: 1 1 100%; min-inline-size: 0; margin-inline-start: 0; }
   .map-freshness:has(.map-play--open) .map-window { display: none; }
   /* The phone's home for the refresh controls: chrome.js moves them in here so
      the corner holds one control instead of two. */
@@ -1753,7 +1754,12 @@ body:has(.map:fullscreen, .map--faux-full, .map-sensor-sheet) .back-to-top { dis
   .map-play:not(.map-play--open) { block-size: 44px; }
   .map-play--open { position: static; block-size: 48px; flex: 1 1 auto; min-inline-size: 0; }
   .map-play--open .map-play__scrub { flex: 1 1 auto; inline-size: auto; min-inline-size: 0; }
-  .map-play__note { max-inline-size: none; }
+  .map-play--open > .map-play__btn { flex: none; }
+  /* Above the bar: in the row it would take the slider's whole width. */
+  .map-play--open .map-play__note {
+    position: absolute; inset-block-end: calc(100% + var(--space-2)); inset-inline-start: 0; max-inline-size: none;
+    padding: var(--space-1) var(--space-2); background: var(--bg); border-radius: var(--radius); box-shadow: var(--elev-raised);
+  }
   /* The buttons themselves are the 44px tap targets (A04). */
   .map-play__btn, .map-window__btn { inline-size: 44px; block-size: 44px; min-block-size: 44px; }
   .map-window__btn { inline-size: auto; min-inline-size: 44px; }
@@ -1975,6 +1981,7 @@ body:has(.map:fullscreen, .map--faux-full, .map-sensor-sheet) .back-to-top { dis
   .frame:has(> .page-head:not(.page-head--compact)) > .area-now-block,
   .frame:has(> .page-head:not(.page-head--compact)) > .area-rest,
   .frame:has(> .page-head:not(.page-head--compact)) > [id$="-alt"],
+  .frame:has(> .page-head:not(.page-head--compact)) > .weather-warnings,
   .frame:has(> .page-head:not(.page-head--compact)) > .area-summary { grid-column: 1 / -1; }
   .page-head:not(.page-head--compact) { padding-block: 0; }
   .page-head:not(.page-head--compact) h1 { font-size: var(--text-body); margin: 0; }
@@ -2316,6 +2323,10 @@ body:has(.map:fullscreen, .map--faux-full, .map-sensor-sheet) .back-to-top { dis
   inline-size: 44px; block-size: 44px; padding: 0;
 }
 .footer .footer__social-link { padding-block: 0; }
+/* The Bulgarian source names leave no room for the icons beside the columns: they take their own row. */
+@media (min-width: 1024px) and (max-width: 1199px) {
+  .footer__social { grid-column: 1 / -1; }
+}
 .footer__bar {
   display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-6);
   margin-block-start: var(--space-6); padding-block-start: var(--space-4);
@@ -2382,6 +2393,47 @@ li:has(> .combobox__group) + li:has(> .combobox__group) { border-block-start: 1p
   inline-size: 18px; block-size: 18px; border-radius: 50%;
   background: var(--accent); border: 3px solid var(--bg); box-shadow: var(--elev-float);
 }
+/* Weather warnings: the triangle on the map, the card it opens, and the box on area pages. */
+.warning-icon { display: block; flex: none; overflow: visible; }
+.warning-icon__sign { stroke: var(--weather-ink); stroke-width: 2.5; stroke-linejoin: round; }
+.warning-icon__mark { fill: none; stroke: var(--weather-ink); stroke-width: 3; stroke-linecap: round; }
+.warning-icon--yellow { fill: var(--weather-yellow); }
+.warning-icon--orange { fill: var(--weather-orange); }
+.warning-icon--red { fill: var(--weather-red); }
+.warning-pin { inline-size: 40px; block-size: 40px; padding: 4px; border: 0; border-radius: var(--radius); background: none; cursor: pointer; }
+.warning-pin:focus-visible { box-shadow: var(--focus-ring); }
+.warning-card {
+  position: absolute; z-index: 4; inline-size: min(330px, calc(100% - 60px)); max-block-size: calc(100% - 24px); overflow-y: auto;
+  padding: var(--space-3) var(--space-4); border-radius: var(--radius); background: var(--bg); color: var(--fg);
+  box-shadow: var(--elev-float); font-size: var(--text-compact); letter-spacing: var(--track-compact);
+}
+.warning-card[hidden], .weather-warnings[hidden] { display: none; }
+.warning-card:focus { outline: none; }
+.warning-card__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.warning-card__name { margin: 0; font-weight: var(--weight-emphasis); }
+.warning-card__close {
+  flex: none; inline-size: 32px; block-size: 32px; margin-inline-end: -8px; padding: 0;
+  border: 0; border-radius: var(--radius); background: none; color: var(--fg); font: inherit; cursor: pointer;
+}
+.warning-card__close:focus-visible { box-shadow: var(--focus-ring); }
+.warning { overflow-wrap: anywhere; }
+.warning p { margin: var(--space-1) 0 0; }
+.warning + .warning { margin-block-start: var(--space-3); }
+.warning-card .warning + .warning { padding-block-start: var(--space-3); border-block-start: 1px solid var(--border-faint); }
+.warning .warning__title { display: flex; align-items: center; gap: var(--space-2); margin: 0; }
+.warning__title .warning-icon { inline-size: 18px; block-size: 18px; }
+.warning__headline { font-weight: var(--weight-emphasis); }
+.warning__text { white-space: pre-line; }
+.warning__source { font-size: var(--text-caption); letter-spacing: var(--track-caption); color: var(--fg-2); }
+.weather-warnings { max-inline-size: 760px; margin-block-end: var(--space-3); }
+.weather-warnings .warning {
+  padding: var(--space-3) var(--space-4); border: 1px solid; border-inline-start-width: 6px; border-radius: var(--radius);
+}
+.weather-warnings .warning--yellow { border-color: var(--weather-yellow); }
+.weather-warnings .warning--orange { border-color: var(--weather-orange); }
+.weather-warnings .warning--red { border-color: var(--weather-red); }
+.weather-warnings .warning__title { font-size: var(--text-body); font-weight: var(--weight-emphasis); line-height: 1.5; }
+.weather-warnings .warning__title .warning-icon { inline-size: 22px; block-size: 22px; }
 /* Status and credit lines wrap on a narrow finder; room so the credit is not scrolled off. */
 .map-controls__find .combobox__list { max-block-size: min(26rem, 60vh); }
 .sea-chart { margin: 0 0 var(--space-3); }

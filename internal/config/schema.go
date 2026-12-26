@@ -18,6 +18,7 @@ type raw struct {
 	Wind       *rawWind       `yaml:"wind"`
 	Pollen     *rawPollen     `yaml:"pollen"`
 	UV         *rawUV         `yaml:"uv"`
+	MeteoAlarm *rawMeteoAlarm `yaml:"meteoalarm"`
 	EEA        *rawEEA        `yaml:"eea"`
 	Cloudflare *rawCloudflare `yaml:"cloudflare"`
 	Sea        *rawSea        `yaml:"sea"`
@@ -181,6 +182,18 @@ type rawUV struct {
 	StaleAfter      *Duration `yaml:"stale_after"`
 	RequestTimeout  *Duration `yaml:"request_timeout"`
 	PointsPerReq    *int      `yaml:"points_per_request"`
+	MaxPayloadBytes *int64    `yaml:"max_payload_bytes"`
+}
+
+// rawMeteoAlarm configures the weather warnings; see airbg.yaml meteoalarm.
+type rawMeteoAlarm struct {
+	Enabled         *bool     `yaml:"enabled"`
+	URL             *string   `yaml:"url"`
+	PollInterval    *Duration `yaml:"poll_interval"`
+	RetryInterval   *Duration `yaml:"retry_interval"`
+	StaleAfter      *Duration `yaml:"stale_after"`
+	MaxAge          *Duration `yaml:"max_age"`
+	RequestTimeout  *Duration `yaml:"request_timeout"`
 	MaxPayloadBytes *int64    `yaml:"max_payload_bytes"`
 }
 

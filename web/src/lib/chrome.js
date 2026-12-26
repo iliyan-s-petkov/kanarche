@@ -430,6 +430,12 @@ export function mountChrome(el, cfg) {
   note.hidden = true
   bar.appendChild(note)
 
+  const warningsNote = document.createElement('p')
+  warningsNote.className = 'map-layers__warnings'
+  warningsNote.hidden = true
+  warningsNote.textContent = cfg.t.warnings?.none ?? ''
+  layers.panel.appendChild(warningsNote)
+
   // The wind layer's disclosure (forecast, model, credit), at the foot of the
   // layers panel under the checkbox that turns the layer on.
   const windNote = document.createElement('p')
@@ -551,6 +557,10 @@ export function mountChrome(el, cfg) {
       if (uvRows) uvRows.hidden = !on
       applyProvinceLegend()
       applyTierLine()
+    },
+    // "None right now": only after an answer that says so.
+    showWarningsNote(on) {
+      warningsNote.hidden = !on
     },
     showWind(on, text, mode = 'streaks') {
       setWindRow(windRow, { on, mode })

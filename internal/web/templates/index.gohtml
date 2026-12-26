@@ -50,6 +50,7 @@
      data-remember-view="true"
      data-pollen-layer="true"
      data-uv-layer="true"
+     data-warnings-layer="true"
      data-uv-href="{{.Path "/uv"}}"
      data-zoom="{{.DefaultZoom}}" data-lon="{{.DefaultLon}}" data-lat="{{.DefaultLat}}"
      data-metric="{{.DefaultMetric}}"
@@ -147,6 +148,7 @@
      data-t-uv-info-body="{{.T "uv.map.info.body"}}"
      data-t-uv-info-note="{{.T "uv.note"}}"
      data-t-uv-info-link="{{.T "uv.block.link"}}"
+     {{template "warning-texts" .}}
      data-t-sea-toggle="{{.T "sea.toggle"}}"
      data-t-sea-legend="{{.T "sea.legend"}}"
      data-t-sea-class-excellent="{{.T "sea.class.excellent"}}"

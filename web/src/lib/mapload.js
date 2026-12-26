@@ -42,6 +42,7 @@ import { seaLayout, seaPaint, setSea } from './mapsea.js'
 import { SEA_IMAGE_ID, SEA_LAYER_ID, SEA_SOURCE_ID } from './sea.js'
 import { setPollen } from './mappollen.js'
 import { setUV } from './mapuv.js'
+import { addWarningLayers, createWarningsLazy } from './mapwarnings-lazy.js'
 import {
   UV_FILL_LAYER_ID, UV_LINE_LAYER_ID, UV_NUMBER_LAYER_ID, UV_SOURCE_ID, UV_NUMBER_SOURCE_ID, uvNumberLayout,
 } from './uv.js'
@@ -257,6 +258,9 @@ export function installMapLoad({ map, state, cfg, chrome, vs, windState, boundar
       })
     }
 
+    // Over every province fill and outline, under the markers.
+    if (cfg.warningsLayer) addWarningLayers(map)
+
     map.addSource(SOURCE_ID, { type: 'geojson', data: emptyCollection() })
     map.addLayer({
       id: LAYER_ID,
@@ -450,6 +454,14 @@ export function installMapLoad({ map, state, cfg, chrome, vs, windState, boundar
       apply: (on) => setUV(map, cfg, chrome, uvState, on),
     }] : []
 
+    const warnings = cfg.warningsLayer ? createWarningsLazy(map, cfg, chrome) : null
+    subs.stopWarnings = () => warnings?.set(false)
+    const warningViews = warnings ? [{
+      id: 'warnings',
+      label: cfg.t.warnings.layer,
+      apply: deferFirstOn(afterFirstPaint, warnings.set),
+    }] : []
+
     // Here and not in mountChrome: the options are the style's own groups, and
     // map.getStyle() has no layers to report until the style has loaded. A menu
     // built any earlier is a menu of nothing, which is why it stays hidden
@@ -457,7 +469,7 @@ export function installMapLoad({ map, state, cfg, chrome, vs, windState, boundar
     installLayers(map, chrome.layersUI, {
       labels: cfg.t.layers,
       caption: cfg.t.layersCaption,
-      views: [...chrome.layerViews, ...sourceViews, chrome.inactiveView, faultyView, windView, seaView, ...pollenViews, ...uvViews, boundaryView],
+      views: [...chrome.layerViews, ...sourceViews, chrome.inactiveView, faultyView, windView, seaView, ...pollenViews, ...uvViews, ...warningViews, boundaryView],
     })
 
     setSourceViewAvailability(chrome, cfg.metric, cfg.t, state.coverage, state.communityDownSince)

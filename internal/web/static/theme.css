@@ -154,6 +154,11 @@
   --pollen-low: var(--accent);
   --pollen-moderate: var(--accent);
   --pollen-high: var(--warn);
+  /* Weather warning levels and their outline: the same in both themes, as they lie on the map. */
+  --weather-yellow: #ffd60a;
+  --weather-orange: #f59e0b;
+  --weather-red: #e02020;
+  --weather-ink: #1f2328;
 }
 
 /* High-contrast preference: muted text, borders, the focus ring and the map overlays move to the foreground end of the palette.
