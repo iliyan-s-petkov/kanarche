@@ -44,6 +44,8 @@ func TestTownPageReadsLikeACityWithoutCapitalClaims(t *testing.T) {
 			t.Errorf("town page lacks %q", want)
 		}
 	}
+	// The sensor card's attributes are control copy ("Най-близки сензори"), not page copy.
+	body = strings.Replace(body, extractSensorCardHost(t, body), "", 1)
 	for _, not := range []string{"областен център", "областни", "Район Казанлък", "Казанлък район", "Най-близки"} {
 		if strings.Contains(body, not) {
 			t.Errorf("town page contains %q", not)

@@ -18,6 +18,8 @@ export function createPanelLink() {
   let status = $state('')
   // metric -> 24h mean (or null), kept while the chart shows another period.
   let dayMeans = $state({})
+  // While sensors are compared: sensor id -> whether its line has any reading in the window.
+  let filled = $state.raw({})
   let statusTimer
   return {
     get metrics() { return metrics },
@@ -35,6 +37,8 @@ export function createPanelLink() {
     get resetToken() { return resetToken },
     set resetToken(next) { resetToken = next },
     get status() { return status },
+    get filled() { return filled },
+    set filled(next) { filled = next },
     get dayMeans() { return dayMeans },
     setDayMean(metric, mean) { dayMeans = { ...dayMeans, [metric]: mean } },
     // Shows text in every status line of this card for a few seconds.

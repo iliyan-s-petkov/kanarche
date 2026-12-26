@@ -306,20 +306,21 @@ type PageData struct {
 	// Frontend paint values and zoom thresholds. They reach the browser as
 	// data-* attributes because the CSP has no 'unsafe-inline' — there is no
 	// inline <script> to put a config object in, and there never will be.
-	NoDataColour       string
-	UnscaledColour     string
-	MarkerStrokeColour string
-	MarkerLabelColour  string
-	EmptyBasemapColour string
-	HexOpacity         float64
-	ChartLineColour    string
-	ChartCompareColour string
-	ChartSeriesColours string
-	SeaClassColours    string
-	ZoomCity           int
-	ZoomSensor         int
-	DefaultMetric      string
-	DefaultPeriod      string
+	NoDataColour        string
+	UnscaledColour      string
+	MarkerStrokeColour  string
+	MarkerLabelColour   string
+	EmptyBasemapColour  string
+	HexOpacity          float64
+	ChartLineColour     string
+	ChartCompareColour  string
+	ChartSeriesColours  string
+	ChartCompareColours string
+	SeaClassColours     string
+	ZoomCity            int
+	ZoomSensor          int
+	DefaultMetric       string
+	DefaultPeriod       string
 	// The national fallback view the home page's map opens on. Templated, not
 	// written into index.gohtml: the same three numbers are what
 	// /api/v1/locate returns, and a template literal is a second home for
@@ -1300,29 +1301,30 @@ func (rr *Renderer) newPageData(lang, path string, generatedAt time.Time) PageDa
 		alertKey:        rr.alertKey,
 		LinkedInURL:     rr.social.LinkedInURL,
 
-		NoDataColour:       rr.frontend.NoDataColour,
-		UnscaledColour:     rr.frontend.UnscaledColour,
-		MarkerStrokeColour: rr.frontend.MarkerStrokeColour,
-		MarkerLabelColour:  rr.frontend.MarkerLabelColour,
-		EmptyBasemapColour: rr.frontend.EmptyBasemapColour,
-		HexOpacity:         rr.frontend.HexOpacity,
-		ChartLineColour:    rr.frontend.ChartLineColour,
-		ChartCompareColour: rr.frontend.ChartCompareColour,
-		ChartSeriesColours: rr.frontend.ChartSeriesColours,
-		SeaClassColours:    rr.frontend.SeaClassColours,
-		ZoomCity:           rr.frontend.ZoomCity,
-		ZoomSensor:         rr.frontend.ZoomSensor,
-		DefaultMetric:      rr.defaultMetric,
-		DefaultPeriod:      rr.defaultPeriod,
-		DefaultZoom:        rr.frontend.DefaultZoom,
-		DefaultLon:         rr.frontend.DefaultLon,
-		DefaultLat:         rr.frontend.DefaultLat,
-		Metrics:            metrics,
-		MetricLabels:       labels,
-		MetricUnits:        units,
-		Periods:            rr.periodNames,
-		PeriodLabels:       periodLabels,
-		PeriodShortLabels:  periodShort,
+		NoDataColour:        rr.frontend.NoDataColour,
+		UnscaledColour:      rr.frontend.UnscaledColour,
+		MarkerStrokeColour:  rr.frontend.MarkerStrokeColour,
+		MarkerLabelColour:   rr.frontend.MarkerLabelColour,
+		EmptyBasemapColour:  rr.frontend.EmptyBasemapColour,
+		HexOpacity:          rr.frontend.HexOpacity,
+		ChartLineColour:     rr.frontend.ChartLineColour,
+		ChartCompareColour:  rr.frontend.ChartCompareColour,
+		ChartSeriesColours:  rr.frontend.ChartSeriesColours,
+		ChartCompareColours: rr.frontend.ChartCompareColours,
+		SeaClassColours:     rr.frontend.SeaClassColours,
+		ZoomCity:            rr.frontend.ZoomCity,
+		ZoomSensor:          rr.frontend.ZoomSensor,
+		DefaultMetric:       rr.defaultMetric,
+		DefaultPeriod:       rr.defaultPeriod,
+		DefaultZoom:         rr.frontend.DefaultZoom,
+		DefaultLon:          rr.frontend.DefaultLon,
+		DefaultLat:          rr.frontend.DefaultLat,
+		Metrics:             metrics,
+		MetricLabels:        labels,
+		MetricUnits:         units,
+		Periods:             rr.periodNames,
+		PeriodLabels:        periodLabels,
+		PeriodShortLabels:   periodShort,
 	}
 }
 

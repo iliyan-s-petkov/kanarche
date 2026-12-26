@@ -6,12 +6,14 @@
   import PanelStar from './PanelStar.svelte'
   import PanelBell from './PanelBell.svelte'
   import PanelInfo from './PanelInfo.svelte'
+  import CompareChips from './CompareChips.svelte'
 
   // `ui.folded` is the dock's fold state; the fold button is named for what it does next.
   let { card, titleId, closeLabel = '', foldLabel = '', expandLabel = '', ui, onfold, onclose } = $props()
   const foldText = $derived(ui.folded ? expandLabel : foldLabel)
   // SensorChart comes with the card (card.chartComponent), so the map chrome does not import the chart library.
   const DockChart = $derived(card.chartComponent)
+  const chart = $derived(card.chartProps)
 </script>
 
 <div class="map-dock__head">
@@ -31,6 +33,9 @@
       <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
     </svg>
   </button>
+  {#if chart?.compare?.active}
+    <CompareChips compare={chart.compare} link={chart.link} labels={chart.compareLabels} colours={chart.compareColours} />
+  {/if}
 </div>
 
 <div class="map-dock__body">

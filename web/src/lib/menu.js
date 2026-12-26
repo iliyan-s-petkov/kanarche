@@ -29,3 +29,11 @@ export function closeOnEscape(isOpen, close) {
     close()
   }
 }
+
+// Focuses the first element on screen that one of the selectors names, in the order given. For a control
+// that removes itself: its focus would otherwise drop to the body.
+export function focusFirst(root, ...selectors) {
+  const shown = selectors.flatMap((s) => [...(root?.querySelectorAll(s) ?? [])])
+    .find((el) => el.checkVisibility?.() ?? true)
+  shown?.focus()
+}

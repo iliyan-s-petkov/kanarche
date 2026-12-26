@@ -1043,6 +1043,12 @@ strong, b { font-weight: var(--weight-emphasis); }
    select and the reset button share one baseline. */
 .chart-field { display: flex; flex-direction: column; gap: var(--space-1); color: var(--fg-2); }
 .chart-field__label { font-size: var(--text-compact); letter-spacing: var(--track-compact); }
+/* On the narrowest dock the word gives its place to the compare button: the control still carries it as its name. */
+@media (max-width: 1100px) {
+  .map-dock .panel-chart__tools .chart-field__label[for$="-select"] {
+    position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+}
 /* Dressed as the .btn--secondary beside it — same height, radius, border, font
    and accent text — because it sits in the same row doing the same job. The
    select keeps its own arrow, so it is not a .btn: a button's centred text
@@ -1054,6 +1060,43 @@ strong, b { font-weight: var(--weight-emphasis); }
   padding: 0 var(--space-3); cursor: pointer;
 }
 .chart-field__control:hover { border-color: var(--accent); color: var(--accent-hover); }
+/* Compared sensors (components/CompareChips.svelte): in the dock's title row, and above the chart under the map. */
+.compare { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); min-inline-size: 0; margin-block-end: var(--space-3); font-size: var(--text-compact); }
+.compare__chips { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-2); min-inline-size: 0; margin: 0; padding: 0; list-style: none; }
+.compare-chip {
+  display: inline-flex; align-items: center; gap: var(--space-1); box-sizing: border-box; min-inline-size: 0; max-inline-size: 100%; min-block-size: 2rem;
+  padding-inline: var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--bg); color: var(--fg); white-space: nowrap;
+}
+.compare-chip strong { font-weight: var(--weight-emphasis); font-variant-numeric: tabular-nums; }
+.compare-chip__line { flex: none; inline-size: 16px; block-size: 4px; }
+.compare-chip__name { min-inline-size: 0; max-inline-size: 14rem; overflow: hidden; text-overflow: ellipsis; }
+.compare-chip__remove, .compare__end { border: 0; background: none; font: inherit; cursor: pointer; }
+.compare-chip__remove {
+  display: inline-flex; align-items: center; justify-content: center; flex: none; inline-size: 24px; block-size: 24px;
+  margin-inline-end: calc(var(--space-1) * -1); padding: 0; border-radius: 50%; color: var(--fg-2);
+}
+.compare-chip__remove svg { inline-size: 12px; block-size: 12px; }
+.compare-chip__remove:hover { color: var(--fg); background: var(--surface-2); }
+.compare__end { min-block-size: 2rem; padding: 0; color: var(--accent); }
+.compare__end:hover { color: var(--accent-hover); text-decoration: underline; }
+.compare-chip__remove:focus-visible, .compare__end:focus-visible { outline: none; border-radius: var(--radius-sm); box-shadow: var(--focus-ring); }
+.compare-hint { margin: 0; color: var(--fg-2); }
+/* From the third sensor on, the numbers alone, so the chips stay on one row. */
+.compare--many .compare-chip__word {
+  position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+.map-dock .compare { flex: 1 1 0; margin: 0; }
+.map-dock__head:has(.compare) .map-dock__title { flex: 0 1 auto; }
+/* The list's rows act at once, so they are buttons in the look of the menus' option rows. */
+.compare-row { box-sizing: border-box; inline-size: calc(100% + var(--space-2) * 2); border: 0; background: none; color: inherit; text-align: start; }
+.compare-row:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+@media (hover: none) {
+  .compare-chip, .compare__end, .compare .btn { min-block-size: 44px; }
+  .compare-chip__remove { inline-size: 44px; block-size: 44px; margin-inline-end: calc(var(--space-2) * -1); }
+}
+/* The phone's copy of the add button; the desktop has it among the controls. */
+.panel-chart > .compare > .colmenu { display: none; }
+.panel-chart:has(> .compare) > .panel-chart__status:not(:empty) { display: block; margin: 0 0 var(--space-2); color: var(--fg-2); }
 .chart-range input {
   min-block-size: var(--space-8); border: 1px solid var(--border); border-radius: var(--radius-sm);
   background: var(--bg); color: var(--fg); padding: 0 var(--space-2); cursor: pointer;
@@ -2044,6 +2087,7 @@ body:has(.map:fullscreen, .map--faux-full, .map-sensor-sheet) .back-to-top { dis
   .panel-chart__controls:not(:has(.chart-range)) { display: none; }
   .panel-chart__controls { margin-block-end: var(--space-2); }
   .panel-chart__controls > .colmenu, .panel-chart__controls .chart-reset,
+  .panel-chart__controls > .compare-start,
   .panel-chart__controls .chart-field__control, .panel-chart__controls .chart-field > .chart-field__label { display: none; }
   .panel-chart__controls .chart-range { margin-block-start: 0; }
   .period-seg {
@@ -2056,6 +2100,14 @@ body:has(.map:fullscreen, .map--faux-full, .map-sensor-sheet) .back-to-top { dis
   }
   .period-seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-on); }
   .period-seg button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+  .compare { position: relative; margin-block-end: var(--space-2); }
+  .compare-chip__word {
+    position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+  /* The list hangs from the whole block, so it keeps to the card's width wherever the button wraps to. */
+  .panel-chart > .compare > .colmenu { display: block; position: static; }
+  .compare > .colmenu > .colmenu__panel { inset-inline: 0; }
+  .compare__end { flex-basis: 100%; text-align: start; }
 }
 
 /* The card's "more" menu: the phone layout and the share menu in the map's panel. */

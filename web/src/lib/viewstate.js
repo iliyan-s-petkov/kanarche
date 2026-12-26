@@ -18,11 +18,24 @@ import { SOURCES, CITIZEN_SOURCE, OFFICIAL_SOURCE } from './sourcefilter.svelte.
 export function parseHash(hash, { metrics, defaultMetric }) {
   const params = new URLSearchParams(String(hash || '').replace(/^#/, ''))
   const metric = params.get('metric')
+  const sensorId = parseSensorId(params.get('sensor'))
   return {
     metric: metrics.includes(metric) ? metric : defaultMetric,
-    sensorId: parseSensorId(params.get('sensor')),
+    sensorId,
     sources: parseSources(params.get('layers')),
+    compareIds: cleanCompareIds(params.get('compare')?.split(',') ?? [], sensorId),
   }
+}
+
+// Sensors that can stand next to the open one, which is the fourth line.
+export const COMPARE_MAX = 3
+
+// The one rule for a list of compared ids, from the hash or from code: positive integers, once each,
+// never the open sensor. A bad entry is dropped and the rest is kept.
+export function cleanCompareIds(raw, sensorId) {
+  if (sensorId === null) return []
+  const ids = raw.map((id) => parseSensorId(id)).filter((id) => id !== null && id !== sensorId)
+  return [...new Set(ids)].slice(0, COMPARE_MAX)
 }
 
 // Short URL tokens for #layers=, distinct from the source strings themselves
@@ -71,10 +84,12 @@ function parseSensorId(raw) {
 // what is rendered. Defaults are omitted rather than written out: '#metric=P2'
 // on every shared link is noise, and an empty return lets the caller strip the
 // '#' from the address bar entirely.
-export function serialiseHash({ metric, sensorId, sources }, defaultMetric) {
+export function serialiseHash({ metric, sensorId, sources, compareIds }, defaultMetric) {
   const params = new URLSearchParams()
   if (metric && metric !== defaultMetric) params.set('metric', metric)
   if (sensorId !== null && sensorId !== undefined) params.set('sensor', String(sensorId))
+  // Means nothing without the sensor it is compared with.
+  if (params.has('sensor') && compareIds?.length) params.set('compare', compareIds.join(','))
   const layers = serialiseSources(sources)
   if (layers !== null) params.set('layers', layers)
   const query = params.toString()

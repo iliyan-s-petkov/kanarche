@@ -1,3 +1,6 @@
+import { offsetFrom } from './geometry.js'
+import { isFaultyAt, readingAt, stationsOf } from './stations.js'
+
 // Nearest area, computed IN THE BROWSER. The precise-GPS path must never send
 // a coordinate to the server: /api/v1/locate exists for coarse placement and
 // takes no body, and there is no endpoint that accepts a point — by design,
@@ -38,4 +41,21 @@ export function nearestSensor([lon, lat], body) {
     if (d < bestD) { bestD = d; best = { id: cols.id[i], lon: sLon, lat: sLat } }
   }
   return best
+}
+
+// The stations of a loaded area closest to `from` ([lon, lat]) that read `metric` now, nearest first,
+// without the station ids in `except`: [{ id, name, km }].
+export function nearestStations(body, { metric, from, except = [], limit = 8 }) {
+  const cols = body?.sensors ?? {}
+  return stationsOf(body)
+    .filter(({ station, indices }) => !except.includes(station)
+      && readingAt(body, indices, metric).value !== null && !isFaultyAt(body, indices, metric))
+    .map(({ station, indices: [i] }) => ({
+      id: station,
+      name: cols.station_name?.[i] ?? '',
+      km: offsetFrom(from, [cols.lon?.[i], cols.lat?.[i]]).metres / 1000,
+    }))
+    .filter(({ km }) => Number.isFinite(km))
+    .sort((a, b) => a.km - b.km)
+    .slice(0, limit)
 }

@@ -284,6 +284,17 @@
      data-t-nearby-median="{{.T "chart.nearby.median"}}"
      data-t-nearby-high="{{.T "chart.nearby.high"}}"{{end}}
 
+{{/* The compare control's copy, one define for the same three pages. */}}
+{{define "panelCompareLabels"}}data-t-compare="{{.T "chart.compare"}}"
+     data-t-compare-add="{{.T "chart.compare.add"}}"
+     data-t-compare-nearest="{{.T "chart.compare.nearest"}}"
+     data-t-compare-end="{{.T "chart.compare.end"}}"
+     data-t-compare-hint="{{.T "chart.compare.hint"}}"
+     data-t-compare-remove="{{.T "chart.compare.remove"}}"
+     data-t-compare-full="{{.T "chart.compare.full"}}"
+     data-t-compare-no-data="{{.T "chart.compare.no_data"}}"
+     data-t-compare-km="{{.T "chart.compare.km"}}"{{end}}
+
 {{/* The sensor card's host div: the kit's .place-host slot, carrying the
      panel island's whole translated vocabulary as data-t-* attributes.
      Mounted unchanged by three pages — home, area and the embed — so one
@@ -329,6 +340,7 @@
      data-t-chart-metric-legend="{{.T "metric.legend"}}"
      data-t-chart-period-legend="{{.T "period.legend"}}"
      data-series-colours="{{.ChartSeriesColours}}"
+     data-compare-colours="{{.ChartCompareColours}}"
      data-t-chart-reset="{{.T "chart.reset"}}"
      data-t-period-custom="{{.T "period.custom"}}"
      data-t-period-from="{{.T "period.from"}}"
@@ -336,6 +348,7 @@
      data-t-period-now="{{.T "period.now"}}"
      data-t-chart-range-invalid="{{.T "chart.range_invalid"}}"
      {{template "panelNearbyLabels" .}}
+     {{template "panelCompareLabels" .}}
      data-t-details="{{.T "panel.details"}}"
      data-t-detail-devices="{{.T "panel.detail.devices"}}"
      data-t-detail-hardware="{{.T "panel.detail.hardware"}}"

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"kanarche.eu/internal/api"
@@ -65,6 +66,21 @@ func TestSensorLocateRejectsAnUnknownOrMalformedID(t *testing.T) {
 		if got := sensorLocate(t, d, tc.id).Code; got != tc.want {
 			t.Errorf("id %q: status = %d, want %d", tc.id, got, tc.want)
 		}
+	}
+}
+
+// The field names are the client's contract.
+func TestSensorLocateCarriesTheStation(t *testing.T) {
+	snap := locateFixture(t)
+	loc := snap.SensorLocations[11338]
+	loc.Station = &snapshot.LocatedStation{ID: 11337, Name: "Hipodruma",
+		Values: map[string]float64{"P2": 7}, Sources: map[string]int64{"P2": 11337}}
+	snap.SensorLocations[11338] = loc
+
+	rec := sensorLocate(t, deps(t, snap), "11338")
+	want := `"station":{"id":11337,"name":"Hipodruma","values":{"P2":7},"sources":{"P2":11337}}`
+	if !strings.Contains(rec.Body.String(), want) {
+		t.Errorf("body = %s, want it to contain %s", rec.Body.String(), want)
 	}
 }
 

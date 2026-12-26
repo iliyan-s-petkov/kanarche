@@ -116,3 +116,31 @@ describe('banded columns', () => {
     expect(ys).toEqual([12, 14])
   })
 })
+
+describe('series with different steps', () => {
+  const at = (...minutes) => minutes.map((m) => new Date(Date.UTC(2026, 0, 1, 0, m)).toISOString())
+  const every5 = at(...Array.from({ length: 37 }, (_, i) => i * 5))
+  const fast = { t: every5, v: every5.map(() => 1) }
+
+  it('joins the hourly points of a slow series and nothing before or after them', () => {
+    const slow = { t: at(10, 70, 130), v: [5, 6, 7] }
+    const [xs, , ys] = mergeSeries([fast, slow])
+    expect(xs).toHaveLength(37)
+    expect(ys.slice(0, 4)).toEqual([null, null, 5, undefined])
+    expect(ys[3]).toBeUndefined()
+    expect(ys[25]).toBeUndefined()
+    expect(ys.slice(27)).toEqual(Array(10).fill(null))
+  })
+
+  it('keeps a real silence as a gap', () => {
+    const slow = { t: at(0, 10, 20, 80, 90), v: [1, 2, 3, 4, 5] }
+    const [, , ys] = mergeSeries([fast, slow])
+    expect(ys[1]).toBeUndefined()
+    expect(ys[5]).toBeNull()
+    expect(ys[15]).toBeNull()
+  })
+
+  it('leaves one series alone, a null reading included', () => {
+    expect(mergeSeries([{ t: at(0, 5, 60), v: [1, null, 3] }])[1]).toEqual([1, null, 3])
+  })
+})

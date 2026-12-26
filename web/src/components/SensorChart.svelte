@@ -1,6 +1,8 @@
 <script>
-  import { untrack } from 'svelte'
+  import { tick, untrack } from 'svelte'
   import Chart from './Chart.svelte'
+  import CompareChips from './CompareChips.svelte'
+  import ComparePicker from './ComparePicker.svelte'
   import MetricPicker from './MetricPicker.svelte'
   import NearbyPicker from './NearbyPicker.svelte'
   import PeriodPicker from './PeriodPicker.svelte'
@@ -10,7 +12,11 @@
   import { unitFor } from '../lib/metrics.js'
   import { getJSON } from '../lib/api.js'
   import { dayMean, hasWhoDay } from '../lib/whobadge.js'
-  import { getScales, getSensorArea } from '../lib/sensors.svelte.js'
+  import { findSensor, getScales, getSensorArea, getSensors } from '../lib/sensors.svelte.js'
+  import { compareName, compareSources } from '../lib/comparelines.js'
+  import { nearestStations } from '../lib/nearest.js'
+  import { focusFirst } from '../lib/menu.js'
+  import { pageSurface } from '../lib/surface.svelte.js'
   import { nearbyOptions, nearbySources } from '../lib/nearby.js'
   import { CUSTOM, periodQuery } from '../lib/period.js'
 
@@ -34,6 +40,8 @@
     timeLabel, empty, unavailable, text = {},
     periodShortLabels = [], moreLabel = '', aboutLabel = '', shareLabel = '', embedLabel = '',
     shareDone = '', embedDone = '', copyFailed = '',
+    // The page's comparison (lib/compare.svelte.js), null where there is none (the embed).
+    compare = null, compareLabels = {}, compareColours = [],
     link = createPanelLink(),
     stamp = 0,
     // 'panel': the chart under the map. 'dock': its copy in the map dock (lib/sidedock.svelte.js), which reads
@@ -101,8 +109,60 @@
   const areaSlug = $derived(getSensorArea())
   const bandable = $derived(metrics.length === 1 && !!areaSlug)
 
+  const comparing = $derived(compare?.active ?? false)
+  // A string, so a refresh that only moves the current values does not rebuild the plot.
+  const compared = $derived(comparing
+    ? JSON.stringify(compare.stations.map(({ key, id, name, slot, sources: from }) => (
+      // The open sensor's devices are this card's own.
+      { key, id, name, slot, sources: { [metrics[0]]: slot === 0 ? sources?.[metrics[0]] ?? stationId : from[metrics[0]] } })))
+    : '')
+  const surface = $derived(comparing ? pageSurface() : '')
+
+  // One metric at a time while sensors are compared, however the comparison began.
+  $effect(() => {
+    if (comparing && metrics.length > 1) link.metrics = [metrics[0]]
+  })
+
+  // Per line of the plot, whether it has readings; the chips read it from the link by sensor.
+  let filled = $state(null)
+  $effect(() => {
+    link.filled = comparing && filled
+      ? Object.fromEntries(chartSources.map((s, i) => [s.key, filled[i]]))
+      : {}
+  })
+
+  let root = $state()
+  async function startCompare() {
+    compare.start()
+    await tick()
+    focusFirst(root, '.compare-add')
+  }
+  async function addSensor(id) {
+    compare.add(id)
+    await tick()
+    // The fourth sensor takes the list away.
+    if (compare.full) focusFirst(root.closest('.map-dock') ?? root, '.compare-chip:last-child .compare-chip__remove')
+  }
+  function nearestRows() {
+    const open = findSensor(stationId)
+    if (!open) return []
+    const km = (value) => value.toLocaleString(document.documentElement.lang === 'bg' ? 'bg-BG' : 'en-GB',
+      { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+    return nearestStations(getSensors(), {
+      metric: metrics[0], from: [open.lon, open.lat], except: compare.stations.map((s) => s.id),
+    }).map((s) => ({
+      id: s.id,
+      label: `${compareName(s, compareLabels.sensor)} · ${compareLabels.km.replace('{n}', km(s.km))}`,
+    }))
+  }
+
   const chartSources = $derived.by(() => {
     if (!query) return []
+    if (comparing) {
+      return compareSources(JSON.parse(compared), {
+        metric: metrics[0], query, unit: unitOf(metrics[0]), sensorWord: compareLabels.sensor, colours: compareColours, surface,
+      })
+    }
     const scales = scaleNames(metrics)
     const own = metrics.map((m, i) => ({
       url: urlFor(m),
@@ -129,7 +189,8 @@
 
   function reset() {
     link.metrics = seedMetric ? [seedMetric] : []
-    link.nearby = []
+    // The nearby lines are not on the plot now. They come back as they were.
+    if (!comparing) link.nearby = []
     link.period = initialPeriod
     link.from = ''
     link.to = ''
@@ -175,10 +236,11 @@
   }
 
   const menuItems = $derived([
-    {
+    ...(comparing ? [] : [{
       key: 'nearby', label: nearbyLegend, detail: nearbyDetail, sub: true,
       disabled: !bandable, hint: areaSlug ? nearbySingleOnly : '',
-    },
+    }]),
+    ...(compare && !comparing ? [{ key: 'compare', label: compareLabels.start, run: startCompare }] : []),
     { key: 'custom', label: `${customLabel}…`, run: () => { link.period = CUSTOM } },
     { key: 'reset', label: resetLabel, run: reset },
     { key: 'about', label: aboutLabel, separator: true, run: () => { link.aboutOpen = true } },
@@ -194,16 +256,31 @@
 </script>
 
 <!-- The desktop chart controls, drawn under the map and again in the dock over it; the prefix keeps their ids apart. -->
+{#snippet addPicker(prefix)}
+  {#if !compare.full}
+    <ComparePicker
+      rows={nearestRows}
+      onpick={addSensor}
+      label={compareLabels.add}
+      legend={compareLabels.nearest}
+      hint={compareLabels.hint}
+      id="{prefix}-compare"
+    />
+  {/if}
+{/snippet}
 {#snippet controls(prefix)}
   <MetricPicker
     {options}
     selected={metrics}
     onchange={(next) => { link.metrics = next }}
     legend={metricLegend}
+    single={comparing}
     name="{prefix}-metric"
     id="{prefix}-metric-menu"
   />
-  {#if areaSlug}
+  {#if comparing}
+    {@render addPicker(prefix)}
+  {:else if areaSlug}
     <NearbyPicker
       options={nearbyOptions(nearbyLabels)}
       selected={nearby}
@@ -215,6 +292,9 @@
       name="{prefix}-nearby"
       id="{prefix}-nearby-menu"
     />
+  {/if}
+  {#if compare && !comparing}
+    <button type="button" class="btn btn--secondary compare-start" onclick={startCompare}>{compareLabels.start}</button>
   {/if}
   <PeriodPicker
     {periods}
@@ -237,7 +317,7 @@
 
 <!-- The dock's copy (lib/sidedock.svelte.js mounts it through components/MapDockCard.svelte). -->
 {#if place === 'dock'}
-  <div class="panel-chart__dock" data-metric={metrics.join(',')} data-period={period}>
+  <div class="panel-chart__dock" bind:this={root} data-metric={metrics.join(',')} data-period={period}>
     <div class="panel-chart__tools">
       {@render controls('dock')}
       <p class="panel-chart__status" role="status">{status}</p>
@@ -248,13 +328,13 @@
         <p class="chart-message">{rangeInvalid}</p>
       {:else if chartSources.length}
         {#key resetToken}
-          <Chart sources={chartSources} {timeLabel} {empty} {unavailable} {periodLabel} {text} {stamp} bind:csv fill title="" />
+          <Chart sources={chartSources} {timeLabel} {empty} {unavailable} {periodLabel} {text} {stamp} legend={!comparing} bind:csv bind:filled fill title="" />
         {/key}
       {/if}
     </div>
   </div>
 {:else}
-<div class="panel-chart">
+<div class="panel-chart" bind:this={root}>
   <div class="panel-chart__phone">
     <div class="period-seg" role="group" aria-label={periodLegend}>
       {#each periods as p, i (p)}
@@ -286,6 +366,11 @@
   <div class="panel-chart__controls">
     {@render controls('panel')}
   </div>
+  {#if comparing}
+    <CompareChips {compare} {link} labels={compareLabels} colours={compareColours}>
+      {@render addPicker('phone')}
+    </CompareChips>
+  {/if}
 
   {#if period === CUSTOM && !query}
     <p class="chart-message">{rangeInvalid}</p>
@@ -299,6 +384,8 @@
         {periodLabel}
         {text}
         {stamp}
+        legend={!comparing}
+        bind:filled
         resizable
         title=""
       />
