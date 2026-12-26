@@ -27,8 +27,16 @@ func text(cat *i18n.Catalogue, lang, key string, pairs ...string) string {
 	return strings.NewReplacer(pairs...).Replace(cat.T(lang, key))
 }
 
+// sensorText names an official station by its name: its id is synthetic and means nothing to a reader.
+func sensorText(cat *i18n.Catalogue, lang, key string, sensorID int64, station string, pairs ...string) string {
+	if station != "" {
+		return text(cat, lang, key+"_station", append(pairs, "{station}", station)...)
+	}
+	return text(cat, lang, key, append(pairs, "{sensor}", strconv.FormatInt(sensorID, 10))...)
+}
+
 // limitMessage is the alert for one crossed limit.
-func limitMessage(cat *i18n.Catalogue, lang string, sensorID int64, metric string, side Side, limit int, r Reading) push.Message {
+func limitMessage(cat *i18n.Catalogue, lang string, sensorID int64, station, metric string, side Side, limit int, r Reading) push.Message {
 	// One decimal and a Bulgarian comma, as the site writes readings.
 	value := strconv.FormatFloat(r.Value, 'f', 1, 64)
 	if lang == i18n.DefaultLang {
@@ -36,12 +44,12 @@ func limitMessage(cat *i18n.Catalogue, lang string, sensorID int64, metric strin
 	}
 	return message(cat, lang, sensorID, metric,
 		text(cat, lang, "alert.push."+string(side)+".title", "{metric}", cat.T(lang, "metric."+metric), "{limit}", strconv.Itoa(limit)),
-		text(cat, lang, "alert.push.body", "{sensor}", strconv.FormatInt(sensorID, 10), "{value}", value, "{time}", r.At.In(sofia).Format("15:04")))
+		sensorText(cat, lang, "alert.push.body", sensorID, station, "{value}", value, "{time}", r.At.In(sofia).Format("15:04")))
 }
 
 // TestMessage is what the "send a test" button delivers.
-func TestMessage(cat *i18n.Catalogue, lang string, sensorID int64) push.Message {
+func TestMessage(cat *i18n.Catalogue, lang string, sensorID int64, station string) push.Message {
 	return message(cat, lang, sensorID, "test",
 		cat.T(lang, "alert.push.test.title"),
-		text(cat, lang, "alert.push.test.body", "{sensor}", strconv.FormatInt(sensorID, 10)))
+		sensorText(cat, lang, "alert.push.test.body", sensorID, station))
 }

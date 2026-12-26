@@ -9,6 +9,7 @@
     "kanarche:map-view",
     "kanarche:locate-hint-seen",
     "kanarche:favourite-sensor",
+    "kanarche:alerts",
     "kanarche:panel-folded",
     "kanarche:panel-height"
   ],
@@ -22,6 +23,7 @@
     "airbg:map-view",
     "airbg:locate-hint-seen",
     "airbg:favourite-sensor",
+    "airbg:alerts",
     "airbg:panel-folded",
     "airbg:panel-height"
   ],

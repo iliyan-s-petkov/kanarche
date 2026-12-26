@@ -4,6 +4,7 @@
   // buttons, its height and its mounting; this component owns everything that shows the sensor itself.
   import PanelGauges from './PanelGauges.svelte'
   import PanelStar from './PanelStar.svelte'
+  import PanelBell from './PanelBell.svelte'
   import PanelInfo from './PanelInfo.svelte'
   import CompareChips from './CompareChips.svelte'
 
@@ -20,6 +21,7 @@
   {#if card.onstar}
     <PanelStar favourite={card.favourite} favSave={card.favSave} favRemove={card.favRemove} onstar={card.onstar} />
   {/if}
+  {#if card.onbell}<PanelBell label={card.bellLabel} on={card.bellOn} onbell={card.onbell} />{/if}
   <PanelInfo label={card.detailsLabel} link={card.link} />
   <button type="button" class="map-dock__fold" aria-label={foldText} title={foldText} onclick={onfold}>
     <svg class="map-dock__fold-ico" viewBox="0 0 16 16" aria-hidden="true">

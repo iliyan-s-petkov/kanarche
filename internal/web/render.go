@@ -96,6 +96,9 @@ type Renderer struct {
 	uv        *uv.Cache
 	uvNow     func() time.Time
 	sitemapUV string
+
+	// alertKey is the VAPID public key; empty hides everything about alerts.
+	alertKey string
 }
 
 // defaultPeriodName is the period whose window is series.default_window, so a
@@ -394,6 +397,7 @@ type PageData struct {
 	rzi         config.SeaRZI
 	rateLimit   config.RateLimit
 	feedbackURL string
+	alertKey    string
 
 	cat *i18n.Catalogue
 	// sofiaLoc is the zone the area sentences' {time} placeholders are
@@ -1294,6 +1298,7 @@ func (rr *Renderer) newPageData(lang, path string, generatedAt time.Time) PageDa
 		rzi:             rr.rzi,
 		rateLimit:       rr.rateLimit,
 		feedbackURL:     rr.feedbackURL,
+		alertKey:        rr.alertKey,
 		LinkedInURL:     rr.social.LinkedInURL,
 
 		NoDataColour:        rr.frontend.NoDataColour,

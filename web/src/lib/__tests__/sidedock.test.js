@@ -313,6 +313,22 @@ describe('the desktop bottom panel', () => {
     expect(ctx.el.querySelector('.panel-info'), 'the info button was left in the map frame').toBeNull()
   })
 
+  it('Escape in an open dialog is left to the dialog', async () => {
+    vp = stubViewport(true)
+    ctx = page()
+    ctx.vs.openSensor(101)
+    await settle()
+    const dialog = document.createElement('dialog')
+    dialog.setAttribute('open', '')
+    document.body.append(dialog)
+    const esc = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+    dialog.dispatchEvent(esc)
+    dialog.remove()
+    await settle()
+    expect(esc.defaultPrevented).toBe(false)
+    expect(ctx.el.querySelector('.map-dock')).toBeTruthy()
+  })
+
   it('Escape with the station sheet open closes the sheet and keeps the dock', async () => {
     vp = stubViewport(true)
     ctx = page()

@@ -198,7 +198,7 @@ func (d Deps) handleAlertTest(w http.ResponseWriter, r *http.Request, in alertRe
 		return
 	}
 	err = d.Push.Send(r.Context(), push.Subscription{Endpoint: a.Endpoint, P256dh: a.P256dh, Auth: a.Auth},
-		alert.TestMessage(d.Catalogue, a.Lang, a.SensorID))
+		alert.TestMessage(d.Catalogue, a.Lang, a.SensorID, a.Station))
 	if err == nil {
 		w.WriteHeader(http.StatusNoContent)
 		return
