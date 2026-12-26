@@ -1,6 +1,9 @@
 package store
 
-import "context"
+import (
+	"context"
+	"testing"
+)
 
 // RefreshFaultySelectSQL is the faulty-set query, exported for the plan test.
 var RefreshFaultySelectSQL = faultyPairsSQL("$1::timestamptz", "$2", "$3", "$4")
@@ -34,3 +37,10 @@ const (
 	RollupDropUnusableSQL = rollupDropUnusableSQL
 	ImportedReadingSQL    = importedReadingSQL
 )
+
+// SetAlertCap lowers the alert row cap for one test.
+func SetAlertCap(t testing.TB, n int) {
+	old := alertCap
+	alertCap = n
+	t.Cleanup(func() { alertCap = old })
+}
