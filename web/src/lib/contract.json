@@ -48,5 +48,9 @@
     "max_point_bbox_deg": 2,
     "ref_lat": 42.75,
     "earth_radius_km": 6371
+  },
+  "who_day": {
+    "P1": 45,
+    "P2": 15
   }
 }

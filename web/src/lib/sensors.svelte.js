@@ -1,4 +1,4 @@
-import { stationMembers, readingAt, measuresAt, flagsAt } from './stations.js'
+import { stationMembers, isFaultyAt, readingAt, measuresAt, flagsAt } from './stations.js'
 
 // What the map has last loaded, published for the panel to read — not
 // refetched. Refetching would double every page's request count against a
@@ -89,6 +89,7 @@ export function normaliseSensor(responseBody, id) {
     values[key] = value
     sources[key] = sensorId
   }
+  const faulty = Object.keys(values).filter((key) => isFaultyAt(responseBody, members.indices, key))
 
   return {
     // The station's id, which is its lowest member's — stable across
@@ -110,6 +111,7 @@ export function normaliseSensor(responseBody, id) {
     flags: Array.isArray(cols.flags) ? flagsAt(responseBody, members.indices) : null,
     values,
     sources,
+    ...(faulty.length && { faulty }),
     // The station's own coordinate, taken from its first member: every device
     // at a station shares it by definition (they are grouped by exact equality
     // — see internal/snapshot/build.go's stationIDs).

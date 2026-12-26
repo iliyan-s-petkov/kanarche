@@ -16,6 +16,8 @@ export function createPanelLink() {
   // Bumped by Reset only: remounting the chart discards the height the reader dragged it to.
   let resetToken = $state(0)
   let status = $state('')
+  // metric -> 24h mean (or null), kept while the chart shows another period.
+  let dayMeans = $state({})
   let statusTimer
   return {
     get metrics() { return metrics },
@@ -33,6 +35,8 @@ export function createPanelLink() {
     get resetToken() { return resetToken },
     set resetToken(next) { resetToken = next },
     get status() { return status },
+    get dayMeans() { return dayMeans },
+    setDayMean(metric, mean) { dayMeans = { ...dayMeans, [metric]: mean } },
     // Shows text in every status line of this card for a few seconds.
     say(text) {
       status = text

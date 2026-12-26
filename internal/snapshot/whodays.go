@@ -12,6 +12,9 @@ import (
 // WHODayPM25 is the WHO 2021 24-hour PM2.5 guideline in µg/m³.
 const WHODayPM25 = 15
 
+// WHODayPM10 is the WHO 2021 24-hour PM10 guideline in µg/m³.
+const WHODayPM10 = 45
+
 // whoDaysWindow is how far back the daily series reaches, the same window as the 1y chart.
 const whoDaysWindow = 365 * 24 * time.Hour
 

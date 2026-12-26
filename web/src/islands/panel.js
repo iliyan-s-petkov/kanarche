@@ -25,6 +25,7 @@ import { findSensor, getScales, normaliseSensor } from '../lib/sensors.svelte.js
 import { gaugeModel } from '../lib/gauge.js'
 import { bandName, readBandNames } from '../lib/bandname.js'
 import { compositeBand } from '../lib/compositeband.js'
+import { whoBadge } from '../lib/whobadge.js'
 import { bandsFor } from '../lib/mappaint.js'
 import { createPanelScroll } from '../lib/panelscroll.js'
 import { watchPanelScroll, returnFocus } from '../lib/panelwatch.svelte.js'
@@ -176,6 +177,15 @@ export function mount(el) {
       if (!sensor) return ''
       const scales = getScales()
       return compositeBand(sensor.values, { P2: bandsFor(scales, 'P2'), P1: bandsFor(scales, 'P1') }, bandNames)
+    },
+    // WHO badge for the chart's first selected metric; never for a metric with no usable or a faulty reading.
+    get who() {
+      const sensor = findSensor(vs.sensorId)
+      if (!sensor) return ''
+      chartFor(sensor)
+      const metric = link.metrics[0]
+      if (sensor.values[metric] == null || sensor.faulty?.includes(metric)) return ''
+      return whoBadge(metric, link.dayMeans[metric], d.tWhoBadge, locale)
     },
     detailsLabel: d.tDetails || '',
     get details() {

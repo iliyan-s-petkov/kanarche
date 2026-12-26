@@ -226,6 +226,10 @@ func (rr *Renderer) handleArea(w http.ResponseWriter, r *http.Request) {
 		data.AreaCompareHTML = data.areaCompareHTML(row)
 		data.AreaSeasonHTML = data.areaSeasonHTML()
 	}
+	// The city comparison block already states the 24h mean next to the guideline.
+	if data.AreaCompareHTML == "" && data.AreaWHOBadge() != "" {
+		data.AreaDayHTML += data.areaWHODayHTML(row)
+	}
 	data.AreaWHODaysHTML = data.areaWHODaysHTML(row)
 	var fullProfile bool
 	data.AreaYearProfileHTML, fullProfile = data.areaYearProfileHTML(row)
