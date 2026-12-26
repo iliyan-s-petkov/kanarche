@@ -21,6 +21,8 @@ import { parseMetricList, zipLabels } from '../lib/metrics.js'
 import { getViewState } from '../lib/viewstate.svelte.js'
 import { getFreshness } from '../lib/freshness.svelte.js'
 import { getFavourite } from '../lib/favourite.svelte.js'
+import { createAlertStore, followFavourite } from '../lib/alerts.svelte.js'
+import AlertDialog from '../components/AlertDialog.svelte'
 import { findSensor, getScales, normaliseSensor } from '../lib/sensors.svelte.js'
 import { gaugeModel } from '../lib/gauge.js'
 import { bandName, readBandNames } from '../lib/bandname.js'
@@ -134,6 +136,13 @@ export function mount(el) {
   // browser's own locale) only if the attribute is missing.
   const locale = document.documentElement.lang || undefined
 
+  // Absent on the embed and while the server has no push key.
+  const alerts = canStar && d.alerts ? mountAlerts(JSON.parse(d.alerts), { favourite, metricLabels, locale, closeLabel: d.tClose || '' }) : null
+  const openAlerts = (bell) => {
+    const { id, stationName } = findSensor(vs.sensorId)
+    alerts.dialog.show(bell, { id, station: stationName || '' })
+  }
+
   const props = {
     get open() { return findSensor(vs.sensorId) !== null },
     // Each row carries its own gauge model (SensorPanel stays dumb: it only
@@ -168,6 +177,10 @@ export function mount(el) {
     favRemove: d.tFavRemove || '',
     get favourite() { return vs.sensorId !== null && favourite.id === vs.sensorId },
     onstar: canStar ? () => { if (vs.sensorId !== null) favourite.toggle(vs.sensorId) } : null,
+    // The bell stands on the starred sensor only: alerts follow the star.
+    get onbell() { return alerts && props.favourite ? openAlerts : null },
+    get bellOn() { return !!alerts?.store.on },
+    bellLabel: alerts?.t.bell ?? '',
     noValue: d.tNoValue || '',
     aqiLabel: d.tAqi || '',
     // The worse of the sensor's PM2.5 and PM10 bands, whichever of them the page lists as gauges.
@@ -238,6 +251,16 @@ export function mount(el) {
     scroll,
     onReturn: (opener) => returnFocus(opener),
   })
+}
+
+// One dialog on the page, outside the card, which moves between the page, the dock and the sheet.
+function mountAlerts({ key, privacy, t }, { favourite, metricLabels, locale, closeLabel }) {
+  const store = createAlertStore({ key, lang: locale })
+  followFavourite(store, favourite)
+  const dialog = mountComponent(AlertDialog, {
+    target: document.body, props: { alerts: store, t, privacy, labels: metricLabels, closeLabel },
+  })
+  return { store, dialog, t }
 }
 
 // buildChartSnippet wraps Chart.svelte in a snippet built from vanilla JS via

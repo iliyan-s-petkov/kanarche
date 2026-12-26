@@ -21,6 +21,7 @@ import (
 
 	"kanarche.eu/internal/config"
 	"kanarche.eu/internal/db"
+	"kanarche.eu/internal/push"
 	"kanarche.eu/internal/server"
 	"kanarche.eu/internal/store"
 	"kanarche.eu/internal/testsupport"
@@ -60,6 +61,8 @@ func bootStack(t *testing.T) string {
 	seedFixtures(t, st) // the fixtures every spec relies on; see seedFixtures
 
 	public, _ := testsupport.StartServer(t, st, cfg, func(o *server.Options) {
+		// Alerts are on, with a pusher that sends nothing; web/e2e/alerts.spec.js.
+		o.Alerts, o.Push, o.AlertKey = st, silentPusher{}, "BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U"
 		// The page treats a snapshot older than 30 minutes as stale and drops
 		// the area chips, which shifts the map layout. Production republishes
 		// every cycle; a run that outlasts 30 minutes needs the same.
@@ -81,6 +84,10 @@ func bootStack(t *testing.T) string {
 	})
 	return "http://" + public
 }
+
+type silentPusher struct{}
+
+func (silentPusher) Send(context.Context, push.Subscription, push.Message) error { return nil }
 
 func runPlaywright(t *testing.T, baseURL string) {
 	args := []string{"playwright", "test"}
@@ -456,7 +463,7 @@ func seedReading(t *testing.T, st *store.Store, sensorID int64, metric string, v
 	}
 }
 
-// widenRateLimits widens the API, series and pages limits for this suite only
+// widenRateLimits widens the API, series, geocode, alerts and pages limits for this suite only
 // (cold-load-per-test churns far more requests than a real visitor, and every
 // browser shares one client IP); airbg.yaml itself is untouched. Pages covers
 // /static, so a drained bucket 429s the map chunk and the spec times out.
@@ -470,6 +477,8 @@ func widenRateLimits(t *testing.T) {
 	t.Setenv("KANARCHE_RATELIMIT_PAGES_BURST", "10000")
 	t.Setenv("KANARCHE_RATELIMIT_GEOCODE_PER_SECOND", "50")
 	t.Setenv("KANARCHE_RATELIMIT_GEOCODE_BURST", "200")
+	t.Setenv("KANARCHE_RATELIMIT_ALERTS_PER_SECOND", "50")
+	t.Setenv("KANARCHE_RATELIMIT_ALERTS_BURST", "200")
 	t.Setenv("KANARCHE_GEOCODER_UPSTREAM_PER_SECOND", "50")
 }
 

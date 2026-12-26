@@ -5,6 +5,7 @@
 // list hardcoded here: a key the allow-list drops would otherwise stay a dead
 // line in this file, and one it gains would silently not get cleared.
 import { safeStorage } from '../lib/storage.js'
+import { readAlerts, revoke } from '../lib/alerts.js'
 
 // clearKeys removes exactly `keys` from `storage`, leaving every other stored
 // key — a foreign key, or one this site does not use — untouched.
@@ -31,7 +32,10 @@ export function mount(el, storage = safeStorage()) {
   const status = el.querySelector('[data-role="status"]')
 
   button?.addEventListener('click', () => {
+    const alerts = readAlerts(storage)
     clearKeys(keys, storage)
+    // The server's copy goes too. If that request fails, the ended subscription makes the next send delete it.
+    if (alerts) revoke(alerts.endpoint)
     if (status) status.textContent = el.dataset.confirm ?? ''
   })
 }

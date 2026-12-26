@@ -42,6 +42,7 @@ import { getViewState, resetViewStateForTests } from '../../lib/viewstate.svelte
 // what stops "the attribute is rendered" from silently drifting away from
 // "the attribute is read".
 const PANEL_ATTR_FIXTURES = {
+  alerts: '', // off, as without a server key; favouritestar.test.js has it on
   metrics: 'P1,P2',
   metricLabels: 'PM10,PM2.5',
   metric: 'P2',
