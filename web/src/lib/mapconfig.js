@@ -3,7 +3,7 @@ import { LAYER_ORDER } from './maplayers.js'
 import { seaColours, readSeaTexts } from './sea.js'
 import { readPollenTexts } from './pollen.js'
 import { readUVTexts } from './uv.js'
-import { readWarningTexts } from './warnings.js'
+import { readWarningTexts } from './warningtexts.js'
 import { readBandNames } from './bandname.js'
 
 // Whether the colour key is unrolled. Its own key, not part of the layers

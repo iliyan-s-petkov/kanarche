@@ -1,32 +1,9 @@
 // The map-driving seam for the weather warnings: province borders, triangles and the card a triangle opens.
 import { Marker } from 'maplibre-gl'
 import { getJSON } from './api.js'
-import { emptyCollection } from './mapfeatures.js'
-import { readThemeVar } from './mappollen.js'
+import { WARNINGS_CASING_LAYER_ID, WARNINGS_LINE_LAYER_ID, WARNINGS_SOURCE_ID } from './mapwarnings-lazy.js'
 import { interiorPoint } from './uv.js'
 import { borderFeatures, byProvince, provinceName, warningBox, warningIcon, warningTitle, watchWarnings } from './warnings.js'
-
-export const WARNINGS_SOURCE_ID = 'kanarche-warnings'
-export const WARNINGS_CASING_LAYER_ID = 'kanarche-warnings-casing'
-export const WARNINGS_LINE_LAYER_ID = 'kanarche-warnings-line'
-
-export function addWarningLayers(map, read = readThemeVar) {
-  const colour = (name) => read(name).trim()
-  map.addSource(WARNINGS_SOURCE_ID, { type: 'geojson', data: emptyCollection() })
-  const layer = (id, paint) => map.addLayer({
-    id,
-    type: 'line',
-    source: WARNINGS_SOURCE_ID,
-    // On a shared border the higher level is drawn last.
-    layout: { visibility: 'none', 'line-join': 'round', 'line-sort-key': ['get', 'level'] },
-    paint,
-  })
-  layer(WARNINGS_CASING_LAYER_ID, { 'line-color': colour('--weather-ink'), 'line-width': 5 })
-  layer(WARNINGS_LINE_LAYER_ID, {
-    'line-color': ['match', ['get', 'level'], 4, colour('--weather-red'), 3, colour('--weather-orange'), colour('--weather-yellow')],
-    'line-width': 3,
-  })
-}
 
 // Card distances in px: from the province's point, and from the map edges. The right edge leaves room for the button rail.
 const GAP = 22

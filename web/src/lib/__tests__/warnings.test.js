@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import {
-  borderFeatures, byProvince, formatTime, liveWarnings, provinceName, readWarningTexts, warningNodes,
+  borderFeatures, byProvince, formatTime, liveWarnings, provinceName, warningNodes,
   warningBox, watchWarnings, warningTitle, REFRESH_MS, STALE_MS,
 } from '../warnings.js'
+import { readWarningTexts } from '../warningtexts.js'
 
 const NOW = Date.parse('2026-12-22T10:00:00Z')
 const warning = (over = {}) => ({

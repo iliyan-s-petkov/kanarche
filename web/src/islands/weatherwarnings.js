@@ -1,5 +1,6 @@
 // The weather warnings of one province, on the pages of the areas in it. Hidden while there are none or nothing is known.
-import { byProvince, readWarningTexts, warningBox, watchWarnings } from '../lib/warnings.js'
+import { byProvince, warningBox, watchWarnings } from '../lib/warnings.js'
+import { readWarningTexts } from '../lib/warningtexts.js'
 
 export function mount(el, load) {
   const texts = readWarningTexts(el.dataset)

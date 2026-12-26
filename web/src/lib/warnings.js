@@ -10,24 +10,6 @@ const SVG_NS = 'http://www.w3.org/2000/svg'
 const LEVELS = { 2: 'yellow', 3: 'orange', 4: 'red' }
 export const levelName = (level) => LEVELS[level]
 
-// The data-t-warnings-* attributes. The dataset itself is kept for the per-province name forms.
-export function readWarningTexts(d) {
-  const s = (k) => d[k] || ''
-  return {
-    layer: s('tWarningsLayer'),
-    none: s('tWarningsNone'),
-    title: s('tWarningsTitle'),
-    levels: { 2: s('tWarningsLevelYellow'), 3: s('tWarningsLevelOrange'), 4: s('tWarningsLevelRed') },
-    time: s('tWarningsTime'),
-    source: s('tWarningsSource'),
-    url: s('warningsUrl'),
-    province: s('tWarningsProvince'),
-    provinceForms: Object.fromEntries(['sofia-grad-oblast', 'sofiyska-oblast'].map((slug) => [
-      slug, s(`tWarningsProvince${slug.replace(/(?:^|-)([a-z])/g, (_, c) => c.toUpperCase())}`),
-    ])),
-  }
-}
-
 export const provinceName = (texts, slug, name) => texts.provinceForms[slug] || texts.province.replace('{name}', () => name)
 
 export const warningTitle = (texts, level) => texts.title.replace('{level}', texts.levels[level])

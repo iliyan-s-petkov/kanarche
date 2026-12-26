@@ -10,8 +10,10 @@ vi.mock('maplibre-gl', () => ({
   },
 }))
 
-const { addWarningLayers, createWarnings, WARNINGS_CASING_LAYER_ID, WARNINGS_LINE_LAYER_ID, WARNINGS_SOURCE_ID } = await import('../mapwarnings.js')
-const { readWarningTexts, REFRESH_MS, STALE_MS } = await import('../warnings.js')
+const { createWarnings } = await import('../mapwarnings.js')
+const { addWarningLayers, WARNINGS_CASING_LAYER_ID, WARNINGS_LINE_LAYER_ID, WARNINGS_SOURCE_ID } = await import('../mapwarnings-lazy.js')
+const { readWarningTexts } = await import('../warningtexts.js')
+const { REFRESH_MS, STALE_MS } = await import('../warnings.js')
 
 const NOW = Date.parse('2026-12-22T10:00:00Z')
 const warning = (over = {}) => ({

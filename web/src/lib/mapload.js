@@ -42,7 +42,7 @@ import { seaLayout, seaPaint, setSea } from './mapsea.js'
 import { SEA_IMAGE_ID, SEA_LAYER_ID, SEA_SOURCE_ID } from './sea.js'
 import { setPollen } from './mappollen.js'
 import { setUV } from './mapuv.js'
-import { addWarningLayers, createWarnings } from './mapwarnings.js'
+import { addWarningLayers, createWarningsLazy } from './mapwarnings-lazy.js'
 import {
   UV_FILL_LAYER_ID, UV_LINE_LAYER_ID, UV_NUMBER_LAYER_ID, UV_SOURCE_ID, UV_NUMBER_SOURCE_ID, uvNumberLayout,
 } from './uv.js'
@@ -454,7 +454,7 @@ export function installMapLoad({ map, state, cfg, chrome, vs, windState, boundar
       apply: (on) => setUV(map, cfg, chrome, uvState, on),
     }] : []
 
-    const warnings = cfg.warningsLayer ? createWarnings(map, cfg, chrome) : null
+    const warnings = cfg.warningsLayer ? createWarningsLazy(map, cfg, chrome) : null
     subs.stopWarnings = () => warnings?.set(false)
     const warningViews = warnings ? [{
       id: 'warnings',
