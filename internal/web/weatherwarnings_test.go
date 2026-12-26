@@ -82,6 +82,8 @@ func TestMeteoAlarmIsNamedInFooterAboutAndTerms(t *testing.T) {
 		"/en/":               {`<a href="https://www.meteoalarm.org" rel="noopener noreferrer">MeteoAlarm weather warnings<`},
 		"/about-the-data":    {"Предупреждения за времето, издадени от НИМХ, чрез MeteoAlarm (CC BY 4.0)."},
 		"/en/about-the-data": {"Weather warnings issued by NIMH, via MeteoAlarm (CC BY 4.0)."},
+		"/open-data":         {"Предупрежденията за времето са издадени от НИМХ, идват чрез MeteoAlarm и са под CC BY 4.0."},
+		"/en/open-data":      {"Weather warnings are issued by NIMH, come through MeteoAlarm and are under CC BY 4.0."},
 		"/about":             {"вятърът, предупрежденията за времето и границите на областите са включени"},
 		"/en/about":          {"wind, weather warnings and province outlines are on at first."},
 		"/terms": {
