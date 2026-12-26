@@ -8,6 +8,8 @@
   import PanelMoreMenu from './PanelMoreMenu.svelte'
   import { createPanelLink } from '../lib/panellink.svelte.js'
   import { unitFor } from '../lib/metrics.js'
+  import { getJSON } from '../lib/api.js'
+  import { dayMean, hasWhoDay } from '../lib/whobadge.js'
   import { getScales, getSensorArea } from '../lib/sensors.svelte.js'
   import { nearbyOptions, nearbySources } from '../lib/nearby.js'
   import { CUSTOM, periodQuery } from '../lib/period.js'
@@ -71,6 +73,14 @@
   const urlFor = (m) =>
     `/api/v1/sensor/${encodeURIComponent(sources?.[m] ?? stationId)}/series` +
     `?metric=${encodeURIComponent(m)}&${query}`
+
+  // The WHO badge's 24h mean. Same url as the chart's own 24h line, so getJSON answers both with one request.
+  $effect(() => {
+    const m = metrics[0]
+    if (period !== '24h' || !hasWhoDay(m)) return
+    void stamp
+    getJSON(urlFor(m)).then((body) => link.setDayMean(m, dayMean(body)), () => {})
+  })
 
   // One y scale PER UNIT. Micrograms against degrees on one axis flattens
   // whichever has the smaller range into a straight line at the bottom of the

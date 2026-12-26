@@ -66,7 +66,12 @@ func TestAboutPageTitleAndDescription(t *testing.T) {
 func TestAboutPageNamesNeitherTheAPINorAQI(t *testing.T) {
 	rr := renderer(t, fixture(t))
 	for _, p := range aboutPaths() {
-		text := visibleText(fetch(t, rr, p).Body.String())
+		lang := "bg"
+		if strings.HasPrefix(p, "/en/") {
+			lang = "en"
+		}
+		// The approved open data card names the API; nothing else may.
+		text := strings.Replace(visibleText(fetch(t, rr, p).Body.String()), catalogueKey(t, lang, "about.more.opendata.body"), "", 1)
 		// Whole words, case-insensitive: "capital" contains "api".
 		if m := bannedWordRe.FindString(text); m != "" {
 			t.Errorf("%s mentions %q in visible text", p, m)
@@ -183,8 +188,8 @@ func TestAboutStartScreenshots(t *testing.T) {
 		start := body[strings.Index(body, `id="start"`):]
 		start = start[:strings.Index(start, `id="privacy"`)]
 		imgs := imgTagRe.FindAllString(start, -1)
-		if len(imgs) != 44 {
-			t.Fatalf("%s: %d screenshots in #start, want 44 (22 cards x light and dark)", p, len(imgs))
+		if len(imgs) != 50 {
+			t.Fatalf("%s: %d screenshots in #start, want 50 (25 cards x light and dark)", p, len(imgs))
 		}
 		for _, tag := range imgs {
 			a := map[string]string{}

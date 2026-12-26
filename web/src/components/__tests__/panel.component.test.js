@@ -182,6 +182,11 @@ describe('SensorPanel.svelte', () => {
     expect(line.compareDocumentPosition(target.querySelector('.gauges')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
+  it('puts the WHO badge on the AQI line', () => {
+    const line = render({ aqi: 'moderate', aqiLabel: 'AQI (EU)', who: '1.5× WHO over 24 h' }).querySelector('.panel-aqi')
+    expect(line.querySelector('.who-pill').textContent).toBe('1.5× WHO over 24 h')
+  })
+
   it('shows no AQI line without a level', () => {
     expect(render({ aqi: '', aqiLabel: 'AQI (EU)' }).querySelector('.panel-aqi')).toBeNull()
   })

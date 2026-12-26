@@ -11,6 +11,7 @@ type Contract struct {
 	Windows    []ContractWindow `json:"windows"`
 	LiveWindow string           `json:"live_window"`
 	Hex        ContractHex      `json:"hex"`
+	WHODay     ContractWHODay   `json:"who_day"`
 }
 
 // ContractSpan matches api.spanMeta's JSON shape byte for byte, so the
@@ -26,6 +27,12 @@ type ContractSpan struct {
 type ContractWindow struct {
 	Name    string `json:"name"`
 	Seconds int    `json:"seconds"`
+}
+
+// ContractWHODay is the WHO 24-hour guideline per metric in µg/m³.
+type ContractWHODay struct {
+	P1 int `json:"P1"`
+	P2 int `json:"P2"`
 }
 
 type ContractHex struct {
@@ -62,6 +69,7 @@ func NewContract() Contract {
 		Spans:      spans,
 		Windows:    windows,
 		LiveWindow: LiveWindow,
+		WHODay:     ContractWHODay{P1: WHODayPM10, P2: WHODayPM25},
 		Hex: ContractHex{
 			TiersKM:           tiers,
 			PointResolutionKM: PointResolutionKM,

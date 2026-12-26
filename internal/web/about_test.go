@@ -235,9 +235,9 @@ var aboutGuide = []struct {
 	{"read", []string{"layers", "metrics", "legend", "window", "inactive"}},
 	{"find", []string{"search", "areas", "below", "phone"}},
 	{"move", []string{"tilt", "locate"}},
-	{"layers", []string{"pollen", "sea", "wind", "official"}},
-	{"history", []string{"replay", "charts"}},
-	{"keep", []string{"favourite", "share", "embed", "table"}},
+	{"layers", []string{"pollen", "uv", "sea", "wind", "official"}},
+	{"history", []string{"replay", "charts", "ranking"}},
+	{"keep", []string{"favourite", "share", "csv", "embed", "table"}},
 	{"access", []string{"access"}},
 }
 
@@ -446,6 +446,35 @@ func TestAboutMascotIsHighPriority(t *testing.T) {
 			}
 			if !strings.Contains(tag, `fetchpriority="high"`) {
 				t.Errorf("mascot img lacks fetchpriority=\"high\": %s", tag)
+			}
+		})
+	}
+}
+
+// TestAboutStationAndMoreLinks. The build card opens our own guide, and #more
+// links to open data, air pollution and news in the reader's language.
+func TestAboutStationAndMoreLinks(t *testing.T) {
+	rr := renderer(t, fixture(t))
+	for _, lang := range []struct{ path, code, prefix string }{{"/en/about", "en", "/en"}, {"/about", "bg", ""}} {
+		t.Run(lang.code, func(t *testing.T) {
+			body := fetch(t, rr, lang.path).Body.String()
+			station := body[strings.Index(body, `id="station"`):strings.Index(body, `id="involved"`)]
+			build := `<a href="` + lang.prefix + `/build-a-sensor">` + catalogueKey(t, lang.code, "about.station.build") + `</a>`
+			if !strings.Contains(station, build) {
+				t.Errorf("station section lacks %s", build)
+			}
+			more := body[strings.Index(body, `id="more"`):strings.Index(body, `id="hosting"`)]
+			for _, c := range []struct{ href, title, body string }{
+				{"/open-data", "footer.opendata", "about.more.opendata.body"},
+				{"/air-pollution", "footer.air_pollution", "about.more.air.body"},
+				{"/news", "nav.news", "about.more.news.body"},
+			} {
+				card := regexp.MustCompile(`(?s)<a href="` + lang.prefix + c.href + `">.*?</a>`).FindString(more)
+				for _, key := range []string{c.title, c.body} {
+					if !strings.Contains(card, catalogueKey(t, lang.code, key)) {
+						t.Errorf("#more card %s lacks %s", c.href, key)
+					}
+				}
 			}
 		})
 	}

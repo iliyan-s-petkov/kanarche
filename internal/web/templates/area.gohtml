@@ -13,6 +13,7 @@
   <span class="area-chips__metric">{{.Label}}</span>
   <span class="area-chips__value">{{.Value}}{{with .Unit}} <span class="area-chips__unit"{{if $.AreaChip.UnitSpoken}} aria-hidden="true"{{end}}>{{.}}</span>{{end}}{{with .UnitSpoken}}<span class="visually-hidden"> {{.}}</span>{{end}}</span>
   {{if .Band}}<span class="chip"><svg class="chip__dot" viewBox="0 0 14 14" width="14" height="14" aria-hidden="true" focusable="false"><circle cx="7" cy="7" r="6.5" fill="{{.BandColour}}" stroke="currentColor"></circle></svg>{{.Band}}</span>{{end}}
+  {{with $.AreaWHOBadge}}<span class="who-pill">{{.}}</span>{{end}}
 </div>
 {{end}}
 {{/* Shown on city pages only, because this is the page where the misreading
