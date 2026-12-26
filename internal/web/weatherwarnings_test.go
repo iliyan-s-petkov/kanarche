@@ -53,3 +53,24 @@ func TestHomeMapCarriesTheWarningsLayer(t *testing.T) {
 		}
 	}
 }
+
+func TestAreaPageHoldsAHiddenWarningsBoxForItsProvince(t *testing.T) {
+	rr := renderer(t, fixture(t))
+	body := html.UnescapeString(fetch(t, rr, "/en/area/sofia").Body.String())
+	at := strings.Index(body, `<div class="weather-warnings"`)
+	if at < 0 {
+		t.Fatal("no warnings box")
+	}
+	tag := body[at : at+strings.Index(body[at:], "</div>")]
+	for _, w := range []string{`data-island="weatherwarnings"`, `data-province="sofia"`, `data-t-warnings-title="Weather warning: {level} level"`, " hidden>"} {
+		if !strings.Contains(tag, w) {
+			t.Errorf("box lacks %s", w)
+		}
+	}
+	if head, summary := strings.Index(body, `<div class="page-head">`), strings.Index(body, `<div class="area-summary"`); head > at || at > summary {
+		t.Errorf("box at %d, want between the heading at %d and the summary at %d", at, head, summary)
+	}
+	if strings.Contains(fetch(t, rr, "/embed/area/sofia").Body.String(), "weather-warnings") {
+		t.Error("the embed has a warnings box")
+	}
+}

@@ -31,7 +31,10 @@
   <a href="{{.Path "/about-the-data"}}">{{.T "about.title"}}</a></p>
 {{end}}
 </div>
-
+{{with .WarningProvince}}
+{{/* Filled in the browser, so a cached page never shows an old warning. */}}
+<div class="weather-warnings" data-island="weatherwarnings" data-province="{{.}}" {{template "warning-texts" $}} hidden></div>
+{{end}}
 {{/* The air-now and 24h sentences: first text a reader and a crawler meet,
      and what the page's title already promised ("сега"). Server HTML, no
      island — JS never rewrites it, and the sentence's own <time datetime>

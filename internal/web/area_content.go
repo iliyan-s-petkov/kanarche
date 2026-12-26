@@ -625,6 +625,12 @@ const nearestCount = 4
 func (rr *Renderer) buildAreaLinks(p *PageData, meta snapshot.AreaMeta, row AreaRow, snap *snapshot.Snapshot, lang string) {
 	chain := rr.ParentChain(meta, snap, lang)
 	p.Crumbs = p.Breadcrumbs(row, chain)
+	for _, a := range append([]AreaRow{row}, chain...) {
+		if a.Kind == "oblast" {
+			p.WarningProvince = a.Slug
+			break
+		}
+	}
 
 	if len(chain) > 0 {
 		p.AreaParentBlock = &AreaLinkBlock{Label: p.T("area.parent"), Items: chain}

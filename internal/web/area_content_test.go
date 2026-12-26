@@ -401,3 +401,23 @@ func TestAreasDirectoryLinksEveryArea(t *testing.T) {
 		t.Errorf("groups carrying Districts = %d, want 1", withDistricts)
 	}
 }
+
+// The weather warnings are per province: an area shows those of the oblast it lies in.
+func TestWarningProvincePerKind(t *testing.T) {
+	rr := acRenderer(t)
+	snap := acFixture()
+	snap.KnownSlugs["bulgaria"] = snapshot.AreaMeta{Slug: "bulgaria", Kind: "country"}
+	for slug, want := range map[string]string{
+		"plovdiv-oblast": "plovdiv-oblast",
+		"plovdiv":        "plovdiv-oblast",
+		"mladost":        "sofia-grad-oblast",
+		"bulgaria":       "",
+	} {
+		meta := snap.KnownSlugs[slug]
+		p := acPageData(rr, i18n.DefaultLang, snap.GeneratedAt, snap.GeneratedAt)
+		rr.buildAreaLinks(&p, meta, rr.rowFrom(meta, i18n.DefaultLang), snap, i18n.DefaultLang)
+		if p.WarningProvince != want {
+			t.Errorf("%s: warning province %q, want %q", slug, p.WarningProvince, want)
+		}
+	}
+}

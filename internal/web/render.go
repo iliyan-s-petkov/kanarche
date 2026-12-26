@@ -240,6 +240,8 @@ type PageData struct {
 	AreaYearProfileHTML template.HTML
 	// AreaPollen is the pollen table and chip; nil without a forecast.
 	AreaPollen *PollenBlock
+	// WarningProvince is the slug of the province whose weather warnings the area page shows; "" without one.
+	WarningProvince string
 	// AreaUV is the UV index section; nil without a forecast.
 	AreaUV *UVBlock
 	// UV is set on /uv only.
