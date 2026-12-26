@@ -10,6 +10,7 @@ import (
 
 	"kanarche.eu/internal/config"
 	"kanarche.eu/internal/i18n"
+	"kanarche.eu/internal/meteoalarm"
 	"kanarche.eu/internal/snapshot"
 	"kanarche.eu/internal/uv"
 )
@@ -61,5 +62,31 @@ func TestUVOptionReachesThePages(t *testing.T) {
 	srv.public.Handler.ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"slug":"varna-oblast"`) {
 		t.Errorf("GET /api/v1/uv = %d without the Varna province", rec.Code)
+	}
+}
+
+// Options.Warnings has to reach the API, or it answers 503 for ever.
+func TestWarningsOptionReachesTheAPI(t *testing.T) {
+	cat, err := i18n.Load()
+	if err != nil {
+		t.Fatalf("i18n.Load: %v", err)
+	}
+	t.Setenv(config.DatabaseURLEnv, "postgres://user:pass@localhost:5432/airbg")
+	cfg, err := config.LoadFile(filepath.Join("..", "..", "airbg.yaml"))
+	if err != nil {
+		t.Fatalf("LoadFile: %v", err)
+	}
+	cache := meteoalarm.NewCache(time.Hour)
+	cache.Store(nil, time.Now())
+	srv, err := New(Options{Config: cfg, Catalogue: cat, Snapshots: snapshot.NewHolder(cfg.Series, config.Wind{}), Warnings: cache})
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/weather-warnings", nil)
+	req.Host = "localhost"
+	srv.public.Handler.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK || rec.Header().Get("Cache-Control") != "public, max-age=60" {
+		t.Errorf("GET /api/v1/weather-warnings = %d, Cache-Control %q", rec.Code, rec.Header().Get("Cache-Control"))
 	}
 }

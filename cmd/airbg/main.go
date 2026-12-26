@@ -443,6 +443,7 @@ func runServe(ctx context.Context, cfg config.Config, apiPool, collectorPool *pg
 		Publisher:     pub,
 		SeaSupplement: seaSupplementMeta(sup),
 		UV:            uvCache,
+		Warnings:      warningsCache,
 		Logger:        log,
 	}
 	// Assigned only with a key: a nil *push.Sender in the interface is not nil.

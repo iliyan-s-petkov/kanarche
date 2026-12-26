@@ -178,6 +178,7 @@ prefix, e.g. `/en/`.
 | GET | `/api/v1/wind` | public |
 | GET | `/api/v1/boundaries` | public |
 | GET | `/api/v1/uv` | public |
+| GET | `/api/v1/weather-warnings` | public |
 | GET | `/api/v1/areas` | public |
 | GET | `/api/v1/meta` | public |
 | GET | `/api/v1/scales` | public |

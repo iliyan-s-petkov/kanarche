@@ -52,6 +52,11 @@ func Attributions(rzi bool) []Attribution {
 			URL:    "https://atmosphere.copernicus.eu/charts/packages/cams_air_quality/products/europe-air-quality-forecast-pollens",
 		},
 		{
+			Source: "meteoalarm",
+			Text:   "Weather warnings issued by the National Institute of Meteorology and Hydrology (NIMH), via MeteoAlarm, CC BY 4.0",
+			URL:    "https://www.meteoalarm.org",
+		},
+		{
 			Source: "eea-bathing",
 			Text:   "Bathing water quality: European Environment Agency (EEA), WISE Bathing Water Directive data, CC BY 4.0",
 			URL:    "https://www.eea.europa.eu/en/topics/in-depth/water/bathing-water",
