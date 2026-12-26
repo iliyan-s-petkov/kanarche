@@ -230,15 +230,18 @@ const SCENES = {
     return { clip: await clipAround(page, ['[data-island="finder"] input', '[data-island="finder"] [role="listbox"]'], { within: '#map' }) }
   },
 
-  async below(page, { prefix }) {
-    await page.goto(`${prefix}/`)
-    await mapReady(page)
-    await page.waitForTimeout(1500)
-    // The arrow strip hangs off the bottom edge of the map; the page below it is what it points at.
-    await page.evaluate(() => window.scrollBy(0, 240))
-    await page.waitForTimeout(800)
-    await ring(page, '.scroll-cue')
-    return { clip: await clipAround(page, ['.scroll-cue'], { pad: 200 }) }
+  // A narrower page, so the arrows and the readout cards under the map fit in one window.
+  below: {
+    context: { viewport: { width: 700, height: 900 } },
+    async run(page, { prefix }) {
+      // Over Sofia, so the "Sensors in view" count under the map is not zero.
+      await overSofia(page, prefix, 13)
+      // The arrow strip hangs off the bottom edge of the map; the page below it is what it points at.
+      await page.locator('.scroll-cue').evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top - 60))
+      await page.waitForTimeout(800)
+      await ring(page, '.scroll-cue')
+      return { clip: await clipAround(page, ['.scroll-cue', '[data-island="readouts"]'], { pad: 16 }) }
+    },
   },
 
   // The "Sensors in view" list under the map, opened and reached with Tab so the real focus ring shows.
@@ -362,15 +365,22 @@ const SCENES = {
     return { clip: await clipAround(page, ['.map-play', '.scale--onmap', '.map-window__btn'], { pad: 20, within: '#map' }) }
   },
 
-  async charts(page, { prefix }) {
-    await withSensor(page, prefix, '.map-dock')
-    return { clip: await clipAround(page, ['.map-dock'], { pad: 12, corner: true }) }
+  // A narrower desktop page, so the whole panel with its pickers fits in the window.
+  charts: {
+    context: { viewport: { width: 1024, height: 800 } },
+    async run(page, { prefix }) {
+      await withSensor(page, prefix, '.map-dock')
+      return { clip: await clipAround(page, ['.map-dock'], { pad: 8 }) }
+    },
   },
 
-  async favourite(page, { prefix }) {
-    await withSensor(page, prefix, '.map-dock')
-    await ring(page, '.map-dock .panel-star')
-    return { clip: await clipAround(page, ['.map-dock .panel-star', '.map-dock h2', '.map-dock .gauges'], { pad: 40 }) }
+  favourite: {
+    context: { viewport: { width: 1024, height: 800 } },
+    async run(page, { prefix }) {
+      await withSensor(page, prefix, '.map-dock')
+      await ring(page, '.map-dock .panel-star')
+      return { clip: await clipAround(page, ['.map-dock'], { pad: 8 }) }
+    },
   },
 
   async share(page, { prefix }) {
@@ -379,6 +389,16 @@ const SCENES = {
     await expect(page.locator('.map-dock .panel-menu')).toBeVisible()
     await page.waitForTimeout(400)
     await ring(page, '.map-dock .panel-menu')
+    return { clip: await clipAround(page, ['.map-dock .panel-more', '.map-dock .panel-menu'], { pad: 40 }) }
+  },
+
+  async csv(page, { prefix, lang }) {
+    await withSensor(page, prefix, '.map-dock')
+    await page.locator('.map-dock .panel-more').click()
+    const item = page.locator('.map-dock .panel-menu').getByRole('menuitem', { name: STRINGS[lang]['chart.csv'] })
+    await expect(item).toBeVisible()
+    await page.waitForTimeout(400)
+    await ring(page, null, (await rects(page, ['.map-dock .panel-menu [role="menuitem"]']))[0])
     return { clip: await clipAround(page, ['.map-dock .panel-more', '.map-dock .panel-menu'], { pad: 40 }) }
   },
 
@@ -422,6 +442,8 @@ const SCENES = {
     await page.locator('.map-orient__btn').click()
     await expect(page.locator('.map-orient__panel')).toBeVisible()
     await page.waitForTimeout(2500)
+    // The first-visit locate hint would sit on top of the panel.
+    await page.evaluate(() => document.querySelector('.map-locate-hint')?.remove())
     await ring(page, '.map-orient__panel')
     return { clip: await clipAround(page, ['.map-orient__btn', '.map-orient__panel'], { pad: 140, within: '#map' }) }
   },

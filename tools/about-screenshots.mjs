@@ -22,7 +22,7 @@ const W = 560
 const H = 460
 const MAX_BYTES = 60 * 1024
 
-const LANGS = { bg: { prefix: '', locale: 'bg-BG' }, en: { prefix: '/en', locale: 'en-GB' } }
+const LANGS = { bg: { prefix: '', locale: 'bg-BG', uv: 'UV индекс' }, en: { prefix: '/en', locale: 'en-GB', uv: 'UV index' } }
 const THEMES = ['light', 'dark']
 
 // Draws a ring around the box and a numbered badge on its top-left corner.
@@ -77,6 +77,34 @@ const STEPS = {
     // The menu now lists enough layers (down to Pollen) to overflow 460px, so capture taller and let toWebp scale down.
     const height = Math.ceil(panel.y + panel.h + 12 - (map.y - 8))
     return { x: map.x - 16, y: map.y - 8, width: Math.round((height * W) / H), height }
+  },
+  async uv(page, { prefix, uv }) {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto(`${BASE}${prefix}/`)
+    await settleMap(page)
+    await page.locator('.map__layers .colmenu__btn').click()
+    const item = page.locator('.map__layers').getByLabel(uv, { exact: true })
+    await item.check()
+    await page.waitForLoadState('networkidle')
+    await page.waitForTimeout(3000)
+    const map = await box(page, '#map')
+    const panel = await box(page, '.map__layers .colmenu__panel')
+    const tick = await box(page, `.map__layers label:has-text("${uv}")`)
+    await annotate(page, [{ ...tick, n: 1 }])
+    const height = Math.ceil(panel.y + panel.h + 12 - (map.y - 8))
+    return { x: map.x - 16, y: map.y - 8, width: Math.round((height * W) / H), height }
+  },
+  async ranking(page, { prefix }) {
+    // Wide enough for the days-over column, which narrow screens hide; toWebp scales the clip down.
+    const width = 760
+    const height = Math.round((width * H) / W)
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto(`${BASE}${prefix}/ranking`)
+    await page.waitForLoadState('networkidle')
+    const head = await box(page, 'h1')
+    const table = await box(page, 'table.ranking')
+    await annotate(page, [{ ...table, h: Math.min(table.h, head.y - 8 + height - table.y - 12), n: 1 }])
+    return { x: 0, y: head.y - 8, width, height }
   },
   async window(page, { prefix }) {
     await page.setViewportSize({ width: 1280, height: 800 })

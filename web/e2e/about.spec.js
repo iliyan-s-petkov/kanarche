@@ -200,7 +200,7 @@ test('station cards: three in a row at 1280, one column at 390, one link each', 
   expect(wide[1].x).toBeGreaterThan(wide[0].x + wide[0].w - 1)
   expect(wide[2].x).toBeGreaterThan(wide[1].x + wide[1].w - 1)
   for (let i = 0; i < 3; i++) await expect(cards.nth(i).locator('a')).toHaveCount(1)
-  await expect(cards.nth(0).locator('a')).toHaveAttribute('href', 'https://airbg.info/naprawi-si-stancia')
+  await expect(cards.nth(0).locator('a')).toHaveAttribute('href', '/en/build-a-sensor')
   await expect(cards.nth(1).locator('a')).toHaveAttribute('href', 'https://airbg.info/zaqwi-uchastie')
   const third = cards.nth(2).locator('a')
   await expect(third).toHaveAttribute('href', 'https://maps.sensor.community')
