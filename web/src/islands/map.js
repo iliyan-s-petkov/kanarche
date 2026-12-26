@@ -8,6 +8,7 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import { installZoom, installOrientation } from '../lib/mapcontrols.js'
 import { getJSON } from '../lib/api.js'
 import { getViewState } from '../lib/viewstate.svelte.js'
+import { getCompare } from '../lib/compare.svelte.js'
 import { readWindow } from '../lib/mapwindow.js'
 import { provideAreaSelect, provideAddressPin } from '../lib/mapareas.svelte.js'
 import { createAddressPin } from '../lib/addresspin.js'
@@ -213,6 +214,9 @@ export function mount(el) {
   // marker carries `id` instead and clicking it opens the panel via the
   // shared viewstate; the map does not render the panel itself (see
   // islands/panel.js), only publishes the click as a destination.
+  const compare = getCompare(vs)
+  // While the panel compares sensors, a picked one joins it. A hidden panel (its sensor is not loaded) compares nothing.
+  const comparing = () => compare.active && !!findSensor(vs.sensorId)
   const onMarkerClick = (e) => {
     const props = e.features?.[0]?.properties
     if (!props) return
@@ -230,13 +234,19 @@ export function mount(el) {
     // lib/sensors.svelte.js's own lookup applies the same coercion — so this
     // stays a defensive match to that contract rather than an assumption
     // about MapLibre's internals.
-    if (props.id !== undefined) vs.openSensor(Number(props.id))
+    if (props.id === undefined) return
+    if (comparing()) compare.add(Number(props.id))
+    else vs.openSensor(Number(props.id))
   }
   map.on('click', LAYER_ID, onMarkerClick)
   map.on('click', FAULTY_LAYER_ID, onMarkerClick)
 
   // The one way a cell's sensor opens, shared by the cell click and the nearby list.
   const openCellSensor = (id) => {
+    if (comparing()) {
+      compare.add(Number(id))
+      return
+    }
     vs.openSensor(Number(id))
     // The hash alone is not the panel: it reads the registry, which a map
     // with no area selected never fills.
@@ -286,7 +296,7 @@ export function mount(el) {
   // A click that opens neither a marker nor a named cell closes the open panel.
   // Registered after the layer handlers, which claim clicks that open something.
   map.on('click', (e) => {
-    if (vs.sensorId == null) return
+    if (vs.sensorId == null || comparing()) return
     const feats = hit(map, e.point, [LAYER_ID, ...HEX_CELL_LAYERS, SEA_LAYER_ID])
     if (feats.some((f) => f.properties?.id != null || f.properties?.sensorId != null)) return
     vs.closeSensor()

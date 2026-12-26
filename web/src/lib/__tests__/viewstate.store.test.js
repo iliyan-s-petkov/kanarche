@@ -216,3 +216,37 @@ describe('onHashSensorChange', () => {
     vs.destroy()
   })
 })
+
+describe('compared sensors', () => {
+  it('replaces the history entry', () => {
+    history.replaceState(null, '', '/#sensor=5')
+    const vs = createViewState(opts)
+    const before = history.length
+    vs.setCompare([7, 5, 8])
+    expect(vs.compareIds).toEqual([7, 8])
+    expect(decodeURIComponent(location.hash)).toBe('#sensor=5&compare=7,8')
+    expect(history.length).toBe(before)
+    vs.destroy()
+  })
+
+  it('goes when another sensor opens and when the panel closes', () => {
+    history.replaceState(null, '', '/#sensor=5&compare=7')
+    const vs = createViewState(opts)
+    vs.openSensor(6)
+    expect(vs.compareIds).toEqual([])
+    expect(location.hash).toBe('#sensor=6')
+    vs.setCompare([7])
+    vs.closeSensor()
+    expect(vs.compareIds).toEqual([])
+    expect(location.hash).toBe('')
+    vs.destroy()
+  })
+
+  it('follows a pasted link and Back', () => {
+    const vs = createViewState(opts)
+    history.replaceState(null, '', '/#sensor=5&compare=7')
+    window.dispatchEvent(new HashChangeEvent('hashchange'))
+    expect(vs.compareIds).toEqual([7])
+    vs.destroy()
+  })
+})

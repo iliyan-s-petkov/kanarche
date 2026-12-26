@@ -41,4 +41,13 @@ describe('MetricPicker.svelte', () => {
     expect(carets[0].getAttribute('aria-hidden')).toBe('true')
     expect(button(t).lastElementChild).toBe(carets[0])
   })
+
+  it('offers one metric at a time as radios when single', () => {
+    const picks = []
+    const t = render({ selected: ['P1'], single: true, onchange: (next) => picks.push(next) })
+    const inputs = [...t.querySelectorAll('input')]
+    expect(inputs.map((i) => i.type)).toEqual(['radio', 'radio', 'radio'])
+    inputs[0].click()
+    expect(picks).toEqual([['P2']])
+  })
 })

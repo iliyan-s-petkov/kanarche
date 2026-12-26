@@ -22,4 +22,18 @@ describe('MapDockCard', () => {
   it('shows none without one', () => {
     expect(title('').querySelector('.who-pill')).toBeNull()
   })
+
+  it('shows the compared sensors in its title row, folded or not', () => {
+    const link = createPanelLink()
+    link.metrics = ['P2']
+    const station = (id, slot) => ({ id, key: id, slot, name: '', values: { P2: id }, sources: { P2: id }, known: true })
+    const chartProps = {
+      compare: { active: true, stations: [station(1, 0), station(2, 1)] }, link,
+      compareLabels: { sensor: 'Sensor', remove: 'Remove {id}', noData: '', end: 'End', hint: '' }, compareColours: ['rgb(1, 2, 3)', 'rgb(4, 5, 6)'],
+    }
+    const target = document.createElement('div')
+    const card = { title: 'Sensor 1', rows: [], noValue: '', link, detailsLabel: '', chartProps }
+    component = mount(MapDockCard, { target, props: { card, titleId: 't', ui: { folded: true } } })
+    expect(target.querySelectorAll('.map-dock__head .compare-chip')).toHaveLength(2)
+  })
 })

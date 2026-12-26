@@ -8,9 +8,9 @@ const allSources = new Set(SOURCES)
 describe('parseHash', () => {
   it('reads both keys in either order', () => {
     expect(parseHash('#metric=P1&sensor=1234', opts))
-      .toEqual({ metric: 'P1', sensorId: 1234, sources: allSources })
+      .toEqual({ metric: 'P1', sensorId: 1234, sources: allSources, compareIds: [] })
     expect(parseHash('#sensor=1234&metric=P1', opts))
-      .toEqual({ metric: 'P1', sensorId: 1234, sources: allSources })
+      .toEqual({ metric: 'P1', sensorId: 1234, sources: allSources, compareIds: [] })
   })
 
   it('falls back to the server default for an unknown metric', () => {
@@ -22,7 +22,7 @@ describe('parseHash', () => {
   // "is this hash valid" check.
   it('keeps a valid metric when the sensor id is junk', () => {
     expect(parseHash('#metric=temperature&sensor=abc', opts))
-      .toEqual({ metric: 'temperature', sensorId: null, sources: allSources })
+      .toEqual({ metric: 'temperature', sensorId: null, sources: allSources, compareIds: [] })
   })
 
   it('rejects zero, negative and fractional sensor ids', () => {
@@ -33,11 +33,11 @@ describe('parseHash', () => {
 
   it('ignores unknown keys so a future #period= cannot break old links', () => {
     expect(parseHash('#period=7d&metric=P1', opts))
-      .toEqual({ metric: 'P1', sensorId: null, sources: allSources })
+      .toEqual({ metric: 'P1', sensorId: null, sources: allSources, compareIds: [] })
   })
 
   it('treats an empty hash as the default state', () => {
-    expect(parseHash('', opts)).toEqual({ metric: 'P2', sensorId: null, sources: allSources })
+    expect(parseHash('', opts)).toEqual({ metric: 'P2', sensorId: null, sources: allSources, compareIds: [] })
   })
 
   it('reads a single layers token', () => {
@@ -53,7 +53,7 @@ describe('parseHash', () => {
 
   it('keeps metric and layers independent', () => {
     expect(parseHash('#metric=P1&layers=official', opts))
-      .toEqual({ metric: 'P1', sensorId: null, sources: new Set([OFFICIAL_SOURCE]) })
+      .toEqual({ metric: 'P1', sensorId: null, sources: new Set([OFFICIAL_SOURCE]), compareIds: [] })
   })
 })
 
@@ -73,7 +73,7 @@ describe('serialiseHash', () => {
   it('round-trips through parseHash', () => {
     const state = { metric: 'temperature', sensorId: 77 }
     expect(parseHash(serialiseHash(state, 'P2'), opts))
-      .toEqual({ ...state, sources: allSources })
+      .toEqual({ ...state, sources: allSources, compareIds: [] })
   })
 
   it('omits layers when all sources are on', () => {
@@ -102,6 +102,28 @@ describe('serialiseHash', () => {
 
 // The bathing page links the map as /#layers=sea. The token only asks for the sea layer: it must not
 // turn the air sources off, because parseSources ignores tokens it does not know.
+describe('compared sensors in the hash', () => {
+  const ids = (hash) => parseHash(hash, opts).compareIds
+
+  it('drops bad, repeated and open ids, and keeps the first three left', () => {
+    expect(ids('#sensor=5&compare=7,abc,0,-2,1.5,7,5,,8,9,10')).toEqual([7, 8, 9])
+  })
+
+  it('is empty without an open sensor or without the key', () => {
+    expect(ids('#compare=7,8')).toEqual([])
+    expect(ids('#sensor=abc&compare=7')).toEqual([])
+    expect(ids('#sensor=5')).toEqual([])
+  })
+
+  it('is written only next to an open sensor', () => {
+    const base = { metric: 'P2', sources: allSources, compareIds: [7, 8] }
+    const hash = serialiseHash({ ...base, sensorId: 5 }, 'P2')
+    expect(ids(hash)).toEqual([7, 8])
+    expect(serialiseHash({ ...base, sensorId: null }, 'P2')).toBe('')
+    expect(serialiseHash({ ...base, sensorId: 5, compareIds: [] }, 'P2')).toBe('#sensor=5')
+  })
+})
+
 describe('hashWantsSea', () => {
   it('is true when the layers key carries the sea token', () => {
     expect(hashWantsSea('#layers=sea')).toBe(true)

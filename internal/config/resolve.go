@@ -422,6 +422,8 @@ type Frontend struct {
 	// The third line onwards, comma-separated: the panel draws as many metrics
 	// as the reader ticks, and the two above only name two of them.
 	ChartSeriesColours string
+	// Positional, one per compared sensor; slot 0 is the open one.
+	ChartCompareColours string
 	// Bathing-water markers: excellent, good, sufficient, poor, not classified.
 	SeaClassColours string
 	ZoomCity        int
@@ -776,21 +778,22 @@ func resolve(r *raw) Config {
 			HighRejectionFraction: *r.Backfill.HighRejectionFraction,
 		},
 		Frontend: Frontend{
-			NoDataColour:       *r.Frontend.NoDataColour,
-			UnscaledColour:     *r.Frontend.UnscaledColour,
-			MarkerStrokeColour: *r.Frontend.MarkerStrokeColour,
-			MarkerLabelColour:  *r.Frontend.MarkerLabelColour,
-			EmptyBasemapColour: *r.Frontend.EmptyBasemapColour,
-			HexOpacity:         *r.Frontend.HexOpacity,
-			ChartLineColour:    *r.Frontend.ChartLineColour,
-			ChartCompareColour: *r.Frontend.ChartCompareColour,
-			ChartSeriesColours: *r.Frontend.ChartSeriesColours,
-			SeaClassColours:    *r.Frontend.SeaClassColours,
-			ZoomCity:           *r.Frontend.ZoomCity,
-			ZoomSensor:         *r.Frontend.ZoomSensor,
-			DefaultZoom:        *r.Frontend.DefaultZoom,
-			DefaultLon:         *r.Frontend.DefaultLon,
-			DefaultLat:         *r.Frontend.DefaultLat,
+			NoDataColour:        *r.Frontend.NoDataColour,
+			UnscaledColour:      *r.Frontend.UnscaledColour,
+			MarkerStrokeColour:  *r.Frontend.MarkerStrokeColour,
+			MarkerLabelColour:   *r.Frontend.MarkerLabelColour,
+			EmptyBasemapColour:  *r.Frontend.EmptyBasemapColour,
+			HexOpacity:          *r.Frontend.HexOpacity,
+			ChartLineColour:     *r.Frontend.ChartLineColour,
+			ChartCompareColour:  *r.Frontend.ChartCompareColour,
+			ChartSeriesColours:  *r.Frontend.ChartSeriesColours,
+			ChartCompareColours: *r.Frontend.ChartCompareColours,
+			SeaClassColours:     *r.Frontend.SeaClassColours,
+			ZoomCity:            *r.Frontend.ZoomCity,
+			ZoomSensor:          *r.Frontend.ZoomSensor,
+			DefaultZoom:         *r.Frontend.DefaultZoom,
+			DefaultLon:          *r.Frontend.DefaultLon,
+			DefaultLat:          *r.Frontend.DefaultLat,
 		},
 		Tiles: Tiles{
 			Addr:                 *r.Tiles.Addr,

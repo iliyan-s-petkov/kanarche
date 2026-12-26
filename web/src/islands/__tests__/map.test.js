@@ -20,6 +20,7 @@ import { GRID_MIN_ZOOM_FRACTIONAL, POINT_TIER_MIN_ZOOM_FRACTIONAL, POINT_TIER_MI
 import { clearCache } from '../../lib/api.js'
 import { MOVE_DEBOUNCE_MS } from '../../lib/mapdata.js'
 import { resetViewStateForTests, getViewState } from '../../lib/viewstate.svelte.js'
+import { getCompare, resetCompareForTests } from '../../lib/compare.svelte.js'
 import { findSensor, setSensors } from '../../lib/sensors.svelte.js'
 import { setSensorStatus, resetSensorFilterForTests } from '../../lib/sensorfilter.svelte.js'
 import { setSourceEnabled, resetSourceFilterForTests } from '../../lib/sourcefilter.svelte.js'
@@ -1524,5 +1525,66 @@ describe('mount() opens a sensor named by a later hash change', () => {
 
     expect(getViewState().sensorId).toBeNull()
     expect(locates(asked, 2888)).toHaveLength(0)
+  })
+})
+
+// The map as the picker of a comparison: what a click means while the panel compares sensors.
+describe('mount() adds the clicked sensor to a comparison', () => {
+  const reset = () => { clearCache(); resetCompareForTests(); resetViewStateForTests(); setSensors(null) }
+  beforeEach(reset)
+  afterEach(() => { reset(); vi.unstubAllGlobals() })
+
+  const loaded = { sensors: { id: [42, 50, 60, 70, 80], station: [42, 50, 60, 70, 80], P2: [1, 2, 3, 4, 5], quality: ['ok', 'ok', 'ok', 'ok', 'ok'] } }
+  function open({ start = true, body = loaded } = {}) {
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})))
+    const { map } = mountTestMap({ metric: 'P2' })
+    map.queryRenderedFeatures = vi.fn(() => [])
+    setSensors(body, 'sofia')
+    const vs = getViewState()
+    vs.openSensor(42)
+    const compare = getCompare(vs)
+    if (start) compare.start()
+    return { map, vs, compare }
+  }
+  const at = { point: [10, 10], lngLat: { lng: 23, lat: 42 } }
+  const marker = (map, id, layer = 'kanarche-markers') => map.clickHandlers[layer]({ ...at, features: [{ properties: { id } }] })
+  const cell = (map, sensorId) => map.clickHandlers['kanarche-hex-fill']({ ...at, features: [{ properties: { sensorId } }] })
+
+  it('adds a marker, a faulty marker and a one-sensor cell, and keeps the open one', () => {
+    const { map, vs } = open()
+    marker(map, 50)
+    marker(map, 60, 'kanarche-markers-faulty')
+    cell(map, 70)
+    expect(vs.sensorId).toBe(42)
+    expect(vs.compareIds).toEqual([50, 60, 70])
+  })
+
+  it('changes nothing for a sensor already in it, and refuses a fifth', () => {
+    const { map, vs, compare } = open()
+    const refused = vi.fn()
+    compare.onFull(refused)
+    for (const id of [42, 50, 50, 60, 70]) marker(map, id)
+    expect(vs.compareIds).toEqual([50, 60, 70])
+    expect(refused).not.toHaveBeenCalled()
+    marker(map, 80)
+    expect(vs.compareIds).toEqual([50, 60, 70])
+    expect(refused).toHaveBeenCalledTimes(1)
+    expect(vs.sensorId).toBe(42)
+  })
+
+  it('keeps the panel open on a click on empty map', () => {
+    const { map, vs } = open()
+    for (const h of map.bareClickHandlers) h(at)
+    expect(vs.sensorId).toBe(42)
+  })
+
+  it('opens the clicked sensor when no comparison is on, or its panel is not on screen', () => {
+    const plain = open({ start: false })
+    marker(plain.map, 50)
+    expect([plain.vs.sensorId, plain.vs.compareIds]).toEqual([50, []])
+    reset()
+    const hidden = open({ body: { sensors: { id: [50], station: [50], P2: [2], quality: ['ok'] } } })
+    marker(hidden.map, 50)
+    expect([hidden.vs.sensorId, hidden.vs.compareIds]).toEqual([50, []])
   })
 })

@@ -136,7 +136,7 @@ Colour values live in exactly one of two places, split by a mechanical rule:
   directly to WebGL (MapLibre) layers and the chart `<canvas>`, which CSS
   cannot reach at all: `frontend.no_data_colour`, `frontend.unscaled_colour`,
   `frontend.marker_stroke_colour`, `frontend.empty_basemap_colour`,
-  `frontend.chart_line_colour`. `no_data_colour` and `unscaled_colour` are
+  `frontend.chart_line_colour`, `frontend.chart_compare_colours`. `no_data_colour` and `unscaled_colour` are
   deliberately different colours: "we have no reading" and "this metric has
   no band table" are different facts, and painting both the same grey makes a
   working map indistinguishable from a broken one.

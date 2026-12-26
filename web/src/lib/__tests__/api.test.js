@@ -85,6 +85,11 @@ it('does not cache a failure', async () => {
   expect(fetchMock).toHaveBeenCalledTimes(2)
 })
 
+it('names the HTTP status on the error, so a caller can tell gone from broken', async () => {
+  fetchMock.mockResolvedValue(jsonResponse({}, 404))
+  await expect(getJSON('/api/v1/series')).rejects.toMatchObject({ status: 404 })
+})
+
 // A network error (fetch itself rejects, e.g. offline / DNS failure) must
 // propagate as-is, and must not leave the URL permanently poisoned: the
 // in-flight entry has to be cleared so a later call can try again.

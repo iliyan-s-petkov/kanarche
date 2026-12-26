@@ -791,6 +791,23 @@ func TestSeaUserAgentIsDerived(t *testing.T) {
 	}
 }
 
+// Colour slots are fixed: four compared lines, four colours.
+func TestChartCompareColoursMustBeFourColours(t *testing.T) {
+	for _, v := range []string{
+		"#111111,#222222,#333333",
+		"#111111,#222222,#333333,#444444,#555555",
+		"#111111,#222222,#333333,teal",
+	} {
+		t.Run(v, func(t *testing.T) {
+			c := validConfig(t)
+			c.Frontend.ChartCompareColours = v
+			if err := c.Validate(); err == nil || !strings.Contains(err.Error(), "chart_compare_colours") {
+				t.Errorf("Validate(chart_compare_colours %q) = %v, want a chart_compare_colours problem", v, err)
+			}
+		})
+	}
+}
+
 func TestSeaClassColoursMustBeFiveColours(t *testing.T) {
 	for name, v := range map[string]string{
 		"four entries": "#0b4f9c,#3a8fd9,#8cc5e8,#8e3a9c",

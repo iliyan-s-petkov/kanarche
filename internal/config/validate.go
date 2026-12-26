@@ -862,6 +862,17 @@ func (c Config) validateFrontend(p *problems) {
 			p.addf("frontend.chart_series_colours[%d] = %q, must be a six-digit hex colour such as #9ca3af", i, colour)
 		}
 	}
+	// Positional, one per compared sensor; the frontend reads them by slot.
+	compareColours := strings.Split(c.Frontend.ChartCompareColours, ",")
+	if len(compareColours) != 4 {
+		p.addf("frontend.chart_compare_colours has %d entries, want 4", len(compareColours))
+	}
+	for i, colour := range compareColours {
+		colour = strings.TrimSpace(colour)
+		if !colourPattern.MatchString(colour) {
+			p.addf("frontend.chart_compare_colours[%d] = %q, must be a six-digit hex colour such as #9ca3af", i, colour)
+		}
+	}
 	// Positional, one per bathing class; the frontend reads them by index.
 	seaColours := strings.Split(c.Frontend.SeaClassColours, ",")
 	if len(seaColours) != 5 {

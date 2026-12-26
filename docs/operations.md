@@ -186,7 +186,7 @@ prefix, e.g. `/en/`.
 | GET | `/api/v1/area/{slug}/sensors` | public |
 | GET | `/api/v1/area/{slug}/series` | public |
 | GET | `/api/v1/sensor/{id}/series` | public |
-| GET | `/api/v1/sensor/{id}/locate` | public |
+| GET | `/api/v1/sensor/{id}/locate` (`id`, `lon`, `lat`, `slug`, and `station` with `id`, `name`, `values`, `sources`) | public |
 | GET | `/api/v1/locate` | public |
 | GET | `/metrics` | private only |
 | GET | `/healthz` | private only |

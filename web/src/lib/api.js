@@ -179,7 +179,7 @@ async function fetchOnce(url, retryOn429, signal) {
     // Thrown, not returned as a sentinel: the caller's catch is what leaves the
     // server-rendered fallback in place, and a sentinel would be rendered as
     // data by a caller that forgot to check.
-    throw new Error(`${url}: HTTP ${response.status}`)
+    throw Object.assign(new Error(`${url}: HTTP ${response.status}`), { status: response.status })
   }
   noteServerClock(response)
   return response.json()

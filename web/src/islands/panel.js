@@ -19,6 +19,7 @@ import { panelRows, detailRows, stationMeta, networkText, lastUpdated } from '..
 import { createPanelLink } from '../lib/panellink.svelte.js'
 import { parseMetricList, zipLabels } from '../lib/metrics.js'
 import { getViewState } from '../lib/viewstate.svelte.js'
+import { getCompare } from '../lib/compare.svelte.js'
 import { getFreshness } from '../lib/freshness.svelte.js'
 import { getFavourite } from '../lib/favourite.svelte.js'
 import { createAlertStore, followFavourite } from '../lib/alerts.svelte.js'
@@ -91,6 +92,7 @@ export function mount(el) {
   const options = zipLabels(metrics, parseMetricList(d.metricLabels))
   const vs = getViewState({ metrics, defaultMetric: d.metric })
   const favourite = getFavourite()
+  const compare = getCompare(vs)
   // The embed is a third-party frame: it neither saves nor shows a favourite.
   const canStar = !document.body.classList.contains('embed')
 
@@ -110,12 +112,13 @@ export function mount(el) {
   let chartProps = null
   // One link per open station: it carries the chart's metric to the gauges.
   let link = createPanelLink()
+  compare.onFull(() => link.say(d.tCompareFull || ''))
   function chartFor(sensor) {
     const id = sensor?.id ?? null
     if (id === chartId) return chartSnippet
     chartId = id
     link = createPanelLink()
-    chartProps = id === null ? null : sensorChartProps(sensor, options, d, link)
+    chartProps = id === null ? null : sensorChartProps(sensor, options, d, link, canStar ? compare : null)
     chartSnippet = chartProps === null ? null : buildChartSnippet(chartProps)
     return chartSnippet
   }
@@ -299,7 +302,7 @@ function buildChartSnippet(props) {
   }))
 }
 
-function sensorChartProps(sensor, options, d, link) {
+function sensorChartProps(sensor, options, d, link, compare) {
   const measured = options.filter(({ metric }) => Object.hasOwn(sensor.values, metric))
   return {
     stationId: sensor.id,
@@ -339,6 +342,19 @@ function sensorChartProps(sensor, options, d, link) {
     // custom property. The panel draws as many lines as the reader ticks,
     // so the palette runs on past the two named colours.
     colours: [d.lineColour, d.compareColour, ...parseMetricList(d.seriesColours)],
+    compare,
+    compareLabels: {
+      sensor: d.tTitle || '',
+      start: d.tCompare || '',
+      add: d.tCompareAdd || '',
+      nearest: d.tCompareNearest || '',
+      end: d.tCompareEnd || '',
+      hint: d.tCompareHint || '',
+      remove: d.tCompareRemove || '',
+      noData: d.tCompareNoData || '',
+      km: d.tCompareKm || '',
+    },
+    compareColours: parseMetricList(d.compareColours),
     timeLabel: d.tChartTime || '',
     empty: d.tChartEmpty || '',
     unavailable: d.tChartUnavailable || '',

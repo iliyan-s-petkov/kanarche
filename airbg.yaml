@@ -570,6 +570,8 @@ frontend:
   chart_compare_colour: "#8a3ffc"
   # The third line onwards; the panel's palette is the two above then these.
   chart_series_colours: "#0f9d58,#d97706,#dc2626,#0891b2,#a16207"
+  # Comparing sensors: one line colour per sensor, exactly four, the open one first.
+  chart_compare_colours: "#2563eb,#d97706,#0891b2,#a21caf"
   # Bathing-water markers, in order: excellent, good, sufficient, poor, not
   # classified. Blues and a violet so no site reads as an air-quality band.
   sea_class_colours: "#0b4f9c,#3a8fd9,#8cc5e8,#8e3a9c,#9ca3af"

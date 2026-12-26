@@ -4,7 +4,12 @@ import { mount, unmount } from 'svelte'
 import { SvelteMap } from 'svelte/reactivity'
 import SensorChart from '../SensorChart.svelte'
 import { clearCache } from '../../lib/api.js'
-import { setScales } from '../../lib/sensors.svelte.js'
+import { setScales, setSensors } from '../../lib/sensors.svelte.js'
+import { flushSync } from 'svelte'
+import { createCompare } from '../../lib/compare.svelte.js'
+import { createFreshness } from '../../lib/freshness.svelte.js'
+import { createPanelLink } from '../../lib/panellink.svelte.js'
+import { createViewState } from '../../lib/viewstate.svelte.js'
 
 // Same stub as chart.component.test.js: uPlot needs layout jsdom has not got,
 // and what this suite is about is which URL was asked for and which series
@@ -332,5 +337,130 @@ describe('SensorChart.svelte', () => {
     setValue(periodSelect(target), '7d')
     await vi.waitFor(() => expect(target.querySelector('[role="img"]')).toBeNull())
     expect(target.querySelector('table')).toBeNull()
+  })
+})
+
+describe('SensorChart comparing sensors', () => {
+  const BODY = (p2 = 3) => ({
+    sensors: {
+      id: [42, 43, 50, 60, 70, 80], station: [42, 42, 50, 60, 70, 80],
+      P2: [p2, null, 5, 6, 7, 8], P1: [1, null, null, null, null, null], temperature: [null, 9, null, null, null, null],
+      measures: [['P2', 'P1'], ['temperature'], ['P2'], ['P2'], ['P2'], ['P2']],
+      lon: [23.30, 23.30, 23.31, 23.32, 23.33, 23.34], lat: [42.7, 42.7, 42.7, 42.7, 42.7, 42.7],
+    },
+  })
+  const compareLabels = {
+    start: 'Compare', add: 'Add a sensor', nearest: 'Nearest', end: 'End', hint: 'Choose', remove: 'Remove sensor {id}', noData: 'No data', km: '{n} km', sensor: 'Sensor',
+  }
+  const compareColours = ['rgb(1, 2, 3)', 'rgb(4, 5, 6)', 'rgb(7, 8, 9)', 'rgb(10, 11, 12)']
+  let vs, freshness, compare
+  afterEach(() => { compare.destroy(); vs.destroy(); freshness.destroy(); setSensors(null) })
+
+  function open(hash, extra = {}) {
+    setSensors(BODY(), 'sofia')
+    history.replaceState(null, '', `/${hash}`)
+    vs = createViewState({ metrics: ['P2', 'P1', 'temperature'], defaultMetric: 'P2' })
+    freshness = createFreshness({ now: () => 0 })
+    compare = createCompare({ vs, fetchJSON: async () => ({}), freshness })
+    const out = render({ compare, compareLabels, compareColours, ...extra })
+    flushSync()
+    return out
+  }
+  const last = () => uplotCalls.at(-1)
+  const press = async (el) => { el.click(); for (let i = 0; i < 4; i++) await Promise.resolve(); flushSync(); await new Promise((r) => setTimeout(r)) }
+  const plain = (url) => url.replace(/&.*/, '')
+
+  it('draws a line per sensor on one axis, in the comparison colours and with no key', async () => {
+    const { target, fetched } = open('#sensor=42&compare=50,60')
+    await vi.waitFor(() => expect(uplotCalls.length).toBeGreaterThan(0))
+    expect(new Set(fetched.map(plain))).toEqual(new Set([
+      '/api/v1/sensor/42/series?metric=P2', '/api/v1/sensor/50/series?metric=P2', '/api/v1/sensor/60/series?metric=P2',
+    ]))
+    const { opts } = last()
+    expect(opts.series.slice(1).map((s) => s.label)).toEqual(['Sensor 42', 'Sensor 50', 'Sensor 60'])
+    expect(opts.series.slice(1).map((s) => s.scale)).toEqual(['y', 'y', 'y'])
+    expect(opts.legend.show).toBe(false)
+    expect(target.querySelectorAll('.compare-chip')).toHaveLength(3)
+  })
+
+  it('starts from the button: one metric, no nearby lines, and focus on the next step', async () => {
+    const link = createPanelLink()
+    link.metrics = ['P2', 'temperature']
+    link.nearby = ['median']
+    const { target } = open('#sensor=42', { link })
+    expect(target.querySelector('#panel-nearby-menu')).not.toBeNull()
+    await press(target.querySelector('.compare-start'))
+    expect(link.metrics).toEqual(['P2'])
+    expect(link.nearby).toEqual(['median'])
+    expect(target.querySelector('.compare-start')).toBeNull()
+    expect(target.querySelector('#panel-nearby-menu')).toBeNull()
+    expect(document.activeElement.classList.contains('compare-add')).toBe(true)
+    await vi.waitFor(() => expect(last().opts.series).toHaveLength(2))
+    expect(target.querySelector('input[name="panel-metric"]').type).toBe('radio')
+  })
+
+  it('offers the nearest sensors that are not on the chart, and takes the list away at four', async () => {
+    const { target } = open('#sensor=42&compare=50')
+    await press(target.querySelector('#panel-compare'))
+    const rows = [...target.querySelectorAll('#panel-compare-panel .compare-row')]
+    expect(rows.map((r) => r.textContent)).toEqual(['Sensor 60 · 1.6 km', 'Sensor 70 · 2.5 km', 'Sensor 80 · 3.3 km'])
+    await press(rows[0])
+    expect(compare.stations.map((s) => s.id)).toEqual([42, 50, 60])
+    await press(target.querySelector('#panel-compare'))
+    await press(target.querySelector('#panel-compare-panel .compare-row'))
+    expect(target.querySelector('.compare-add')).toBeNull()
+    expect(document.activeElement.getAttribute('aria-label')).toBe('Remove sensor 70')
+  })
+
+  it('keeps the plot when a refresh moves only the current values', async () => {
+    open('#sensor=42&compare=50')
+    await vi.waitFor(() => expect(last()?.opts.series).toHaveLength(3))
+    const drawn = uplotCalls.length
+    setSensors(BODY(99), 'sofia')
+    flushSync()
+    await new Promise((r) => setTimeout(r, 20))
+    expect(uplotCalls).toHaveLength(drawn)
+  })
+
+  it('asks nothing for a sensor without the metric and says so on its chip', async () => {
+    const link = createPanelLink()
+    link.metrics = ['temperature']
+    const { target, fetched } = open('#sensor=42&compare=50', { link })
+    await vi.waitFor(() => expect(uplotCalls.length).toBeGreaterThan(0))
+    expect([...new Set(fetched.map(plain))]).toEqual(['/api/v1/sensor/43/series?metric=temperature'])
+    expect(target.querySelectorAll('.compare-chip')[1].textContent).toContain('No data')
+  })
+
+  it('resets the metric and the period but not the comparison or the nearby choice', async () => {
+    const link = createPanelLink()
+    link.nearby = ['median']
+    const { target } = open('#sensor=42&compare=50', { link })
+    link.metrics = ['P1']
+    link.period = '7d'
+    flushSync()
+    await press(target.querySelector('.chart-reset'))
+    expect([link.metrics, link.period, link.nearby]).toEqual([['P2'], '24h', ['median']])
+    expect(compare.active).toBe(true)
+  })
+
+  it('has it in the phone menu, only while no comparison is on and only where there is one', async () => {
+    const items = async (target) => {
+      await press(target.querySelector('.panel-more'))
+      return [...target.querySelectorAll('.panel-menu__item')].map((b) => b.textContent.trim())
+    }
+    const { target } = open('#sensor=42', { nearbyLegend: 'Nearby', customLabel: 'Custom' })
+    const off = await items(target)
+    expect(off.findIndex((t) => t.startsWith('Nearby'))).toBe(0)
+    expect(off[1]).toBe('Compare')
+    await press(target.querySelectorAll('.panel-menu__item')[1])
+    expect(compare.active).toBe(true)
+    const on = await items(target)
+    expect(on[0]).toBe('Custom…')
+    expect(on).not.toContain('Compare')
+  })
+
+  it('offers nothing without a comparison store, as in the embed', () => {
+    const { target } = open('#sensor=42', { compare: null })
+    expect(target.querySelector('.compare-start')).toBeNull()
   })
 })

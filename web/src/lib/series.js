@@ -53,5 +53,23 @@ export function mergeSeries(bodies, columns = []) {
   for (const at of cols) for (const x of at.keys()) stamps.add(x)
   const xs = [...stamps].sort((a, b) => a - b)
 
-  return [xs, ...cols.map((at) => xs.map((x) => (at.has(x) ? at.get(x) : null)))]
+  return [xs, ...cols.map((at) => alignTo(xs, at))]
+}
+
+// How far past its usual step a series may go before the space between two points is a silence.
+const GAP_FACTOR = 1.5
+
+// A stamp the series lacks is undefined (uPlot draws across it) between two of its own points a usual
+// step apart, and null (a gap) anywhere else. So an hourly station is a line next to a 5-minute sensor.
+function alignTo(xs, at) {
+  const own = [...at.keys()].sort((a, b) => a - b)
+  const steps = own.slice(1).map((x, i) => x - own[i]).sort((a, b) => a - b)
+  // One space between two points is not a usual step yet.
+  const limit = steps.length > 1 ? steps[Math.floor(steps.length / 2)] * GAP_FACTOR : 0
+  let next = 0
+  return xs.map((x) => {
+    while (next < own.length && own[next] < x) next += 1
+    if (at.has(x)) return at.get(x)
+    return next < own.length && own[next] - own[next - 1] <= limit ? undefined : null
+  })
 }
