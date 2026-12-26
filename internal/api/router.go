@@ -15,8 +15,10 @@ import (
 	"time"
 
 	"kanarche.eu/internal/admit"
+	"kanarche.eu/internal/alert"
 	"kanarche.eu/internal/config"
 	"kanarche.eu/internal/geocode"
+	"kanarche.eu/internal/i18n"
 	"kanarche.eu/internal/ratelimit"
 	"kanarche.eu/internal/snapshot"
 	"kanarche.eu/internal/store"
@@ -73,6 +75,13 @@ type Deps struct {
 	// GeocodeLimiter is the per-client bucket for that route; nil also answers
 	// 503. The caller owns its evictor.
 	GeocodeLimiter *ratelimit.Limiter
+
+	// Alerts, Push, AlertLimiter and Catalogue serve /api/v1/alerts; any of
+	// them nil answers 503. The caller owns the limiter's evictor.
+	Alerts       AlertStore
+	Push         alert.Pusher
+	AlertLimiter *ratelimit.Limiter
+	Catalogue    *i18n.Catalogue
 
 	// SeaSupplement is the embedded snapshot's published date and source URL,
 	// read once at startup. The zero value serves empty strings.
@@ -176,6 +185,9 @@ func (d Deps) handlers() map[string]http.HandlerFunc {
 		"GET /api/v1/sensor/{id}/locate":  d.handleSensorLocate,
 		"GET /api/v1/locate":              d.handleLocate,
 		"GET /api/v1/geocode":             d.handleGeocode,
+		"PUT /api/v1/alerts":              alertRoute(d, d.handleAlertPut),
+		"DELETE /api/v1/alerts":           alertRoute(d, d.handleAlertDelete),
+		"POST /api/v1/alerts/test":        alertRoute(d, d.handleAlertTest),
 		// Phase 1 §7.4's partner API is deferred to Phase 4. The path is
 		// reserved now so the version namespace cannot be taken by anything
 		// else, and it answers a truthful 501 rather than a 404 that would

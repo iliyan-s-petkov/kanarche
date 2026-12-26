@@ -74,6 +74,7 @@ type rawRateLimit struct {
 	Pages      *rawBucket       `yaml:"pages"`
 	Series     *rawSeriesBucket `yaml:"series"`
 	Geocode    *rawBucket       `yaml:"geocode"`
+	Alerts     *rawBucket       `yaml:"alerts"`
 	Enumerate  *rawEnumerate    `yaml:"enumerate"`
 	ShardCount *int             `yaml:"shard_count"`
 }

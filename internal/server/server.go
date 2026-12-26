@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"kanarche.eu/internal/admit"
+	"kanarche.eu/internal/alert"
 	"kanarche.eu/internal/api"
 	"kanarche.eu/internal/config"
 	"kanarche.eu/internal/designkit"
@@ -41,6 +42,9 @@ import (
 type Options struct {
 	Config    config.Config
 	Catalogue *i18n.Catalogue
+	// Alerts and Push serve the alert routes; either nil answers 503.
+	Alerts    api.AlertStore
+	Push      alert.Pusher
 	Snapshots *snapshot.Holder
 	Store     api.DataSource
 	Publisher *Publisher
@@ -68,6 +72,7 @@ type Server struct {
 	breadth                      *ratelimit.Breadth
 	seriesLimiter                *ratelimit.Limiter
 	geocodeLimiter               *ratelimit.Limiter
+	alertLimiter                 *ratelimit.Limiter
 	log                          *slog.Logger
 	maxConns                     int32
 	// One eviction interval per limiter, because each limiter has its own key
@@ -78,10 +83,11 @@ type Server struct {
 	pagesEvictInterval   time.Duration
 	seriesEvictInterval  time.Duration
 	geocodeEvictInterval time.Duration
+	alertEvictInterval   time.Duration
 	shutdownGrace        time.Duration
 }
 
-// maxBodyBytes: this service answers GETs. Anything larger than a generously
+// maxBodyBytes: the only request bodies are the 4 KB alert ones. Anything larger than a generously
 // sized header block is not a request we serve. Not configurable: it is not an
 // operational knob an operator would ever need to move, unlike the timeouts and
 // limits below, which airbg.yaml controls.
@@ -114,6 +120,7 @@ func New(opts Options) (*Server, error) {
 	seriesLimiter := api.NewSeriesLimiter(opts.Config)
 	breadth := ratelimit.NewBreadth(opts.Config.RateLimit.Enumerate)
 	geocodeLimiter := api.NewGeocodeLimiter(opts.Config)
+	alertLimiter := api.NewAlertLimiter(opts.Config)
 
 	// Built here, not left for api.NewRouter's fail-closed default, so its size
 	// is the operator's configured value rather than the package-level fallback.
@@ -133,6 +140,10 @@ func New(opts Options) (*Server, error) {
 		Admission:      admission,
 		Geocoder:       geocode.New(opts.Config.Geocoder),
 		GeocodeLimiter: geocodeLimiter,
+		Alerts:         opts.Alerts,
+		Push:           opts.Push,
+		AlertLimiter:   alertLimiter,
+		Catalogue:      opts.Catalogue,
 	})
 
 	// The API mounts under /api/; everything else is a page. One mux at the
@@ -205,12 +216,14 @@ func New(opts Options) (*Server, error) {
 		breadth:              breadth,
 		seriesLimiter:        seriesLimiter,
 		geocodeLimiter:       geocodeLimiter,
+		alertLimiter:         alertLimiter,
 		log:                  opts.Logger,
 		maxConns:             opts.Config.Listen.MaxConns,
 		apiEvictInterval:     opts.Config.RateLimit.API.EvictInterval,
 		pagesEvictInterval:   opts.Config.RateLimit.Pages.EvictInterval,
 		seriesEvictInterval:  opts.Config.RateLimit.Series.EvictInterval,
 		geocodeEvictInterval: opts.Config.RateLimit.Geocode.EvictInterval,
+		alertEvictInterval:   opts.Config.RateLimit.Alerts.EvictInterval,
 		shutdownGrace:        opts.Config.Timeouts.ShutdownGrace,
 	}
 
@@ -340,6 +353,7 @@ func (s *Server) startEvicting(ctx context.Context) {
 	s.breadth.StartEvicting(ctx, s.apiEvictInterval)
 	s.seriesLimiter.StartEvicting(ctx, s.seriesEvictInterval)
 	s.geocodeLimiter.StartEvicting(ctx, s.geocodeEvictInterval)
+	s.alertLimiter.StartEvicting(ctx, s.alertEvictInterval)
 }
 
 // serveCapped listens and serves srv under the connection cap.

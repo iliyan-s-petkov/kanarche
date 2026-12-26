@@ -100,6 +100,7 @@ type RateLimit struct {
 	Pages      Bucket
 	Series     SeriesBucket
 	Geocode    Bucket
+	Alerts     Bucket
 	Enumerate  Enumerate
 	ShardCount int
 }
@@ -566,6 +567,7 @@ func resolve(r *raw) Config {
 			Pages:      resolveBucket(r.RateLimit.Pages),
 			Series:     resolveSeriesBucket(r.RateLimit.Series),
 			Geocode:    resolveBucket(r.RateLimit.Geocode),
+			Alerts:     resolveBucket(r.RateLimit.Alerts),
 			ShardCount: *r.RateLimit.ShardCount,
 			Enumerate: Enumerate{
 				AreasPerWindow:   *r.RateLimit.Enumerate.AreasPerWindow,
