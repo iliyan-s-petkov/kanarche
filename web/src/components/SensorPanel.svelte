@@ -41,7 +41,7 @@
   let {
     rows, title, flagText, closeLabel, noValue, onclose,
     details = [], detailsLabel = '', chart = null, open = true,
-    meta = [], network = '', aqi = '', aqiLabel = '',
+    meta = [], network = '', aqi = '', aqiLabel = '', who = '',
     favourite = false, favSave = '', favRemove = '', onstar = null,
     source = '', updated = null, now = null, locale = undefined,
     link = createPanelLink(),
@@ -113,7 +113,7 @@
 
   {#if network}<p class="panel-network">{network}</p>{/if}
 
-  {#if aqi}<p class="panel-aqi">{aqiLabel}: {aqi}</p>{/if}
+  {#if aqi}<p class="panel-aqi">{aqiLabel}: {aqi}{#if who}{' '}<span class="who-pill">{who}</span>{/if}</p>{/if}
 
   {#if !away}<PanelGauges {rows} {noValue} {link} {locale} />{/if}
 

@@ -29,6 +29,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { clearCache } from '../../lib/api.js'
+import { getSensorCard } from '../../lib/sensorcard.js'
 import { mount, normaliseSensor, flagTextFor, flagCatalogueFrom } from '../panel.js'
 import { setSensors, findSensor } from '../../lib/sensors.svelte.js'
 import { getViewState, resetViewStateForTests } from '../../lib/viewstate.svelte.js'
@@ -54,6 +55,7 @@ const PANEL_ATTR_FIXTURES = {
   tFavRemove: 'Remove my sensor',
   tNoValue: 'no reading',
   tAqi: 'AQI (EU)',
+  tWhoBadge: '{ratio}× WHO over 24 h',
   tFlagOutOfRange: 'This reading is out of the expected range.',
   tFlagStuck: 'This reading has not changed in a while.',
   tFlagClamped: 'The sensor is saturated.',
@@ -716,6 +718,53 @@ describe('the island hands the chart both line colours', () => {
 
     await vi.waitFor(() => expect(uplotCalls.at(-1).opts.series).toHaveLength(3))
     expect(uplotCalls.at(-1).opts.series[2].stroke).toBe(PANEL_ATTR_FIXTURES.compareColour)
+    el.remove()
+  })
+})
+
+describe('the WHO badge on the open sensor card', () => {
+  beforeEach(() => {
+    resetViewStateForTests()
+    setSensors(null)
+    // 24 hourly points at twice the PM2.5 guideline, ending now.
+    const t = Array.from({ length: 24 }, (_, h) => new Date(Date.now() - (h + 0.5) * 3600e3).toISOString())
+    vi.spyOn(globalThis, 'fetch').mockImplementation(() => Promise.resolve(
+      new Response(JSON.stringify({ t, v: t.map(() => 30) }), { status: 200 }),
+    ))
+    vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
+  })
+  afterEach(() => {
+    clearCache()
+    resetViewStateForTests()
+    setSensors(null)
+    vi.restoreAllMocks()
+  })
+
+  async function open(sensors) {
+    history.replaceState(null, '', '/#sensor=42')
+    const el = fillFixtures(islandFrom('panel'))
+    document.body.append(el)
+    mount(el)
+    setSensors({ sensors })
+    await vi.waitFor(() => expect(globalThis.fetch).toHaveBeenCalled())
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    return el
+  }
+
+  it('comes from the series the chart already asked for', async () => {
+    const el = await open({ id: [42], quality: ['ok'], P2: [1] })
+    expect(getSensorCard().who).toContain('2')
+    expect(getSensorCard().who).toContain('× WHO over 24 h')
+    // Islands left mounted by earlier tests may ask for other metrics, so count per url.
+    const urls = globalThis.fetch.mock.calls.map((c) => String(c[0]))
+    expect(urls).toContain('/api/v1/sensor/42/series?metric=P2&period=24h')
+    expect(new Set(urls).size).toBe(urls.length)
+    el.remove()
+  })
+
+  it('is never shown for a faulty sensor', async () => {
+    const el = await open({ id: [42], quality: ['ok'], P2: [1], faulty: [['P2']] })
+    expect(getSensorCard().who).toBe('')
     el.remove()
   })
 })

@@ -348,10 +348,49 @@ func (p PageData) areaDayHTML(row AreaRow) template.HTML {
 	return template.HTML(`<p class="area-day">` + text + `</p>`)
 }
 
+// whoOver is the hero metric's 24h mean and its WHO guideline, reported only when the
+// ratio rounded to one decimal is above 1.0.
+func (p PageData) whoOver(row AreaRow) (mean float64, limit int, ratio float64, ok bool) {
+	limit = map[string]int{"P2": whoDay25, "P1": whoDay10}[p.DefaultMetric]
+	mean, ok = row.Day24Mean[p.DefaultMetric]
+	if !ok || limit == 0 || p.stale() || !row.Covered || !row.HasValue {
+		return 0, 0, 0, false
+	}
+	ratio = math.Round(mean/float64(limit)*10) / 10
+	return mean, limit, ratio, ratio > 1
+}
+
+// AreaWHOBadge is the hero pill's text, or "" when there is none.
+func (p PageData) AreaWHOBadge() string {
+	if p.AreaChip() == nil {
+		return ""
+	}
+	_, _, ratio, ok := p.whoOver(*p.Area)
+	if !ok {
+		return ""
+	}
+	return strings.ReplaceAll(p.T("who.badge"), "{ratio}", formatValue(ratio, p.Lang))
+}
+
+// areaWHODayHTML is the sentence that goes with the pill.
+func (p PageData) areaWHODayHTML(row AreaRow) template.HTML {
+	mean, limit, _, ok := p.whoOver(row)
+	if !ok {
+		return ""
+	}
+	text := strings.NewReplacer(
+		"{metric}", htmlEscape(p.T("metric."+p.DefaultMetric)),
+		"{mean}", htmlEscape(formatValue(mean, p.Lang)),
+		"{limit}", strconv.Itoa(limit),
+		"{unit}", p.unitMarkup(p.DefaultMetric),
+	).Replace(p.T("area.who_day"))
+	return template.HTML(`<p class="area-day">` + text + `</p>`)
+}
+
 // Daily limits for the city comparison, in µg/m³. WHO 2021 air quality guideline (24h) and the EU daily limit
 // from 2030 in Directive (EU) 2024/2881.
 const (
-	whoDay25, whoDay10 = snapshot.WHODayPM25, 45
+	whoDay25, whoDay10 = snapshot.WHODayPM25, snapshot.WHODayPM10
 	euDay25, euDay10   = 25, 45
 )
 
