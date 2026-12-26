@@ -96,18 +96,13 @@ const rects = (page, selectors) => selectors.length === 0 ? [] : page.evaluate((
 
 // A 560:460 window around the union of the rectangles, never smaller than 560x460
 // so nothing is upscaled, and kept inside the viewport.
-async function clipAround(page, selectors, { pad = 24, shift = { x: 0, y: 0 }, within = null, extra = [], corner = false } = {}) {
+async function clipAround(page, selectors, { pad = 24, shift = { x: 0, y: 0 }, within = null, extra = [] } = {}) {
   const list = [...(await rects(page, selectors)), ...extra]
   if (!list.length) throw new Error(`nothing visible for ${selectors.join(', ')}`)
   const x0 = Math.min(...list.map((r) => r.x)) - pad
   const y0 = Math.min(...list.map((r) => r.y)) - pad
   const x1 = Math.max(...list.map((r) => r.x + r.w)) + pad
   const y1 = Math.max(...list.map((r) => r.y + r.h)) + pad
-  if (corner) {
-    // A fixed window from the top left of the union: for features wider than the window, where the left part carries the point.
-    const vp = page.viewportSize()
-    return { x: Math.max(0, x0), y: Math.max(0, Math.min(y0, vp.height - H)), width: W, height: H }
-  }
   let width = Math.max(W, x1 - x0)
   let height = (width * H) / W
   if (height < y1 - y0) {
@@ -230,20 +225,6 @@ const SCENES = {
     return { clip: await clipAround(page, ['[data-island="finder"] input', '[data-island="finder"] [role="listbox"]'], { within: '#map' }) }
   },
 
-  // A narrower page, so the arrows and the readout cards under the map fit in one window.
-  below: {
-    context: { viewport: { width: 700, height: 900 } },
-    async run(page, { prefix }) {
-      // Over Sofia, so the "Sensors in view" count under the map is not zero.
-      await overSofia(page, prefix, 13)
-      // The arrow strip hangs off the bottom edge of the map; the page below it is what it points at.
-      await page.locator('.scroll-cue').evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top - 60))
-      await page.waitForTimeout(800)
-      await ring(page, '.scroll-cue')
-      return { clip: await clipAround(page, ['.scroll-cue', '[data-island="readouts"]'], { pad: 16 }) }
-    },
-  },
-
   // The "Sensors in view" list under the map, opened and reached with Tab so the real focus ring shows.
   async access(page, { prefix }) {
     await overSofia(page, prefix, 13)
@@ -258,42 +239,6 @@ const SCENES = {
     await expect(first).not.toHaveCSS('box-shadow', 'none')
     await page.waitForTimeout(600)
     return { clip: await clipAround(page, ['details.nearby'], { pad: 24 }) }
-  },
-
-  async pollen(page, { prefix, lang }) {
-    await page.goto(`${prefix}/`)
-    await mapReady(page)
-    // The fixture forecast is one grid cell; the camera puts it beside the legend in the bottom left.
-    await jump(page, { center: [SOFIA[0] + 0.6, SOFIA[1] + 0.45], zoom: 8.6 })
-    await layerOn(page, STRINGS[lang]['pollen.species'])
-    await mapIdle(page)
-    const legend = page.locator('.scale--onmap')
-    if ((await legend.getAttribute('open')) === null) await legend.locator('> .scale__toggle').click()
-    await page.waitForTimeout(2500)
-    await ring(page, '.scale--onmap')
-    return { clip: await clipAround(page, ['.scale--onmap'], { pad: 150, within: '#map' }) }
-  },
-
-  async sea(page, { prefix, lang }) {
-    await page.goto(`${prefix}/`)
-    await mapReady(page)
-    await jump(page, { center: [23.45, 42.75], zoom: 10 })
-    await layerOn(page, STRINGS[lang]['sea.toggle'])
-    let pt = null
-    await expect.poll(async () => {
-      pt = await page.evaluate((c) => {
-        const map = document.querySelector('[data-island="map"]').__map
-        if (!map.queryRenderedFeatures({ layers: ['sea-sites'] }).length) return null
-        const box = map.getCanvas().getBoundingClientRect()
-        const p = map.project(c)
-        return { x: box.left + p.x, y: box.top + p.y }
-      }, [23.45, 42.75])
-      return pt
-    }, { timeout: 20_000 }).not.toBeNull()
-    await page.mouse.click(pt.x, pt.y)
-    await expect(page.locator('.map-sea .sea-panel')).toBeVisible()
-    await page.waitForTimeout(1000)
-    return { clip: await clipAround(page, ['.map-sea .sea-panel'], { pad: 16, within: '#map', extra: [await lonLatRect(page, [23.45, 42.75])] }) }
   },
 
   async wind(page, { prefix, lang }) {
@@ -400,17 +345,6 @@ const SCENES = {
     await page.waitForTimeout(400)
     await ring(page, null, (await rects(page, ['.map-dock .panel-menu [role="menuitem"]']))[0])
     return { clip: await clipAround(page, ['.map-dock .panel-more', '.map-dock .panel-menu'], { pad: 40 }) }
-  },
-
-  // A 560 px wide page, so the province table shows its reading columns instead of cutting them off.
-  table: {
-    context: { viewport: { width: W, height: 900 } },
-    async run(page, { prefix }) {
-      await page.goto(`${prefix}/areas`)
-      await page.waitForSelector('.table-controls')
-      await page.waitForTimeout(1500)
-      return { clip: await clipAround(page, ['.table-controls'], { pad: 16, corner: true }) }
-    },
   },
 
   async locate(page, { prefix }) {
