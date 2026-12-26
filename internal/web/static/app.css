@@ -984,8 +984,6 @@ strong, b { font-weight: var(--weight-emphasis); }
   .map-dock__fold, .map-dock__close, .map-dock .panel-info, .map-dock__more { min-block-size: 44px; min-inline-size: 44px; }
   .map-dock .panel-chart__tools .btn, .map-dock .chart-field__control, .map-dock .chart-range input, .map-dock .panel-more { min-block-size: 44px; }
   .map-dock .panel-more { min-inline-size: 44px; }
-  .compare-chip, .compare__end, .compare .btn { min-block-size: 44px; }
-  .compare-chip__remove { inline-size: 44px; block-size: 44px; margin-inline-end: calc(var(--space-2) * -1); }
 }
 .gauge__svg { inline-size: 100%; block-size: auto; }
 .gauge__track-path, .gauge__band { fill: none; stroke-width: 10; stroke-linecap: butt; }
@@ -1051,6 +1049,10 @@ strong, b { font-weight: var(--weight-emphasis); }
 /* The list's rows act at once, so they are buttons in the look of the menus' option rows. */
 .compare-row { box-sizing: border-box; inline-size: calc(100% + var(--space-2) * 2); border: 0; background: none; color: inherit; text-align: start; }
 .compare-row:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+@media (hover: none) {
+  .compare-chip, .compare__end, .compare .btn { min-block-size: 44px; }
+  .compare-chip__remove { inline-size: 44px; block-size: 44px; margin-inline-end: calc(var(--space-2) * -1); }
+}
 /* The phone's copy of the add button; the desktop has it among the controls. */
 .panel-chart > .compare > .colmenu { display: none; }
 .panel-chart:has(> .compare) > .panel-chart__status:not(:empty) { display: block; margin: 0 0 var(--space-2); color: var(--fg-2); }

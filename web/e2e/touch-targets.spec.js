@@ -160,6 +160,7 @@ const OPEN_STATES = [
   { name: 'metric picker', path: '/area/sofia', root: '.colmenu:has(#metric-menu)', open: async (page) => { await page.locator('#metric-menu').click() } },
   { name: 'status picker', path: '/area/sofia', root: '.colmenu:has(#sensor-status-menu)', open: async (page) => { await page.locator('#sensor-status-menu').click() }, narrowOnly: true },
   { name: 'sensor panel', path: '/en/area/sofia#sensor=101', root: '.sensor-panel', open: async (page) => { await page.locator('.sensor-panel .chart-frame').waitFor() } },
+  { name: 'compared sensors', path: '/en/area/sofia#sensor=101&compare=102,103', root: '.compare', open: async (page) => { await page.locator('.compare-chip__remove').nth(1).waitFor() } },
   { name: 'sensor panel menu', path: '/en/area/sofia#sensor=101', root: '.panel-morewrap', narrowOnly: true, open: async (page) => {
     await page.locator('.sensor-panel .chart-frame').waitFor()
     await page.locator('.sensor-panel .panel-more').click()
