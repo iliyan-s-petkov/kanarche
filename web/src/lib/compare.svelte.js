@@ -74,6 +74,8 @@ export function createCompare({ vs, embed = false, fetchJSON = getJSON, freshnes
     located = new Map(located).set(id, answer)
   }
 
+  const fullListeners = new Set()
+
   const stop = $effect.root(() => {
     // Opening another sensor ends the comparison, so coming back does not find it on.
     $effect(() => {
@@ -103,7 +105,10 @@ export function createCompare({ vs, embed = false, fetchJSON = getJSON, freshnes
     add(raw) {
       const { id } = stationOf(raw)
       if ([vs.sensorId, ...chosen].some((other) => stationOf(other).id === id)) return 'duplicate'
-      if (chosen.length >= COMPARE_MAX) return 'full'
+      if (chosen.length >= COMPARE_MAX) {
+        for (const fn of fullListeners) fn()
+        return 'full'
+      }
       vs.setCompare([...chosen, id])
       return 'added'
     },
@@ -111,6 +116,11 @@ export function createCompare({ vs, embed = false, fetchJSON = getJSON, freshnes
     remove(key) {
       startedFor = vs.sensorId
       vs.setCompare(chosen.filter((id) => id !== key))
+    },
+    // Told when a sensor is refused, so the card can say why whoever asked (the map or the list).
+    onFull(fn) {
+      fullListeners.add(fn)
+      return () => fullListeners.delete(fn)
     },
     destroy: stop,
   }
@@ -122,8 +132,8 @@ function emptyStation(id, known) {
 
 // One store per page: the map adds to what the chart draws.
 let shared = null
-export function getCompare(opts) {
-  if (shared === null) shared = createCompare(opts)
+export function getCompare(vs) {
+  if (shared === null) shared = createCompare({ vs, embed: document.body.classList.contains('embed') })
   return shared
 }
 

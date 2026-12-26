@@ -9,7 +9,8 @@
   // second trip through the button.
   import { closeOnEscape, closeOnOutside } from '../lib/menu.js'
 
-  let { options, selected, onchange, legend, name = 'panel-metric', id = 'panel-metric-menu' } = $props()
+  // single: one metric at a time, as radios, while the chart compares sensors.
+  let { options, selected, onchange, legend, single = false, name = 'panel-metric', id = 'panel-metric-menu' } = $props()
 
   let open = $state(false)
   let menuEl = $state()
@@ -33,6 +34,10 @@
   // an unchanged value re-renders nothing — the tick would stay off on screen
   // while the line it governs is still drawn.
   function toggle(metric, box) {
+    if (single) {
+      onchange([metric])
+      return
+    }
     const next = selected.includes(metric)
       ? selected.filter((m) => m !== metric)
       : [...selected, metric]
@@ -62,7 +67,7 @@
       {#each options as option (option.metric)}
         <label class="colmenu__opt">
           <input
-            type="checkbox"
+            type={single ? 'radio' : 'checkbox'}
             {name}
             value={option.metric}
             checked={selected.includes(option.metric)}

@@ -36,12 +36,17 @@
   // fill sizes the plot to whatever height its container gives the frame, with no drag handle:
   // the sensor panel over the map hands the chart the room left after its header and gauges.
   //
+  // legend false: the page names the lines elsewhere, so there is no key over the plot, and the axis
+  // stays neutral, because one line's colour on it would claim the numbers for that line.
+  // A source marked tolerant has an empty line, not a failed plot, when its url answers 404.
+  // filled is per line: whether it has any reading; null until the data is in.
+  //
   // resizable gives the plot a drag handle: analysing a day of four metrics
   // wants more than the 240px a summary chart needs.
   let {
     url, lineColour, valueLabel, valueUnit = '', metricLabel = '', sources = null,
     title, timeLabel, empty, unavailable, resizable = false, fill = false,
-    periodLabel = '', text = {}, stamp = 0, csv = $bindable(null),
+    periodLabel = '', text = {}, stamp = 0, csv = $bindable(null), legend = true, filled = $bindable(null),
   } = $props()
 
   const defs = $derived(sources ?? [{ url, label: valueLabel, name: metricLabel || valueLabel, colour: lineColour, scale: 'y', unit: valueUnit }])
@@ -50,6 +55,11 @@
   // are in. 'loading' renders nothing rather than a spinner — the panel around
   // this component is already on screen with the current values.
   let status = $state('loading')
+  const load = (lines) => Promise.all(lines.map((s) => getJSON(s.url).catch((err) => {
+    if (s.tolerant && err.status === 404) return null
+    throw err
+  }))).then((bodies) => mergeSeries(bodies, lines.map((s) => s.column ?? 'v')))
+
   // The data behind the text alternative; null until a fetch has answered.
   let readings = $state(null)
   const alt = $derived(readings && text.summary
@@ -73,6 +83,10 @@
     // Later, not now: some browsers read the blob only after the click has returned.
     setTimeout(() => URL.revokeObjectURL(href), 60_000)
   }
+
+  $effect(() => {
+    filled = readings && readings.slice(1).map((ys) => ys.some((y) => y != null))
+  })
 
   // The map dock has no height for a button under the plot, so its owner binds the download into a menu.
   $effect(() => {
@@ -115,6 +129,9 @@
 
   // uPlot paints the canvas once and never re-reads CSS, so a theme toggle
   // needs this to repaint the axes. Strokes must be functions: uPlot calls them.
+  function axisInk(line, bg, neutral) {
+    return line?.colour && legend ? legibleStroke(line.colour, bg) : neutral
+  }
   function restyleAxes(u, scales, lines) {
     const tick = axisColour()
     const grid = gridColour()
@@ -126,7 +143,7 @@
     scales.forEach((scale, i) => {
       const line = lines.find((s) => (s.scale ?? 'y') === scale)
       const axis = u.axes[i + 1]
-      axis.stroke = paint(line?.colour ? legibleStroke(line.colour, bg) : tick)
+      axis.stroke = paint(axisInk(line, bg, tick))
       axis.ticks.stroke = paint(tick)
       axis.grid.stroke = paint(grid)
     })
@@ -154,9 +171,8 @@
       }
       if (current.lines !== defs) return
       const mine = ++pass
-      Promise.all(current.lines.map((s) => getJSON(s.url))).then((bodies) => {
+      load(current.lines).then((data) => {
         if (mine !== pass || live !== current) return
-        const data = mergeSeries(bodies, current.lines.map((s) => s.column ?? 'v'))
         if (data[0].length < 2) return
         const x = current.chart.scales.x
         const first = current.data[0][0]
@@ -197,9 +213,9 @@
     // (see inFlight in lib/api.js). Deduping again here would be a second copy
     // of that rule, provable only by deleting the first.
     ;(async () => {
-      let bodies
+      let data
       try {
-        bodies = await Promise.all(lines.map((s) => getJSON(s.url)))
+        data = await load(lines)
       } catch (err) {
         // One failure fails the plot. A chart drawn from the metrics that did
         // answer, with no word about the one that did not, is a chart the
@@ -210,7 +226,6 @@
       }
       if (cancelled) return
 
-      const data = mergeSeries(bodies, lines.map((s) => s.column ?? 'v'))
       // Two points, not one: uPlot draws a single reading as a full plot with
       // axes and a legend, which reads as a trend the reader can follow. One
       // point is a number, and the empty state says so honestly.
@@ -278,7 +293,7 @@
               side: i === 0 ? 3 : 1,
               // Keeps the metric's colour identity, lifted just enough to
               // clear 4.5:1 on the current --bg (legibleStroke).
-              stroke: line?.colour ? legibleStroke(line.colour, bg) : axisStroke,
+              stroke: axisInk(line, bg, axisStroke),
               label: line?.unit || undefined,
               ticks: { stroke: axisStroke },
               // One grid only: two is a lattice nobody can read a value off.
@@ -289,7 +304,7 @@
         scales: { x: { time: true } },
         // The hover reading is the tooltip card; the legend is only a series key, and only
         // when there is more than one line to tell apart.
-        legend: { show: lines.length > 1, live: false },
+        legend: { show: legend && lines.length > 1, live: false },
         plugins: [chartTooltip({
           lang: document.documentElement.lang || undefined,
           lines: lines.map((s) => ({ name: s.name ?? s.label, colour: s.colour, unit: s.unit })),

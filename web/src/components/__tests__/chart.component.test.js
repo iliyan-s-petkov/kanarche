@@ -51,7 +51,8 @@ afterEach(() => {
 function render(extra) {
   const target = document.createElement('div')
   document.body.appendChild(target)
-  component = mount(Chart, { target, props: { ...props, ...extra } })
+  // Descriptors, so a test can hand a bound prop as a getter and setter.
+  component = mount(Chart, { target, props: Object.defineProperties({ ...props }, Object.getOwnPropertyDescriptors(extra ?? {})) })
   return target
 }
 
@@ -556,5 +557,61 @@ describe('Chart.svelte', () => {
       stamp.set('at', 2)
       await vi.waitFor(() => expect(uplotCalls).toHaveLength(1))
     })
+  })
+})
+
+// The chart of compared sensors: the page names the lines, and one sensor may be gone.
+describe('Chart.svelte with lines the page names itself', () => {
+  const line = (n, extra) => ({ url: `/s/${n}`, label: `Sensor ${n}`, colour: n === 1 ? 'rgb(37, 99, 235)' : 'rgb(217, 119, 6)', scale: 'y', unit: 'µg/m³', ...extra })
+  const T = ['2026-08-14T00:00:00Z', '2026-08-14T01:00:00Z', '2026-08-14T02:00:00Z']
+  const serve = (answers) => vi.spyOn(globalThis, 'fetch').mockImplementation((url) => Promise.resolve(answers[String(url)]()))
+  const ok = (v) => () => new Response(JSON.stringify({ t: T, v }), { status: 200 })
+  const status = (code) => () => new Response('', { status: code })
+
+  it('draws the other lines when a tolerant one is gone', async () => {
+    serve({ '/s/1': ok([1, 2, 3]), '/s/2': status(404) })
+    const target = render({ sources: [line(1, { tolerant: true }), line(2, { tolerant: true })] })
+    await vi.waitFor(() => expect(uplotCalls).toHaveLength(1))
+    const [, first, second] = uplotCalls[0].data
+    expect(first).toEqual([1, 2, 3])
+    expect(second.every((v) => v == null)).toBe(true)
+    expect(target.textContent).not.toContain(props.unavailable)
+  })
+
+  it.each([
+    ['a missing line that is not tolerant', 404, false],
+    ['a failure that is not a missing line', 400, true],
+  ])('says the data is unavailable for %s', async (_, code, tolerant) => {
+    serve({ '/s/1': ok([1, 2, 3]), '/s/2': status(code) })
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const target = render({ sources: [line(1), line(2, { tolerant })] })
+    await vi.waitFor(() => expect(target.textContent).toContain(props.unavailable))
+    expect(uplotCalls).toHaveLength(0)
+  })
+
+  it('has no key and a neutral value axis when the page names the lines', async () => {
+    serve({ '/s/1': ok([1, 2, 3]), '/s/2': ok([4, 5, 6]) })
+    const sources = [line(1), line(2)]
+    render({ sources, legend: false })
+    await vi.waitFor(() => expect(uplotCalls).toHaveLength(1))
+    const { opts } = uplotCalls[0]
+    expect(opts.legend.show).toBe(false)
+    expect(opts.axes[1].stroke).toBe(opts.axes[0].stroke)
+
+    unmount(component)
+    render({ sources })
+    await vi.waitFor(() => expect(uplotCalls).toHaveLength(2))
+    expect(uplotCalls[1].opts.legend.show).toBe(true)
+    expect(uplotCalls[1].opts.axes[1].stroke).not.toBe(uplotCalls[1].opts.axes[0].stroke)
+  })
+
+  it('reports per line whether it has readings', async () => {
+    serve({ '/s/1': ok([1, 2, 3]), '/s/2': ok([null, null, null]), '/s/3': status(404) })
+    let filled = 'unset'
+    render({
+      sources: [line(1), line(2), line(3, { tolerant: true })],
+      get filled() { return filled }, set filled(v) { filled = v },
+    })
+    await vi.waitFor(() => expect(filled).toEqual([true, false, false]))
   })
 })

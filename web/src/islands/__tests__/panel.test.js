@@ -30,6 +30,7 @@ import { fileURLToPath } from 'node:url'
 
 import { clearCache } from '../../lib/api.js'
 import { getSensorCard } from '../../lib/sensorcard.js'
+import { getCompare, resetCompareForTests } from '../../lib/compare.svelte.js'
 import { mount, normaliseSensor, flagTextFor, flagCatalogueFrom } from '../panel.js'
 import { setSensors, findSensor } from '../../lib/sensors.svelte.js'
 import { getViewState, resetViewStateForTests } from '../../lib/viewstate.svelte.js'
@@ -103,6 +104,16 @@ const PANEL_ATTR_FIXTURES = {
   tNearbyLow: 'Nearby lowest',
   tNearbyMedian: 'Nearby median',
   tNearbyHigh: 'Nearby highest',
+  compareColours: '#2563eb,#d97706,#0891b2,#a21caf',
+  tCompare: 'Compare',
+  tCompareAdd: 'Add a sensor',
+  tCompareNearest: 'Nearest sensors',
+  tCompareEnd: 'End comparison',
+  tCompareHint: 'Choose up to 3 sensors from the map or from the list.',
+  tCompareRemove: 'Remove sensor {id}',
+  tCompareFull: 'You can compare up to 4 sensors.',
+  tCompareNoData: 'No data for this period',
+  tCompareKm: '{n} km',
   tBandGood: 'good',
   tBandFair: 'fair',
   tBandModerate: 'moderate',
@@ -765,6 +776,55 @@ describe('the WHO badge on the open sensor card', () => {
   it('is never shown for a faulty sensor', async () => {
     const el = await open({ id: [42], quality: ['ok'], P2: [1], faulty: [['P2']] })
     expect(getSensorCard().who).toBe('')
+    el.remove()
+  })
+})
+
+describe('the comparison on the panel', () => {
+  const sensors = {
+    id: [42, 50, 60, 70, 80], station: [42, 50, 60, 70, 80], P2: [1, 2, 3, 4, 5],
+    lon: [23.3, 23.31, 23.32, 23.33, 23.34], lat: [42.7, 42.7, 42.7, 42.7, 42.7],
+  }
+  beforeEach(() => {
+    clearCache()
+    resetCompareForTests()
+    resetViewStateForTests()
+    vi.spyOn(globalThis, 'fetch').mockImplementation(() => new Promise(() => {}))
+    vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
+  })
+  afterEach(() => {
+    document.body.className = ''
+    clearCache()
+    resetCompareForTests()
+    resetViewStateForTests()
+    setSensors(null)
+    vi.restoreAllMocks()
+  })
+  async function open(hash) {
+    history.replaceState(null, '', `/${hash}`)
+    const el = fillFixtures(islandFrom('panel'))
+    document.body.append(el)
+    mount(el)
+    setSensors({ sensors })
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    return el
+  }
+
+  it('shows the sensors of a shared link, and says when a fifth is refused', async () => {
+    const el = await open('#sensor=42&compare=50,60,70')
+    expect(el.querySelectorAll('.compare-chip')).toHaveLength(4)
+    expect(getSensorCard().chartProps.compareColours).toHaveLength(4)
+    expect(getCompare(getViewState()).add(80)).toBe('full')
+    await new Promise((resolve) => setTimeout(resolve))
+    expect(el.querySelector('.panel-chart__status').textContent).toBe(PANEL_ATTR_FIXTURES.tCompareFull)
+    el.remove()
+  })
+
+  it('is not in the embed', async () => {
+    document.body.className = 'embed'
+    const el = await open('#sensor=42&compare=50')
+    expect(el.querySelector('.panel-chart')).not.toBeNull()
+    expect(el.querySelector('.compare-start, .compare')).toBeNull()
     el.remove()
   })
 })

@@ -67,6 +67,9 @@ function page({ docked = false, readouts = false, follow = true } = {}) {
     tEmbedDone: 'Embed code copied', tCopyFailed: 'Could not copy', tDetails: 'About this station',
     tNearbyLegend: 'Nearby sensors', tNearbyOff: 'off', tNearbySingleOnly: 'One metric only',
     tNearbyLow: 'Lowest', tNearbyMedian: 'Median', tNearbyHigh: 'Highest',
+    tCompare: 'Compare', tCompareAdd: 'Add a sensor', tCompareNearest: 'Nearest sensors', tCompareEnd: 'End comparison',
+    tCompareHint: 'Choose up to 3 sensors.', tCompareRemove: 'Remove sensor {id}', tCompareFull: 'Up to 4 sensors.',
+    tCompareNoData: 'No data', tCompareKm: '{n} km', compareColours: '#2563eb,#d97706,#0891b2,#a21caf',
   })
   if (docked) host.classList.add('place-host', 'place-host--docked')
   document.body.append(shell, host)

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { nearestArea, nearestSensor } from '../nearest.js'
+import { nearestArea, nearestSensor, nearestStations } from '../nearest.js'
 
 const areas = [
   { slug: 'sofia', lon: 23.3219, lat: 42.6977, zoom: 11 },
@@ -61,5 +61,36 @@ describe('nearestSensor', () => {
     expect(nearestSensor([23, 42], null)).toBeNull()
     expect(nearestSensor([23, 42], { sensors: { id: [], lon: [], lat: [] } })).toBeNull()
     expect(nearestSensor([23, 42], { sensors: { id: [1], lon: [null], lat: [null] } })).toBeNull()
+  })
+})
+
+describe('nearestStations', () => {
+  // 1 is two devices. 3 is the closest but faulty, 4 does not measure P2.
+  const body = {
+    sensors: {
+      id: [1, 2, 3, 4, 5, 6], station: [1, 1, 3, 4, 5, 6],
+      lon: [23.30, 23.30, 23.32, 23.32, 23.33, 23.50], lat: [42.7, 42.7, 42.7, 42.7, 42.7, 42.7],
+      P2: [10, null, 999, null, 7, 8], temperature: [null, 4, null, 5, null, null],
+      measures: [['P2'], ['temperature'], ['P2'], ['temperature'], ['P2'], ['P2']],
+      faulty: [[], [], ['P2'], [], [], []],
+      station_name: ['', '', '', '', 'Druzhba', ''],
+    },
+  }
+  const near = (opts) => nearestStations(body, { metric: 'P2', from: [23.32, 42.7], ...opts })
+
+  it('lists stations that read the metric now, closest first, with their distance', () => {
+    const rows = near()
+    expect(rows.map((s) => s.id)).toEqual([5, 1, 6])
+    expect(rows[0].name).toBe('Druzhba')
+    expect(rows[0].km).toBeCloseTo(0.82, 1)
+  })
+
+  it('leaves out the given stations and stops at the limit', () => {
+    expect(near({ except: [5] }).map((s) => s.id)).toEqual([1, 6])
+    expect(near({ limit: 1 }).map((s) => s.id)).toEqual([5])
+  })
+
+  it('is empty without a body', () => {
+    expect(nearestStations(null, { metric: 'P2', from: [23, 42] })).toEqual([])
   })
 })

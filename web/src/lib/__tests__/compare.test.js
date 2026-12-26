@@ -162,3 +162,18 @@ describe('what each station is', () => {
     expect(compare.stations[1].values).toEqual({ P2: 8 })
   })
 })
+
+describe('a full comparison', () => {
+  it('tells its listeners when a sensor is refused, until they leave', () => {
+    setup('#sensor=10&compare=20,30,40')
+    const said = vi.fn()
+    const leave = compare.onFull(said)
+    expect(compare.add(20)).toBe('duplicate')
+    expect(said).not.toHaveBeenCalled()
+    expect(compare.add(50)).toBe('full')
+    expect(said).toHaveBeenCalledTimes(1)
+    leave()
+    compare.add(50)
+    expect(said).toHaveBeenCalledTimes(1)
+  })
+})
