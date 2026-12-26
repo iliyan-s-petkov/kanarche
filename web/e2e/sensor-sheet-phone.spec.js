@@ -28,7 +28,7 @@ async function open(phone) {
   return page
 }
 
-const ITEMS = [/Nearby sensors/, /Custom range/, /Reset chart/, /About this station/, /Share/, /Embed/]
+const ITEMS = [/Nearby sensors/, /^Compare$/, /Custom range/, /Reset chart/, /About this station/, /Share/, /Embed/]
 
 test.describe('phone sensor sheet', () => {
   test('the chart starts high in the sheet', async ({ phone }) => {
@@ -95,14 +95,14 @@ test.describe('phone sensor sheet', () => {
     await expect(seg.getByRole('button', { name: '24h' })).toHaveAttribute('aria-pressed', 'false')
   })
 
-  test('the more menu lists the six items', async ({ phone }) => {
+  test('the more menu lists the seven items', async ({ phone }) => {
     const page = await open(phone)
     const more = page.getByRole('button', { name: 'More actions' })
     await expect(more).toHaveAttribute('aria-expanded', 'false')
     await more.tap()
     await expect(more).toHaveAttribute('aria-expanded', 'true')
     const items = page.getByRole('menu').getByRole('menuitem')
-    await expect(items).toHaveCount(6)
+    await expect(items).toHaveCount(7)
     for (const name of ITEMS) await expect(page.getByRole('menuitem', { name })).toBeVisible()
   })
 
