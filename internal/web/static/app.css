@@ -176,6 +176,8 @@ strong, b { font-weight: var(--weight-emphasis); }
 .area-chips__metric, .area-chips__unit { font-size: var(--text-compact); color: var(--fg-2); }
 .chip { display: inline-flex; align-items: center; gap: var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-pill); padding: 2px var(--space-3) 2px var(--space-2); background: var(--bg); font-size: var(--text-compact); font-weight: var(--weight-emphasis); }
 .chip__dot { inline-size: 14px; block-size: 14px; flex: none; }
+/* Times over the WHO 24h guideline. Neutral on purpose, no status colour. */
+.who-pill { display: inline-block; border: 1px solid var(--border); border-radius: var(--radius-pill); padding: 2px 10px; background: var(--bg); color: var(--fg); font-size: .8rem; font-weight: 600; white-space: nowrap; }
 /* Parent/children/nearest link blocks, after the readouts island. */
 .chart-heading { margin-block: var(--section-gap) var(--space-2); font-size: var(--text-h2); font-weight: var(--weight-body); line-height: 1.25; }
 .area-links { margin-block-start: var(--section-gap); }

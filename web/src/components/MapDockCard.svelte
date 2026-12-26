@@ -14,7 +14,7 @@
 </script>
 
 <div class="map-dock__head">
-  <h2 id={titleId} class="map-dock__title">{card.title}</h2>
+  <h2 id={titleId} class="map-dock__title">{card.title}{#if card.who}{' '}<span class="who-pill">{card.who}</span>{/if}</h2>
   {#if card.onstar}
     <PanelStar favourite={card.favourite} favSave={card.favSave} favRemove={card.favRemove} onstar={card.onstar} />
   {/if}
