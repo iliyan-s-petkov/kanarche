@@ -1008,6 +1008,12 @@ strong, b { font-weight: var(--weight-emphasis); }
    select and the reset button share one baseline. */
 .chart-field { display: flex; flex-direction: column; gap: var(--space-1); color: var(--fg-2); }
 .chart-field__label { font-size: var(--text-compact); letter-spacing: var(--track-compact); }
+/* On the narrowest dock the word gives its place to the compare button: the control still carries it as its name. */
+@media (max-width: 1100px) {
+  .map-dock .panel-chart__tools .chart-field__label[for$="-select"] {
+    position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+}
 /* Dressed as the .btn--secondary beside it — same height, radius, border, font
    and accent text — because it sits in the same row doing the same job. The
    select keeps its own arrow, so it is not a .btn: a button's centred text

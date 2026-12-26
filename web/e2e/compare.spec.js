@@ -108,6 +108,23 @@ test.describe('compare sensors, desktop', () => {
     await page.close()
   })
 
+  // 1024 px is the narrowest dock, and Bulgarian the longer copy: a second row takes the chart's height.
+  test('the controls keep to one row at 1024 px in Bulgarian', async ({ ctx }) => {
+    const page = await ctx.newPage()
+    await page.setViewportSize({ width: 1024, height: 768 })
+    await open(page, '/#sensor=101', '.map-dock')
+    const tools = page.locator('.map-dock .panel-chart__tools')
+    const rows = () => tools.locator('.btn:visible, select:visible').evaluateAll((els) =>
+      new Set(els.map((el) => { const r = el.getBoundingClientRect(); return Math.round((r.top + r.bottom) / 20) })).size)
+    await shot(page, 'desktop-1024-off')
+    expect(await rows()).toBe(1)
+    await tools.getByRole('button', { name: 'Сравни', exact: true }).click()
+    await expect(tools.getByRole('button', { name: 'Добави сензор' })).toBeVisible()
+    await shot(page, 'desktop-1024-start')
+    expect(await rows()).toBe(1)
+    await page.close()
+  })
+
   for (const theme of ['light', 'dark']) {
     test(`a link with four sensors draws the same four lines in a new page, ${theme}`, async ({ ctx }) => {
       const seen = []
