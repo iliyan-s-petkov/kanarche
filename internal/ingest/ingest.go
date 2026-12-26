@@ -102,6 +102,11 @@ type SnapshotPublisher interface {
 	Publish(ctx context.Context, now time.Time) error
 }
 
+// Notifier is told that a cycle has stored new readings. Notify must return at once.
+type Notifier interface {
+	Notify()
+}
+
 type Ingester struct {
 	fetcher   Fetcher
 	store     *store.Store
@@ -109,6 +114,7 @@ type Ingester struct {
 	scorer    *quality.Scorer
 	now       func() time.Time
 	publisher SnapshotPublisher
+	notifier  Notifier
 	// assignTimeout scopes statement_timeout for AssignSensors' area x sensor
 	// join — see internal/db.StatementTimeoutValue.
 	assignTimeout time.Duration
@@ -142,6 +148,9 @@ func (i *Ingester) SetClockForTesting(clock func() time.Time) (restore func()) {
 // every successful cycle. Left unset, `airbg ingest` run as a bare cron job
 // with no server attached is fine — publishSnapshot no-ops.
 func (i *Ingester) SetSnapshotPublisher(p SnapshotPublisher) { i.publisher = p }
+
+// SetNotifier attaches the optional notifier RunOnce calls after the publish.
+func (i *Ingester) SetNotifier(n Notifier) { i.notifier = n }
 
 // RunOnce performs a single cycle: fetch, score, persist, roll up.
 //
@@ -354,6 +363,9 @@ func (i *Ingester) RunOnce(ctx context.Context) (Stats, error) {
 	)
 
 	i.publishSnapshot(ctx)
+	if i.notifier != nil {
+		i.notifier.Notify()
+	}
 
 	return stats, nil
 }

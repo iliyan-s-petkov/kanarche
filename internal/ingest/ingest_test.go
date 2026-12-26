@@ -619,3 +619,28 @@ func TestLoopStopsOnContextCancel(t *testing.T) {
 		t.Fatal("Loop did not return promptly after context cancellation; it appears to be waiting on the ticker instead of ctx.Done")
 	}
 }
+
+type recordingNotifier struct {
+	pub  *recordingPublisher
+	seen []int
+}
+
+func (n *recordingNotifier) Notify() { n.seen = append(n.seen, n.pub.calls) }
+
+// The alert runner is poked once per cycle, after the snapshot publish.
+func TestRunOnceNotifiesAfterPublish(t *testing.T) {
+	ing, cleanup := newTestIngester(t)
+	defer cleanup()
+
+	pub := &recordingPublisher{}
+	n := &recordingNotifier{pub: pub}
+	ing.SetSnapshotPublisher(pub)
+	ing.SetNotifier(n)
+
+	if _, err := ing.RunOnce(context.Background()); err != nil {
+		t.Fatalf("RunOnce: %v", err)
+	}
+	if len(n.seen) != 1 || n.seen[0] != 1 {
+		t.Errorf("Notify saw publish counts %v, want [1]", n.seen)
+	}
+}

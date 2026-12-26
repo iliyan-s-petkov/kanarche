@@ -14,6 +14,7 @@ import (
 	// resolves even on a base image with no /usr/share/zoneinfo.
 	_ "time/tzdata"
 
+	"kanarche.eu/internal/alert"
 	"kanarche.eu/internal/area"
 	"kanarche.eu/internal/backfill"
 	"kanarche.eu/internal/config"
@@ -21,6 +22,7 @@ import (
 	"kanarche.eu/internal/i18n"
 	"kanarche.eu/internal/ingest"
 	"kanarche.eu/internal/pollen"
+	"kanarche.eu/internal/push"
 	"kanarche.eu/internal/quality"
 	"kanarche.eu/internal/server"
 	"kanarche.eu/internal/snapshot"
@@ -420,6 +422,13 @@ func runServe(ctx context.Context, cfg config.Config, apiPool, collectorPool *pg
 		log.Info("assets", "state", "no manifest — serving without islands (run 'npm run build' in web/)")
 	}
 
+	var pusher *push.Sender
+	if key := os.Getenv(push.KeyEnv); key != "" {
+		if pusher, err = push.NewSender(key, cfg.Listen.BaseURL, nil); err != nil {
+			return fmt.Errorf("%s: %w", push.KeyEnv, err)
+		}
+	}
+
 	// Built here, in main, rather than inside server.New: this is the one place
 	// the configured basemap host reaches the CSP, and it keeps the server
 	// package from needing to know how a policy is assembled.
@@ -448,6 +457,12 @@ func runServe(ctx context.Context, cfg config.Config, apiPool, collectorPool *pg
 		cfg.Upstream.Countries,
 	)
 	ing.SetSnapshotPublisher(pub)
+	// Alerts stay off without the key: no runner, and the routes answer 503.
+	var alertRunner *alert.Runner
+	if pusher != nil {
+		alertRunner = alert.NewRunner(collectorStore, pusher, cat, cfg.Store.FreshnessWindow)
+		ing.SetNotifier(alertRunner)
+	}
 
 	// The poller and the server share one process because the snapshot lives in
 	// this process's memory: a separately deployed collector could fill the
@@ -474,6 +489,16 @@ func runServe(ctx context.Context, cfg config.Config, apiPool, collectorPool *pg
 		defer close(polled)
 		ing.Loop(pollCtx, cfg.Upstream.PollInterval) // returns when pollCtx is cancelled
 	}()
+
+	alertsDone := make(chan struct{})
+	if alertRunner != nil {
+		go func() {
+			defer close(alertsDone)
+			alertRunner.Loop(pollCtx)
+		}()
+	} else {
+		close(alertsDone)
+	}
 
 	// A second, slower loop: the met model publishes hourly, so tying wind to
 	// the five-minute ingest cycle would be twelve requests for one new answer.
@@ -590,6 +615,7 @@ func runServe(ctx context.Context, cfg config.Config, apiPool, collectorPool *pg
 	// half-written cycle in flight.
 	stopPolling()
 	<-polled
+	<-alertsDone
 	<-windDone
 	<-pollenDone
 	<-uvDone
