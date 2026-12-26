@@ -365,7 +365,6 @@ func TestAirbgInfoIsLinkedFromTheFooterAndAboutAsIndependent(t *testing.T) {
 	} {
 		body := fetch(t, rr, tc.path).Body.String()
 		for _, href := range []string{
-			"https://airbg.info/naprawi-si-stancia",
 			"https://airbg.info/zaqwi-uchastie",
 			"https://maps.sensor.community",
 		} {

@@ -8,7 +8,7 @@ import (
 
 var aboutLinkCardRe = regexp.MustCompile(`(?s)<a [^>]*>.*?</a>`)
 
-// moreCards returns the three anchors inside the .about-links block.
+// moreCards returns the six anchors inside the .about-links block.
 func moreCards(t *testing.T, body string) []string {
 	t.Helper()
 	i := strings.Index(body, `class="about-links"`)
@@ -18,8 +18,8 @@ func moreCards(t *testing.T, body string) []string {
 	rest := body[i:]
 	rest = rest[:strings.Index(rest, "</section>")]
 	cards := aboutLinkCardRe.FindAllString(rest, -1)
-	if len(cards) != 3 {
-		t.Fatalf("want 3 link cards, got %d", len(cards))
+	if len(cards) != 6 {
+		t.Fatalf("want 6 link cards, got %d", len(cards))
 	}
 	return cards
 }
@@ -37,9 +37,6 @@ func TestAboutLinkCardsHaveIconsAndAffordances(t *testing.T) {
 				t.Errorf("%s card %d: icon does not use currentColor", p, i)
 			}
 		}
-		if !strings.Contains(cards[0], `<span class="about-links__go" aria-hidden="true">→</span>`) {
-			t.Errorf("%s: internal card lacks the → affordance", p)
-		}
 		for i := 1; i <= 2; i++ {
 			if !strings.Contains(cards[i], `<span class="about-links__go" aria-hidden="true">↗</span>`) {
 				t.Errorf("%s: external card %d lacks the ↗ affordance", p, i)
@@ -48,8 +45,10 @@ func TestAboutLinkCardsHaveIconsAndAffordances(t *testing.T) {
 				t.Errorf("%s: external card %d lacks rel=noopener", p, i)
 			}
 		}
-		if strings.Contains(cards[0], "↗") {
-			t.Errorf("%s: internal card is marked external", p)
+		for _, i := range []int{0, 3, 4, 5} {
+			if !strings.Contains(cards[i], `<span class="about-links__go" aria-hidden="true">→</span>`) || strings.Contains(cards[i], "↗") {
+				t.Errorf("%s: internal card %d lacks the → affordance or is marked external", p, i)
+			}
 		}
 	}
 }

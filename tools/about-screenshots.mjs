@@ -22,7 +22,7 @@ const W = 560
 const H = 460
 const MAX_BYTES = 60 * 1024
 
-const LANGS = { bg: { prefix: '', locale: 'bg-BG' }, en: { prefix: '/en', locale: 'en-GB' } }
+const LANGS = { bg: { prefix: '', locale: 'bg-BG', uv: 'UV индекс', pollen: 'Прашец', sea: 'Води за къпане' }, en: { prefix: '/en', locale: 'en-GB', uv: 'UV index', pollen: 'Pollen', sea: 'Bathing water' } }
 const THEMES = ['light', 'dark']
 
 // Draws a ring around the box and a numbered badge on its top-left corner.
@@ -62,6 +62,17 @@ async function settleMap(page) {
   await page.waitForTimeout(3000)
 }
 
+// The central beach in Varna, with sites of other classes around it.
+const SEA_VIEW = { lat: 43.2022, lng: 27.925, zoom: 12 }
+
+async function layerOn(page, label) {
+  await page.locator('.map__layers .colmenu__btn').click()
+  await page.locator('.map__layers').getByLabel(label, { exact: true }).check()
+  await page.keyboard.press('Escape')
+  await page.waitForLoadState('networkidle')
+  await page.waitForTimeout(3000)
+}
+
 const STEPS = {
   async layers(page, { prefix }) {
     await page.setViewportSize({ width: 1280, height: 800 })
@@ -77,6 +88,34 @@ const STEPS = {
     // The menu now lists enough layers (down to Pollen) to overflow 460px, so capture taller and let toWebp scale down.
     const height = Math.ceil(panel.y + panel.h + 12 - (map.y - 8))
     return { x: map.x - 16, y: map.y - 8, width: Math.round((height * W) / H), height }
+  },
+  async uv(page, { prefix, uv }) {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto(`${BASE}${prefix}/`)
+    await settleMap(page)
+    await page.locator('.map__layers .colmenu__btn').click()
+    const item = page.locator('.map__layers').getByLabel(uv, { exact: true })
+    await item.check()
+    await page.waitForLoadState('networkidle')
+    await page.waitForTimeout(3000)
+    const map = await box(page, '#map')
+    const panel = await box(page, '.map__layers .colmenu__panel')
+    const tick = await box(page, `.map__layers label:has-text("${uv}")`)
+    await annotate(page, [{ ...tick, n: 1 }])
+    const height = Math.ceil(panel.y + panel.h + 12 - (map.y - 8))
+    return { x: map.x - 16, y: map.y - 8, width: Math.round((height * W) / H), height }
+  },
+  async ranking(page, { prefix }) {
+    // Wide enough for the days-over column, which narrow screens hide; toWebp scales the clip down.
+    const width = 760
+    const height = Math.round((width * H) / W)
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto(`${BASE}${prefix}/ranking`)
+    await page.waitForLoadState('networkidle')
+    const head = await box(page, 'h1')
+    const table = await box(page, 'table.ranking')
+    await annotate(page, [{ ...table, h: Math.min(table.h, head.y - 8 + height - table.y - 12), n: 1 }])
+    return { x: 0, y: head.y - 8, width, height }
   },
   async window(page, { prefix }) {
     await page.setViewportSize({ width: 1280, height: 800 })
@@ -106,6 +145,53 @@ const STEPS = {
     await settleMap(page)
     await annotate(page, [{ x: 4, y: 4, w: W - 8, h: H - 8, n: 1 }])
     return { x: 0, y: 0, width: W, height: H }
+  },
+  // Wide enough for the arrow strip and the readout cards under the map to share one shot.
+  async below(page, { prefix }) {
+    await page.setViewportSize({ width: 700, height: 900 })
+    await page.goto(`${BASE}${prefix}/`)
+    await settleMap(page)
+    await page.locator('.scroll-cue').evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top - 60))
+    await page.waitForTimeout(800)
+    const cue = await box(page, '.scroll-cue')
+    await annotate(page, [{ ...cue, n: 1 }])
+    return { x: 0, y: cue.y - 40, width: 700, height: Math.round((700 * H) / W) }
+  },
+  async pollen(page, { prefix, pollen }) {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto(`${BASE}${prefix}/`)
+    await settleMap(page)
+    await layerOn(page, pollen)
+    const legend = page.locator('.scale--onmap')
+    if ((await legend.getAttribute('open')) === null) await legend.locator('> .scale__toggle').click()
+    await page.waitForTimeout(1500)
+    const map = await box(page, '#map')
+    await annotate(page, [{ ...(await box(page, '.scale--onmap')), n: 1 }])
+    const height = 560
+    return { x: map.x, y: map.y + map.h - height, width: Math.round((height * W) / H), height }
+  },
+  async sea(page, { prefix, sea }) {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    // The saved view a returning visitor has puts the site in the middle of the map.
+    await page.addInitScript((v) => localStorage.setItem('kanarche:map-view', v), JSON.stringify(SEA_VIEW))
+    await page.goto(`${BASE}${prefix}/#layers=none`)
+    await settleMap(page)
+    await layerOn(page, sea)
+    const map = await box(page, '#map')
+    await page.mouse.click(map.x + map.w / 2, map.y + map.h / 2)
+    await page.locator('.map-sea .sea-panel').waitFor()
+    await page.waitForTimeout(1000)
+    const panel = await box(page, '.map-sea .sea-panel')
+    const height = Math.max(H, Math.ceil(panel.h + 32))
+    const width = Math.round((height * W) / H)
+    return { x: panel.x + panel.w + 16 - width, y: Math.max(map.y, panel.y - 16), width, height }
+  },
+  async table(page, { prefix }) {
+    await page.setViewportSize({ width: W, height: 900 })
+    await page.goto(`${BASE}${prefix}/areas`)
+    await page.waitForLoadState('networkidle')
+    const controls = await box(page, '.table-controls')
+    return { x: 0, y: controls.y - 16, width: W, height: H }
   },
 }
 
