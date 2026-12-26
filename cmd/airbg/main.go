@@ -448,7 +448,7 @@ func runServe(ctx context.Context, cfg config.Config, apiPool, collectorPool *pg
 	}
 	// Assigned only with a key: a nil *push.Sender in the interface is not nil.
 	if pusher != nil {
-		opts.Alerts, opts.Push = apiStore, pusher
+		opts.Alerts, opts.Push, opts.AlertKey = apiStore, pusher, pusher.PublicKey()
 	}
 	srv, err := server.New(opts)
 	if err != nil {

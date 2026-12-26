@@ -331,8 +331,8 @@ export function createSideDock(frame, { closeLabel = '', moreLabel = '', moreSho
 
   // Capture phase, like the sheet, so a faux-fullscreen Escape handler never sees a dock Escape.
   doc.addEventListener('keydown', (e) => {
-    // The station sheet opened from the info button owns its own Escape.
-    if (e.key !== 'Escape' || !mounted() || !el.isConnected || doc.querySelector('.about-sheet')) return
+    // The station sheet and any open dialog own their Escape.
+    if (e.key !== 'Escape' || !mounted() || !el.isConnected || doc.querySelector('.about-sheet, dialog[open]')) return
     // An open menu in the panel closes first; its own handler takes this Escape.
     if (el.querySelector('.colmenu__panel:not([hidden]), .panel-menu')) return
     e.stopPropagation()

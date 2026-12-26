@@ -44,8 +44,10 @@ type Options struct {
 	Config    config.Config
 	Catalogue *i18n.Catalogue
 	// Alerts and Push serve the alert routes; either nil answers 503.
-	Alerts    api.AlertStore
-	Push      alert.Pusher
+	Alerts api.AlertStore
+	Push   alert.Pusher
+	// AlertKey is the public key browsers subscribe with. Empty hides the bell.
+	AlertKey  string
 	Snapshots *snapshot.Holder
 	Store     api.DataSource
 	Publisher *Publisher
@@ -117,6 +119,7 @@ func New(opts Options) (*Server, error) {
 		return nil, fmt.Errorf("server: renderer: %w", err)
 	}
 	renderer.SetUV(opts.UV)
+	renderer.SetAlertKey(opts.AlertKey)
 
 	limiter := ratelimit.New(opts.Config.RateLimit.API, opts.Config.RateLimit.ShardCount)
 	pageLimiter := ratelimit.New(opts.Config.RateLimit.Pages, opts.Config.RateLimit.ShardCount)

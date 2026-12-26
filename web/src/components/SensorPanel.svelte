@@ -28,6 +28,7 @@
   // citizen device today) renders neither block.
   import PanelGauges from './PanelGauges.svelte'
   import PanelStar from './PanelStar.svelte'
+  import PanelBell from './PanelBell.svelte'
   import PanelInfo from './PanelInfo.svelte'
   import AboutSheet from './AboutSheet.svelte'
   import { createPanelLink } from '../lib/panellink.svelte.js'
@@ -43,6 +44,7 @@
     details = [], detailsLabel = '', chart = null, open = true,
     meta = [], network = '', aqi = '', aqiLabel = '', who = '',
     favourite = false, favSave = '', favRemove = '', onstar = null,
+    onbell = null, bellOn = false, bellLabel = '',
     source = '', updated = null, now = null, locale = undefined,
     link = createPanelLink(),
     away = false, infoAway = false,
@@ -89,6 +91,7 @@
       {#if onstar && !away}
         <PanelStar {favourite} {favSave} {favRemove} {onstar} />
       {/if}
+      {#if onbell && !away}<PanelBell label={bellLabel} on={bellOn} {onbell} />{/if}
       {#if !infoAway}<PanelInfo label={detailsLabel} {link} />{/if}
       <button type="button" class="panel-close" data-close onclick={onclose}>
         <svg class="panel-close__ico" width="16" height="16" viewBox="0 0 16 16"

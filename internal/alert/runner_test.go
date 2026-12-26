@@ -315,3 +315,22 @@ func TestNotifyNeverBlocksAndLoopStops(t *testing.T) {
 		t.Fatal("Loop did not stop")
 	}
 }
+
+func TestOfficialStationIsNamed(t *testing.T) {
+	bg, en := sub("e1", "bg"), sub("e2", "en")
+	bg.Station, en.Station = "Младост", "Mladost"
+	h := newHarness(t, bg, en)
+	h.cycle(step5, 10)
+	h.cycle(step5, 62)
+	h.cycle(step5, 62)
+	h.wantSent(2)
+	all := string(h.pusher.sent[0].Payload) + string(h.pusher.sent[1].Payload)
+	for _, want := range []string{"Младост: 62,0 µg/m³ в 18:15 ч.", "Mladost: 62.0 µg/m³ at 18:15"} {
+		if !strings.Contains(all, want) {
+			t.Errorf("payloads %s lack %q", all, want)
+		}
+	}
+	if got := string(TestMessage(h.runner.cat, "bg", 9000000001, "Младост").Payload); !strings.Contains(got, "Известията за Младост работят.") {
+		t.Errorf("test message %s", got)
+	}
+}

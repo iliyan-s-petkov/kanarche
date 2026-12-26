@@ -149,7 +149,7 @@ func (r *Runner) one(ctx context.Context, s store.AlertSub, readings map[string]
 			if !send {
 				continue
 			}
-			m := limitMessage(r.cat, s.Lang, s.SensorID, metric, side.name, *side.limit, reading)
+			m := limitMessage(r.cat, s.Lang, s.SensorID, s.Station, metric, side.name, *side.limit, reading)
 			err := r.pusher.Send(ctx, push.Subscription{Endpoint: s.Endpoint, P256dh: s.P256dh, Auth: s.Auth}, m)
 			switch {
 			case err == nil:

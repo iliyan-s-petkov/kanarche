@@ -45,7 +45,7 @@ function stubViewport(wide) {
   return state
 }
 
-function page({ embed = false } = {}) {
+function page({ embed = false, alerts = false } = {}) {
   if (embed) document.body.classList.add('embed')
   const shell = document.createElement('div')
   shell.className = 'map-shell'
@@ -63,6 +63,7 @@ function page({ embed = false } = {}) {
     metric: 'P2', period: '24h', tTitle: 'Sensor', tClose: 'Close', tNoValue: 'no data',
     tFavSave: 'Save as my sensor', tFavRemove: 'Remove my sensor',
   })
+  if (alerts) host.dataset.alerts = JSON.stringify({ key: 'k', privacy: '/privacy#alerts', t: { bell: 'Alerts for my sensor' } })
   document.body.append(shell, host)
   const chrome = mountChrome(el, readConfig(el))
   mountPanel(host)
@@ -131,6 +132,34 @@ describe('the favourite star', () => {
     ctx.vs.openSensor(101)
     await settle()
     expect(stars()[0].getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it.each([false, true])('has a bell beside it on the starred sensor only (wide: %s)', async (wide) => {
+    localStorage.setItem(FAVOURITE_KEY, '101')
+    stubViewport(wide)
+    ctx = page({ alerts: true })
+    ctx.vs.openSensor(102)
+    await settle()
+    expect(document.querySelector('.panel-bell')).toBeNull()
+    ctx.vs.openSensor(101)
+    await settle()
+    expect(document.querySelectorAll('.panel-bell')).toHaveLength(1)
+    expect(document.querySelector('.panel-star + .panel-bell').getAttribute('aria-label')).toBe('Alerts for my sensor')
+  })
+
+  it('has no bell while the server has alerts off, or in an embed', async () => {
+    localStorage.setItem(FAVOURITE_KEY, '101')
+    stubViewport(false)
+    ctx = page()
+    ctx.vs.openSensor(101)
+    await settle()
+    expect(document.querySelector('.panel-bell, .alert-dialog')).toBeNull()
+    ctx.stop()
+    document.body.replaceChildren()
+    ctx = page({ embed: true, alerts: true })
+    ctx.vs.openSensor(101)
+    await settle()
+    expect(document.querySelector('.panel-bell, .alert-dialog')).toBeNull()
   })
 
   it('rides into the dock beside its close button, one star, and works there', async () => {

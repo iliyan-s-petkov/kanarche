@@ -1,0 +1,127 @@
+// @vitest-environment jsdom
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { mount, unmount, flushSync } from 'svelte'
+import AlertDialog from '../../components/AlertDialog.svelte'
+
+const t = new Proxy({}, { get: (_o, k) => ({ title: 'sensor {sensor}', title_station: 'station {station}' })[k] ?? String(k) })
+const labels = { P1: 'PM10', P2: 'PM2.5' }
+let component
+let alerts
+
+function open(over = {}, sensor = { id: 7, station: '' }) {
+  alerts = { on: false, settings: null, save: vi.fn(async () => {}), off: vi.fn(async () => {}), test: vi.fn(async () => {}), ...over }
+  component = mount(AlertDialog, { target: document.body, props: { alerts, t, labels, privacy: '/privacy#alerts', closeLabel: 'Close' } })
+  flushSync()
+  const opener = document.createElement('button')
+  document.body.append(opener)
+  component.show(opener, sensor)
+  flushSync()
+  return opener
+}
+const $ = (s) => document.querySelector(s)
+const numbers = () => [...document.querySelectorAll('input[type="number"]')]
+const buttons = () => [...document.querySelectorAll('.alert-dialog__actions button')].map((b) => b.textContent)
+const type = (el, value) => { el.value = value; el.dispatchEvent(new Event('input', { bubbles: true })); flushSync() }
+const submit = async () => {
+  $('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+  await new Promise((r) => setTimeout(r))
+  flushSync()
+}
+
+beforeEach(() => {
+  // jsdom has the element but not its methods.
+  HTMLDialogElement.prototype.showModal = function () { this.open = true }
+  HTMLDialogElement.prototype.close = function () { this.open = false; this.dispatchEvent(new Event('close')) }
+  vi.stubGlobal('navigator', { userAgent: 'test', serviceWorker: {} })
+  vi.stubGlobal('PushManager', class {})
+  vi.stubGlobal('Notification', { permission: 'default' })
+})
+afterEach(() => {
+  unmount(component)
+  document.body.replaceChildren()
+  vi.unstubAllGlobals()
+})
+
+describe('the alert dialog', () => {
+  it('opens on the starting limits and saves them', async () => {
+    open()
+    expect($('h2').textContent).toBe('sensor 7')
+    expect(numbers().map((n) => [n.value, n.disabled])).toEqual([['50', false], ['15', false], ['120', true], ['45', true]])
+    expect(buttons()).toEqual(['on'])
+    await submit()
+    expect(alerts.save).toHaveBeenCalledWith({ sensorId: 7, limits: { P2: { high: 50, low: 15 } }, quiet: null })
+    expect($('dialog').open).toBe(true)
+  })
+
+  it('opens on the saved settings, closes after a save and gives the focus back', async () => {
+    const opener = open({ on: true, settings: { limits: { P1: { low: 30 } }, quiet: { from: '23:00', to: '06:30' } } }, { id: 9, station: 'Pavlovo' })
+    expect($('h2').textContent).toBe('station Pavlovo')
+    expect(numbers().map((n) => [n.value, n.disabled])).toEqual([['50', true], ['15', true], ['120', true], ['30', false]])
+    expect(buttons()).toEqual(['save', 'test', 'off'])
+    await submit()
+    expect(alerts.save).toHaveBeenCalledWith({ sensorId: 9, limits: { P1: { low: 30 } }, quiet: { from: '23:00', to: '06:30' } })
+    expect($('dialog').open).toBe(false)
+    expect(document.activeElement).toBe(opener)
+  })
+
+  it('refuses a low limit that is not below the high one', async () => {
+    open()
+    type(numbers()[1], '50')
+    await submit()
+    expect($('[role="alert"]').textContent).toBe('limit_error')
+    expect(alerts.save).not.toHaveBeenCalled()
+  })
+
+  it('refuses quiet hours of no length', async () => {
+    open({ settings: { limits: { P2: { high: 40 } }, quiet: { from: '22:00', to: '22:00' } } })
+    await submit()
+    expect($('[role="alert"]').textContent).toBe('quiet_error')
+    expect(alerts.save).not.toHaveBeenCalled()
+  })
+
+  it('has nothing to turn on with every limit off', () => {
+    open()
+    const [high, low] = document.querySelectorAll('fieldset input[type="checkbox"]')
+    high.click(); low.click()
+    flushSync()
+    expect($('button[type="submit"]').disabled).toBe(true)
+  })
+
+  it('says when a save or a test failed', async () => {
+    open({ on: true, settings: { limits: { P2: { high: 40 } } }, save: vi.fn(async () => { throw new Error('x') }), test: vi.fn(async () => { throw new Error('x') }) })
+    await submit()
+    expect($('[role="alert"]').textContent).toBe('save_error')
+    $('.btn--secondary').click()
+    await new Promise((r) => setTimeout(r))
+    flushSync()
+    expect($('[role="alert"]').textContent).toBe('test_error')
+  })
+
+  it('explains a refused permission and leaves the button for another try', async () => {
+    open({ save: vi.fn(async () => { Notification.permission = 'denied'; throw new Error('x') }) })
+    await submit()
+    expect($('[role="status"]').textContent).toBe('blocked')
+    expect($('[role="alert"]').textContent).toBe('')
+    expect($('button[type="submit"]').disabled).toBe(false)
+  })
+
+  it('tells an iPhone reader about the Home Screen', () => {
+    vi.stubGlobal('navigator', { userAgent: 'iPhone', standalone: false })
+    open()
+    expect($('[role="status"]').textContent).toBe('ios')
+    expect($('button[type="submit"]').disabled).toBe(true)
+  })
+
+  it('turns off, closes and keeps Escape to itself', async () => {
+    open({ on: true, settings: { limits: { P2: { high: 40 } } } })
+    const outer = vi.fn()
+    document.addEventListener('keydown', outer)
+    $('h2').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    document.removeEventListener('keydown', outer)
+    expect(outer).not.toHaveBeenCalled()
+    $('.btn--ghost').click()
+    await new Promise((r) => setTimeout(r))
+    expect(alerts.off).toHaveBeenCalled()
+    expect($('dialog').open).toBe(false)
+  })
+})

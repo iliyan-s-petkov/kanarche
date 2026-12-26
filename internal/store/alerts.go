@@ -28,8 +28,10 @@ type AlertSub struct {
 	Endpoint     string
 	P256dh, Auth []byte
 	SensorID     int64
-	Lang         string
-	Limits       map[string]AlertLimit
+	// Station is the official station's name, empty for a community sensor. Read only.
+	Station string
+	Lang    string
+	Limits  map[string]AlertLimit
 	// Minutes after midnight, Europe/Sofia; both nil without quiet hours.
 	QuietFrom, QuietTo *int
 	State              []byte
@@ -76,12 +78,13 @@ func (s *Store) DeleteAlert(ctx context.Context, endpoint string) error {
 	return nil
 }
 
-const alertSelect = `SELECT endpoint, p256dh, auth, sensor_id, lang, limits, quiet_from, quiet_to, state, updated_at
+const alertSelect = `SELECT endpoint, p256dh, auth, sensor_id, lang, limits, quiet_from, quiet_to, state, updated_at,
+       COALESCE((SELECT station_name FROM sensor s WHERE s.sensor_id = alert_subscription.sensor_id), '')
   FROM alert_subscription`
 
 func scanAlert(row pgx.CollectableRow) (AlertSub, error) {
 	var a AlertSub
-	err := row.Scan(&a.Endpoint, &a.P256dh, &a.Auth, &a.SensorID, &a.Lang, &a.Limits, &a.QuietFrom, &a.QuietTo, &a.State, &a.UpdatedAt)
+	err := row.Scan(&a.Endpoint, &a.P256dh, &a.Auth, &a.SensorID, &a.Lang, &a.Limits, &a.QuietFrom, &a.QuietTo, &a.State, &a.UpdatedAt, &a.Station)
 	return a, err
 }
 

@@ -101,7 +101,8 @@ export function createSensorSheet(frame, { closeLabel = '', historyLabel = '', e
 
   // Capture phase, so it runs before mountFullscreen's faux-full Escape handler on the document.
   doc.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape' || !mounted()) return
+    // An open dialog owns its Escape.
+    if (e.key !== 'Escape' || !mounted() || doc.querySelector('dialog[open]')) return
     e.stopPropagation()
     e.preventDefault()
     dismiss()
