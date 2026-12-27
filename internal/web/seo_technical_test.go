@@ -91,10 +91,10 @@ func TestSitemapLastModOnlyWhereDataSupportsIt(t *testing.T) {
 		"https://airbg.org/areas":             "2026-08-09",
 		"https://airbg.org/area/sofia":        "",
 		"https://airbg.org/en/area/sofia":     "",
-		"https://airbg.org/about":             "2026-10-25",
-		"https://airbg.org/about-the-data":    "2026-10-25",
-		"https://airbg.org/en/about":          "2026-10-25",
-		"https://airbg.org/en/about-the-data": "2026-10-25",
+		"https://airbg.org/about":             "2026-12-27",
+		"https://airbg.org/about-the-data":    "2026-12-27",
+		"https://airbg.org/en/about":          "2026-12-27",
+		"https://airbg.org/en/about-the-data": "2026-12-27",
 	}
 	seen := 0
 	for _, u := range doc.URLs {

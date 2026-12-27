@@ -13,12 +13,13 @@ export const SEA_LINKS = {
   eea: 'https://www.eea.europa.eu/en/topics/in-depth/bathing-water',
 }
 
-// Dialog content from the data-t-pollen-info-* texts.
-export function pollenInfoContent(info) {
+// Dialog content from the data-t-pollen-info-* texts; `href` is the localised pollen page, set on the home map only.
+export function pollenInfoContent(info, href) {
   return {
     title: info.title,
     paragraphs: [info.body, info.hourly],
     links: [
+      ...(href ? [{ label: info.linkPage, href, sameTab: true }] : []),
       { label: info.linkThresholds, href: POLLEN_LINKS.thresholds },
       { label: info.linkChart, href: POLLEN_LINKS.chart },
     ],

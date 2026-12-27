@@ -78,6 +78,7 @@ export function readPollenTexts(d) {
       hourly: s('tPollenInfoMean'),
       linkThresholds: s('tPollenInfoLinkThresholds'),
       linkChart: s('tPollenInfoLinkChart'),
+      linkPage: s('tPollenInfoLinkPage'),
     },
   }
 }

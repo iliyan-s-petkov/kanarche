@@ -192,6 +192,7 @@
      data-t-pollen-info-mean="{{.T "pollen.info.hourly"}}"
      data-t-pollen-info-link-thresholds="{{.T "pollen.info.link_thresholds"}}"
      data-t-pollen-info-link-chart="{{.T "pollen.info.link_chart"}}"
+     data-t-pollen-info-link-page="{{.T "pollen_page.link"}}"
      data-t-uv-toggle="{{.T "uv.block.heading"}}"
      data-t-uv-legend="{{.T "uv.map.legend"}}"
      data-t-uv-credit="{{.T "uv.credit"}}"
@@ -490,6 +491,7 @@
 </table>
 </div>
 <p class="pollen-note">{{$.T "pollen.unit_note"}} {{$.T "pollen.note"}}</p>
+<p class="pollen-more"><a class="link" href="{{$.Path "/pollen"}}">{{$.T "pollen_page.link"}}</a></p>
 <p class="pollen-credit"><a class="link" href="{{$.AttributionURL "open-meteo"}}" rel="noopener noreferrer">{{$.PollenCredit}}</a></p>
 </section>
 {{end}}

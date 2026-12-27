@@ -234,7 +234,7 @@ func TestUVPageWithoutData(t *testing.T) {
 }
 
 func TestUVSitemapAndLLMS(t *testing.T) {
-	for want, rr := range map[string]*web.Renderer{"2026-07-14": uvRenderer(t, uvTestNow), "2026-10-25": renderer(t, uvSnapshot())} {
+	for want, rr := range map[string]*web.Renderer{"2026-07-14": uvRenderer(t, uvTestNow), "2026-12-27": renderer(t, uvSnapshot())} {
 		body := fetch(t, rr, "/sitemap.xml").Body.String()
 		for _, prefix := range []string{"", "/en"} {
 			loc := "<loc>" + testBaseURL + prefix + "/uv</loc>"

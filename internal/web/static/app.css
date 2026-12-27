@@ -218,6 +218,9 @@ strong, b { font-weight: var(--weight-emphasis); }
 [data-level="moderate"] .pollen-bar { inline-size: 66%; background: var(--pollen-moderate); }
 [data-level="high"] .pollen-bar { inline-size: 100%; background: var(--pollen-high); }
 .pollen-note, .pollen-credit { font-size: var(--text-caption); color: var(--muted); margin-block-start: var(--space-2); }
+/* /pollen: city rows with tap-sized links, narrow enough for a phone. */
+.pollen-cities th .link { display: inline-block; padding-block: var(--space-2); min-block-size: 44px; box-sizing: border-box; }
+.pollen-cities.pollen-table td { min-inline-size: 0; }
 .pollen-chip { display: inline-block; flex: 0 1 auto; min-inline-size: 0; max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; line-height: calc(var(--control-height) - 2px); padding-inline: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--surface); color: var(--fg); font-size: var(--text-compact); text-decoration: none; white-space: nowrap; }
 .pollen-chip:hover { border-color: var(--accent); }
 /* Map toolbar: picker, status filter, count right-aligned, pollen chip last. */
@@ -2501,7 +2504,7 @@ li:has(> .combobox__group) + li:has(> .combobox__group) { border-block-start: 1p
   .skip { display: inline-flex; align-items: center; min-block-size: 44px; }
   .masthead__link { min-inline-size: 44px; min-block-size: 44px; justify-content: center; }
   .footer__col li > a, .area-links li > a, .home-big-cities li > a, .home-area-links li > a, .areas-directory li > a, .about-toc a,
-  .pollen-credit .link {
+  .pollen-credit .link, .pollen-more .link, .pollen-links .link, .pollen-page > ul .link {
     display: inline-flex; align-items: center; min-block-size: 44px; min-inline-size: 44px;
   }
   /* The trail keeps its one 16px line: padding gives the links room, the negative margin takes it back.

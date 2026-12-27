@@ -96,6 +96,8 @@ type Renderer struct {
 	uv        *uv.Cache
 	uvNow     func() time.Time
 	sitemapUV string
+	// sitemapPollen is the /pollen lastmod in the cached sitemap.
+	sitemapPollen string
 
 	// alertKey is the VAPID public key; empty hides everything about alerts.
 	alertKey string
@@ -173,7 +175,7 @@ func NewRenderer(cat *i18n.Catalogue, holder *snapshot.Holder, cfg config.Config
 
 	// "embed" is parsed with base.gohtml like the rest, and then redefines
 	// "base" itself: it needs base's map partials but none of its chrome.
-	for _, page := range []string{"index", "area", "about", "about_project", "privacy", "licences", "open_data", "terms", "pm", "air_pollution", "ranking", "uv", "build", "bathing", "news_list", "news_post", "error", "embed"} {
+	for _, page := range []string{"index", "area", "about", "about_project", "privacy", "licences", "open_data", "terms", "pm", "air_pollution", "ranking", "uv", "pollen", "build", "bathing", "news_list", "news_post", "error", "embed"} {
 		t, err := template.New("base.gohtml").Funcs(templateFuncs).ParseFS(templateFS,
 			"templates/base.gohtml", "templates/"+page+".gohtml")
 		if err != nil {
@@ -249,6 +251,8 @@ type PageData struct {
 	AreaUV *UVBlock
 	// UV is set on /uv only.
 	UV *UVPage
+	// Pollen is set on /pollen only.
+	Pollen *PollenPage
 	// AreaFAQ is the area page's FAQ, rendered once so the markup and the FAQPage JSON-LD share strings.
 	AreaFAQ *FAQBlock
 	// AreaFacts is the place, network and rank section above the FAQ.

@@ -46,8 +46,10 @@ func TestUVTextsOnOtherPages(t *testing.T) {
 	rr := renderer(t, fixture(t))
 	for path, want := range map[string][]string{
 		"/areas": {`<a href="/uv">UV индекс днес</a></li>
+        <li><a href="/pollen">Прашец днес</a></li>
       </ul>`, ">Open-Meteo вятър и UV индекс<"},
 		"/en/areas": {`<a href="/en/uv">UV index today</a></li>
+        <li><a href="/en/pollen">Pollen today</a></li>
       </ul>`, ">Open-Meteo wind and UV index<"},
 		"/licences":    {"обобщена по райони от Канарче. Прогноза за UV индекса, обобщена по райони от Канарче. "},
 		"/en/licences": {"aggregated per area by Kanarche. UV index forecast, summarised per area by Kanarche. "},

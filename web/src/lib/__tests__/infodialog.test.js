@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest'
+import { readConfig } from '../mapconfig.js'
 import { createInfoDialog, pollenInfoContent, seaInfoContent, POLLEN_LINKS, SEA_LINKS } from '../infodialog.js'
 
 // jsdom has no showModal, so each dialog gets a stand-in that flips `open`.
@@ -75,6 +76,22 @@ describe('pollenInfoContent', () => {
       { label: 'Chart', href: 'https://atmosphere.copernicus.eu/charts/packages/cams_air_quality/products/europe-air-quality-forecast-pollens' },
     ])
     expect(POLLEN_LINKS.chart).toBe(c.links[1].href)
+  })
+})
+
+describe('the link to the pollen page', () => {
+  const info = { title: 'T', body: 'B', hourly: 'H', linkThresholds: 'Limits', linkChart: 'Chart', linkPage: 'Season' }
+  it('comes first and opens in the same tab', () => {
+    const c = pollenInfoContent(info, '/en/pollen')
+    expect(c.links[0]).toEqual({ label: 'Season', href: '/en/pollen', sameTab: true })
+    expect(c.links).toHaveLength(3)
+  })
+  it('reads its address and label from the map element', () => {
+    const el = document.createElement('div')
+    Object.assign(el.dataset, { pollenHref: '/en/pollen', tPollenInfoLinkPage: 'Season' })
+    const cfg = readConfig(el)
+    expect(cfg.pollenHref).toBe('/en/pollen')
+    expect(cfg.t.pollen.info.linkPage).toBe('Season')
   })
 })
 
