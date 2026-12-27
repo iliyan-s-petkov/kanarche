@@ -9,8 +9,8 @@ let component
 let alerts
 let favourite
 
-function open(over = {}, sensor = { id: 7, station: '' }, starred = null) {
-  favourite = { id: starred, toggle: vi.fn((id) => { favourite.id = id }) }
+function open(over = {}, sensor = { id: 7, station: '' }, starred = [], full = false) {
+  favourite = { list: starred, full, has: (id) => starred.includes(id), add: vi.fn() }
   alerts = { on: false, settings: null, save: vi.fn(async () => {}), off: vi.fn(async () => {}), test: vi.fn(async () => {}), ...over }
   component = mount(AlertDialog, { target: document.body, props: { alerts, favourite, t, labels, privacy: '/privacy#alerts', closeLabel: 'Close' } })
   flushSync()
@@ -75,33 +75,34 @@ describe('the alert dialog', () => {
     expect($('dialog').open).toBe(true)
   })
 
-  it.each([[null, 'favourite_ask'], [8, 'favourite_ask favourite_replace']])('asks to add the sensor to the favourites (favourite: %s)', async (starred, question) => {
+  it.each([[[], 'favourite_ask favourite_first'], [[8], 'favourite_ask']])('asks to add the sensor to the favourites (favourites: %s)', async (starred, question) => {
     open({}, undefined, starred)
     expect($('.alert-dialog__ask')).toBeNull()
     await submit()
     expect($('.alert-dialog__question').textContent.trim()).toBe(question)
-    expect(favourite.toggle).not.toHaveBeenCalled()
+    expect(favourite.add).not.toHaveBeenCalled()
     $('.alert-dialog__ask button').click()
     flushSync()
-    expect(favourite.toggle).toHaveBeenCalledExactlyOnceWith(7)
+    expect(favourite.add).toHaveBeenCalledExactlyOnceWith(7, '')
     expect($('.alert-dialog__ask')).toBeNull()
     expect(document.activeElement).toBe($('button[type="submit"]'))
   })
 
   it('leaves the favourite alone after a no', async () => {
-    open({}, undefined, 8)
+    open({}, undefined, [8])
     await submit()
     document.querySelectorAll('.alert-dialog__ask button')[1].click()
     flushSync()
-    expect(favourite.toggle).not.toHaveBeenCalled()
+    expect(favourite.add).not.toHaveBeenCalled()
     expect($('.alert-dialog__ask')).toBeNull()
   })
 
   it.each([
-    ['for the favourite', {}, 7],
-    ['after a failed save', { save: async () => { throw new Error('x') } }, null],
-  ])('does not ask %s', async (_n, over, starred) => {
-    open(over, undefined, starred)
+    ['for a favourite', {}, [8, 7]],
+    ['when the list is full', {}, [8], true],
+    ['after a failed save', { save: async () => { throw new Error('x') } }, []],
+  ])('does not ask %s', async (_n, over, starred, full) => {
+    open(over, undefined, starred, full)
     await submit()
     expect($('.alert-dialog__ask')).toBeNull()
   })

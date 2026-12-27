@@ -22,8 +22,11 @@ import { getViewState } from '../lib/viewstate.svelte.js'
 import { getCompare } from '../lib/compare.svelte.js'
 import { getFreshness } from '../lib/freshness.svelte.js'
 import { getFavourite } from '../lib/favourite.svelte.js'
+import { SOURCES } from '../lib/sourcefilter.svelte.js'
+import { serialiseHash } from '../lib/viewstate.js'
 import { createAlertStore } from '../lib/alerts.svelte.js'
 import AlertDialog from '../components/AlertDialog.svelte'
+import FavouriteDialog from '../components/FavouriteDialog.svelte'
 import { findSensor, getScales, normaliseSensor } from '../lib/sensors.svelte.js'
 import { gaugeModel } from '../lib/gauge.js'
 import { bandName, readBandNames } from '../lib/bandname.js'
@@ -147,6 +150,20 @@ export function mount(el) {
     alerts.dialog.show(bell, { id, station: stationName || '' })
   }
 
+  // Absent on the embed, like the star.
+  const favourites = canStar && d.starred ? mountFavourites(JSON.parse(d.starred), { favourite, vs, d }) : null
+  // Starred: removed at once. Not starred: added, and the list opens on its name.
+  const pressStar = (e) => {
+    const id = vs.sensorId
+    if (id === null) return
+    if (favourite.has(id)) {
+      favourite.remove(id)
+      return
+    }
+    favourite.add(id, findSensor(id)?.stationName)
+    favourites?.show(e.currentTarget, id)
+  }
+
   const props = {
     get open() { return findSensor(vs.sensorId) !== null },
     // Each row carries its own gauge model (SensorPanel stays dumb: it only
@@ -179,8 +196,8 @@ export function mount(el) {
     closeLabel: d.tClose || '',
     favSave: d.tFavSave || '',
     favRemove: d.tFavRemove || '',
-    get favourite() { return vs.sensorId !== null && favourite.id === vs.sensorId },
-    onstar: canStar ? () => { if (vs.sensorId !== null) favourite.toggle(vs.sensorId) } : null,
+    get favourite() { return favourite.has(vs.sensorId) },
+    onstar: canStar ? pressStar : null,
     onbell: alerts ? openAlerts : null,
     // Filled only on the sensor that has the alerts.
     get bellOn() { return !!alerts?.store.on && alerts.store.settings.sensorId === vs.sensorId },
@@ -274,6 +291,20 @@ function mountAlerts({ key, privacy, t }, { favourite, metricLabels, locale, clo
     target: document.body, props: { alerts: store, favourite, t, privacy, labels: metricLabels, closeLabel },
   })
   return { store, dialog, t }
+}
+
+// The list of favourites, one on the page for the same reason as the alert dialog.
+function mountFavourites({ home, t }, { favourite, vs, d }) {
+  const dialog = mountComponent(FavouriteDialog, {
+    target: document.body,
+    props: {
+      favourite, t, sensorLabel: d.tTitle || '', closeLabel: d.tClose || '',
+      href: (sensorId) => home + serialiseHash({ metric: vs.metric, sensorId, sources: new Set(SOURCES), compareIds: [] }, d.metric),
+      onopen: vs.visitSensor,
+    },
+  })
+  favourite.setOpener((from) => dialog.show(from))
+  return dialog
 }
 
 // buildChartSnippet wraps Chart.svelte in a snippet built from vanilla JS via

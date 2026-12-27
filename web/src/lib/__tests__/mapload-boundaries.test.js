@@ -18,6 +18,7 @@ vi.mock('../mapdata.js', () => ({
 vi.mock('../idle.js', () => ({ whenRenderSettled: () => Promise.resolve() }))
 vi.mock('../placement.js', () => ({
   locateVisitor: vi.fn(), openDeepLinkedSensor: vi.fn(), placeVisitor: vi.fn(), prefetchPlacement: vi.fn(), LOCATE_TIMEOUT_MS: 1,
+  showHashSensor: vi.fn(), noteMissingSensor: vi.fn(),
 }))
 vi.mock('../mapstyle.js', () => ({ addBasemapOverlay: vi.fn() }))
 vi.mock('../mapwind-lazy.js', () => ({ setWind: vi.fn(async () => true), refreshWind: vi.fn() }))

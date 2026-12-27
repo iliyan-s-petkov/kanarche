@@ -361,7 +361,7 @@
      data-t-station-code="{{.T "panel.station.code"}}"
      data-t-station-type="{{.T "panel.station.type"}}"
      data-t-station-area="{{.T "panel.station.area"}}"
-     {{template "bandLabels" .}}{{with .AlertsAttr}} data-alerts="{{.}}"{{end}}></div>{{end}}
+     {{template "bandLabels" .}}{{with .FavouritesAttr}} data-starred="{{.}}"{{end}}{{with .AlertsAttr}} data-alerts="{{.}}"{{end}}></div>{{end}}
 
 {{/* The six band names, as words beside every colour (EAQI labels, band.* keys). */}}
 {{define "bandLabels"}}data-t-band-good="{{.T "band.good"}}"

@@ -12,7 +12,7 @@ import { setSensors, findSensor } from '../sensors.svelte.js'
 import { getViewState, resetViewStateForTests } from '../viewstate.svelte.js'
 import { ALERTS_KEY } from '../alerts.js'
 import { FAVOURITE_KEY } from '../favourite.js'
-import { resetFavouriteForTests } from '../favourite.svelte.js'
+import { getFavourite, resetFavouriteForTests } from '../favourite.svelte.js'
 
 const BODY = {
   sensors: {
@@ -62,7 +62,8 @@ function page({ embed = false, alerts = false } = {}) {
   Object.assign(host.dataset, {
     metrics: 'P1,P2,temperature,humidity', metricLabels: 'PM10,PM2.5,Temperature,Humidity',
     metric: 'P2', period: '24h', tTitle: 'Sensor', tClose: 'Close', tNoValue: 'no data',
-    tFavSave: 'Save as my sensor', tFavRemove: 'Remove my sensor',
+    tFavSave: 'Add to favourites', tFavRemove: 'Remove from favourites',
+    starred: JSON.stringify({ home: '/en/', t: { title: 'Favourites', added: 'Added {name}.', full: 'full' } }),
   })
   if (alerts) host.dataset.alerts = JSON.stringify({ key: 'k', privacy: '/privacy#alerts', t: { bell: 'Alerts for this sensor' } })
   document.body.append(shell, host)
@@ -82,6 +83,8 @@ describe('the favourite star', () => {
   beforeEach(() => {
     vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})))
     Element.prototype.scrollIntoView = vi.fn()
+    HTMLDialogElement.prototype.showModal = function () { this.open = true }
+    HTMLDialogElement.prototype.close = function () { this.open = false; this.dispatchEvent(new Event('close')) }
     resetViewStateForTests()
     resetFavouriteForTests()
     stubStorage()
@@ -106,7 +109,7 @@ describe('the favourite star', () => {
     expect(ctx.host.querySelector('header .panel-actions .panel-star')).toBeTruthy()
   })
 
-  it('toggles and stores only the id', async () => {
+  it('adds and asks for a name, then removes at once', async () => {
     stubViewport(false)
     ctx = page()
     ctx.vs.openSensor(101)
@@ -114,13 +117,41 @@ describe('the favourite star', () => {
     const star = stars()[0]
     star.click()
     await settle()
-    expect(localStorage.getItem(FAVOURITE_KEY)).toBe('101')
+    expect(localStorage.getItem(FAVOURITE_KEY)).toBe('[{"id":101,"name":""}]')
+    expect(document.querySelector('.fav-list input')).toBe(document.activeElement)
+    document.querySelector('.fav-dialog .alert-dialog__close').click()
+    await settle()
     expect(stars()[0].getAttribute('aria-pressed')).toBe('true')
-    expect(stars()[0].getAttribute('aria-label')).toBe('Remove my sensor')
+    expect(stars()[0].getAttribute('aria-label')).toBe('Remove from favourites')
     stars()[0].click()
     await settle()
     expect(localStorage.getItem(FAVOURITE_KEY)).toBeNull()
+    expect(document.querySelector('.fav-dialog')).toBeNull()
     expect(stars()[0].getAttribute('aria-pressed')).toBe('false')
+  })
+
+  it('at ten favourites it opens the list and adds nothing', async () => {
+    const ten = JSON.stringify(Array.from({ length: 10 }, (_, i) => ({ id: i + 1, name: '' })))
+    localStorage.setItem(FAVOURITE_KEY, ten)
+    stubViewport(false)
+    ctx = page()
+    ctx.vs.openSensor(101)
+    await settle()
+    stars()[0].click()
+    await settle()
+    expect(localStorage.getItem(FAVOURITE_KEY)).toBe(ten)
+    expect(document.querySelector('.fav-dialog [role="status"]').textContent.trim()).toBe('full')
+    expect(stars()[0].getAttribute('aria-pressed')).toBe('false')
+  })
+
+  it('the list links keep the metric of the page', async () => {
+    localStorage.setItem(FAVOURITE_KEY, '[{"id":102,"name":"Home"}]')
+    stubViewport(false)
+    ctx = page()
+    ctx.vs.setMetric('humidity')
+    getFavourite().open(document.body)
+    await settle()
+    expect(document.querySelector('.fav-list a').getAttribute('href')).toBe('/en/#metric=humidity&sensor=102')
   })
 
   it('shows pressed only on the starred sensor', async () => {
@@ -183,7 +214,7 @@ describe('the favourite star', () => {
     expect(ctx.host.querySelector('.panel-star')).toBeNull()
     dock.querySelector('.panel-star').click()
     await settle()
-    expect(localStorage.getItem(FAVOURITE_KEY)).toBe('101')
+    expect(localStorage.getItem(FAVOURITE_KEY)).toBe('[{"id":101,"name":""}]')
     expect(stars()).toHaveLength(1)
   })
 

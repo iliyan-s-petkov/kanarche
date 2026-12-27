@@ -171,3 +171,18 @@ func (p PageData) rankingSpark(w *snapshot.Week, top float64) template.HTML {
 		`<path class="ranking-line" d="` + path.String() + `"/>` +
 		`<circle class="ranking-dot" cx="` + endX + `" cy="` + endY + `" r="4"/></svg>`)
 }
+
+// TrendHTML is the row's label. The word carries the meaning and the arrow is hidden from screen readers.
+func (p PageData) TrendHTML(row AreaRow) template.HTML {
+	icon := map[string]string{snapshot.TrendBetter: "↓", snapshot.TrendStable: "=", snapshot.TrendWorse: "↑"}[row.Trend]
+	if icon == "" {
+		return template.HTML(`<span class="trend nodata">` + htmlEscape(p.T("ranking.no_data")) + `</span>`)
+	}
+	return template.HTML(`<span class="trend trend--` + row.Trend + `"><span class="trend__icon" aria-hidden="true">` + icon + `</span>` +
+		htmlEscape(p.T("areas.trend."+row.Trend)) + `</span>`)
+}
+
+// TrendSort is the row's key in the trend column: worse 1, stable 0, better -1, empty without a trend.
+func (r AreaRow) TrendSort() string {
+	return map[string]string{snapshot.TrendWorse: "1", snapshot.TrendStable: "0", snapshot.TrendBetter: "-1"}[r.Trend]
+}

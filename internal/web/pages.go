@@ -161,6 +161,10 @@ func (rr *Renderer) handleIndex(w http.ResponseWriter, r *http.Request) {
 		// Only on /areas, per §3 of the SEO6 plan: it keeps / — the worst LCP
 		// on the site — from paying for 79 extra links it does not render.
 		data.Directory = rr.buildDirectory(snap, lang)
+		if first, ok := rankingWeek(snap); ok {
+			from, to := data.rankingDates(first)
+			data.TrendLine = strings.NewReplacer("{from}", from, "{to}", to).Replace(data.T("areas.trend.line"))
+		}
 		data.Crumbs = []Crumb{
 			{Name: data.T("area.breadcrumb.home"), URL: data.Path("/")},
 			{Name: data.T("nav.areas"), URL: data.Path("/areas"), Current: true},
@@ -471,6 +475,7 @@ func (rr *Renderer) handleEmbed(w http.ResponseWriter, r *http.Request) {
 	// three pages that mount it — see PanelHostClass and "sensorCardHost".
 	data.PanelHostClass = "embed__panel"
 	data.alertKey = ""
+	data.noFavourites = true
 
 	query := r.URL.Query()
 	if metric := query.Get("metric"); slices.Contains(data.Metrics, metric) {
@@ -566,6 +571,7 @@ func (rr *Renderer) rowFrom(meta snapshot.AreaMeta, lang string) AreaRow {
 		Source: meta.Source, BySource: meta.BySource,
 		HeadlineSource: meta.HeadlineSource, HeadlineSources: meta.HeadlineSources,
 		ParentSlug: meta.ParentSlug, Day: meta.Day, Day24Mean: meta.Day24Mean, WHODays: meta.WHODays, YearProfile: meta.YearProfile,
+		Trend: meta.Week.Trend(),
 	}
 }
 

@@ -63,6 +63,8 @@ func TestSensorCardHostIsByteIdenticalAcrossPages(t *testing.T) {
 	}
 }
 
+const starredGolden = `data-starred="{&#34;home&#34;:&#34;/en/&#34;,&#34;t&#34;:{&#34;added&#34;:&#34;Added to favourites: {name}.&#34;,&#34;empty&#34;:&#34;You have no favourite sensors.&#34;,&#34;first&#34;:&#34;The map opens here&#34;,&#34;full&#34;:&#34;You can have up to 10 favourite sensors. Remove one to add a new one.&#34;,&#34;moved&#34;:&#34;{name}: place {n} of {total}.&#34;,&#34;name&#34;:&#34;Name&#34;,&#34;name_hint&#34;:&#34;Up to 30 characters. You can leave the field empty.&#34;,&#34;note&#34;:&#34;The map opens on the first sensor in the list. The list is kept only in this browser.&#34;,&#34;remove&#34;:&#34;Remove \&#34;{name}\&#34; from favourites&#34;,&#34;removed&#34;:&#34;Removed from favourites: {name}.&#34;,&#34;rename&#34;:&#34;Rename \&#34;{name}\&#34;&#34;,&#34;save&#34;:&#34;Save&#34;,&#34;title&#34;:&#34;Favourites&#34;,&#34;unsaved&#34;:&#34;The browser did not allow the list to be saved. You will see it while the page is open.&#34;,&#34;up&#34;:&#34;Move \&#34;{name}\&#34; up&#34;}}"`
+
 const indexHostGolden = `<div class="place-host place-host--docked" data-island="panel"
      data-metrics="C6H6,CO,NO2,NOX,O3,P1,P2,SO2,humidity,noise_LA_max,noise_LAeq,pressure,temperature"
      data-metric-labels="Benzene,Carbon monoxide,Nitrogen dioxide,Nitrogen oxides,Ozone,PM10,PM2.5,Sulphur dioxide,Humidity,Noise (max),Noise (LAeq),Pressure,Temperature"
@@ -72,8 +74,8 @@ const indexHostGolden = `<div class="place-host place-host--docked" data-island=
      data-compare-colour="#8a3ffc"
      data-t-title="Sensor"
      data-t-close="Close"
-     data-t-fav-save="Save as my sensor"
-     data-t-fav-remove="Remove my sensor"
+     data-t-fav-save="Add to favourites"
+     data-t-fav-remove="Remove from favourites"
      data-t-no-value="no reading"
      data-t-aqi="AQI (EU)"
      data-t-who-badge="{ratio}× WHO over 24 h"
@@ -139,7 +141,7 @@ const indexHostGolden = `<div class="place-host place-host--docked" data-island=
      data-t-band-moderate="moderate"
      data-t-band-poor="poor"
      data-t-band-very-poor="very poor"
-     data-t-band-extremely-poor="extremely poor"></div>`
+     data-t-band-extremely-poor="extremely poor" ` + starredGolden + `></div>`
 
 const areaHostGolden = `<div class="place-host" data-island="panel"
      data-metrics="C6H6,CO,NO2,NOX,O3,P1,P2,SO2,humidity,noise_LA_max,noise_LAeq,pressure,temperature"
@@ -150,8 +152,8 @@ const areaHostGolden = `<div class="place-host" data-island="panel"
      data-compare-colour="#8a3ffc"
      data-t-title="Sensor"
      data-t-close="Close"
-     data-t-fav-save="Save as my sensor"
-     data-t-fav-remove="Remove my sensor"
+     data-t-fav-save="Add to favourites"
+     data-t-fav-remove="Remove from favourites"
      data-t-no-value="no reading"
      data-t-aqi="AQI (EU)"
      data-t-who-badge="{ratio}× WHO over 24 h"
@@ -217,7 +219,7 @@ const areaHostGolden = `<div class="place-host" data-island="panel"
      data-t-band-moderate="moderate"
      data-t-band-poor="poor"
      data-t-band-very-poor="very poor"
-     data-t-band-extremely-poor="extremely poor"></div>`
+     data-t-band-extremely-poor="extremely poor" ` + starredGolden + `></div>`
 
 const embedHostGolden = `<div class="place-host embed__panel" data-island="panel"
      data-metrics="C6H6,CO,NO2,NOX,O3,P1,P2,SO2,humidity,noise_LA_max,noise_LAeq,pressure,temperature"
@@ -228,8 +230,8 @@ const embedHostGolden = `<div class="place-host embed__panel" data-island="panel
      data-compare-colour="#8a3ffc"
      data-t-title="Sensor"
      data-t-close="Close"
-     data-t-fav-save="Save as my sensor"
-     data-t-fav-remove="Remove my sensor"
+     data-t-fav-save="Add to favourites"
+     data-t-fav-remove="Remove from favourites"
      data-t-no-value="no reading"
      data-t-aqi="AQI (EU)"
      data-t-who-badge="{ratio}× WHO over 24 h"

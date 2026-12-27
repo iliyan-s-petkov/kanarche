@@ -11,7 +11,7 @@ var alertTexts = []string{
 	"on", "save", "test", "off", "note", "storage", "privacy",
 	"ios", "blocked", "unsupported", "limit_error", "quiet_error", "save_error", "test_error",
 	"test_sent", "push_blocked", "push_blocked_brave",
-	"elsewhere", "favourite_ask", "favourite_replace", "favourite_add", "favourite_no",
+	"elsewhere", "favourite_ask", "favourite_first", "favourite_add", "favourite_no",
 }
 
 // SetAlertKey turns the bell, the manifest link and the privacy section on.

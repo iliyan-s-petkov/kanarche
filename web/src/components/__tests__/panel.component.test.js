@@ -208,16 +208,16 @@ describe('SensorPanel.svelte favourite star', () => {
   const star = (target) => target.querySelector('button.panel-star')
 
   it('is a pressed-state toggle named for what the next click does', () => {
-    const off = render({ favourite: false, favSave: 'Save as my sensor', favRemove: 'Remove my sensor', onstar: () => {} })
+    const off = render({ favourite: false, favSave: 'Add to favourites', favRemove: 'Remove from favourites', onstar: () => {} })
     expect(star(off).getAttribute('aria-pressed')).toBe('false')
-    expect(star(off).getAttribute('aria-label')).toBe('Save as my sensor')
-    expect(star(off).getAttribute('title')).toBe('Save as my sensor')
+    expect(star(off).getAttribute('aria-label')).toBe('Add to favourites')
+    expect(star(off).getAttribute('title')).toBe('Add to favourites')
     expect(star(off).textContent).toBe('\u2606')
     unmount(component)
 
-    const on = render({ favourite: true, favSave: 'Save as my sensor', favRemove: 'Remove my sensor', onstar: () => {} })
+    const on = render({ favourite: true, favSave: 'Add to favourites', favRemove: 'Remove from favourites', onstar: () => {} })
     expect(star(on).getAttribute('aria-pressed')).toBe('true')
-    expect(star(on).getAttribute('aria-label')).toBe('Remove my sensor')
+    expect(star(on).getAttribute('aria-label')).toBe('Remove from favourites')
     expect(star(on).textContent).toBe('\u2605')
   })
 

@@ -395,6 +395,8 @@ type PageData struct {
 	// HasRanking shows the links to /ranking, Ranking is that page's content.
 	HasRanking bool
 	Ranking    *Ranking
+	// TrendLine says which two weeks the /areas labels compare. Empty hides the labels.
+	TrendLine string
 	// HomeDistricts and HomeCapitals feed the home area-links block, each sorted by name.
 	HomeDistricts, HomeCapitals []AreaRow
 	// FacebookURL and LinkedInURL are the optional footer profiles; empty hides the icon.
@@ -404,6 +406,8 @@ type PageData struct {
 	rateLimit   config.RateLimit
 	feedbackURL string
 	alertKey    string
+	// noFavourites is set by the embed, a third-party frame that keeps no list.
+	noFavourites bool
 
 	cat *i18n.Catalogue
 	// sofiaLoc is the zone the area sentences' {time} placeholders are
@@ -414,6 +418,8 @@ type PageData struct {
 }
 
 type AreaRow struct {
+	// Trend is snapshot.Week.Trend, empty when there is nothing to compare.
+	Trend       string
 	Slug        string
 	Name        string
 	Kind        string
