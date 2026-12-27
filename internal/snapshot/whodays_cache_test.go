@@ -18,7 +18,7 @@ type fakeWHO struct {
 	block chan struct{}
 }
 
-func (f *fakeWHO) fetch(ctx context.Context, since time.Time) (map[string][]store.Point, error) {
+func (f *fakeWHO) fetch(ctx context.Context, since time.Time) (map[string][]store.Point, map[string][]store.SensorDay, error) {
 	f.mu.Lock()
 	f.calls++
 	err, block := f.err, f.block
@@ -27,9 +27,9 @@ func (f *fakeWHO) fetch(ctx context.Context, since time.Time) (map[string][]stor
 		<-block
 	}
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	return map[string][]store.Point{"sofia": {dayPoint(1, 40), dayPoint(2, 3)}}, nil
+	return map[string][]store.Point{"sofia": {dayPoint(1, 40), dayPoint(2, 3)}}, nil, nil
 }
 
 func (f *fakeWHO) count() int {

@@ -527,6 +527,12 @@ type Point struct {
 	Value float64
 }
 
+// SensorDay lists the sensors behind one area's value on one day.
+type SensorDay struct {
+	Time time.Time
+	IDs  []int64
+}
+
 // citizenMark tags the per-sensor subquery citizenFirst rewrites. A bare
 // "(SELECT" would also match notFaulty's.
 const citizenMark = "/*citizen-first*/"
@@ -764,16 +770,27 @@ SELECT slug, b, percentile_cont(0.5) WITHIN GROUP (ORDER BY v)
 // filter.
 var allAreaHourlySeriesSQL = `
 SELECT slug, b, percentile_cont(0.5) WITHIN GROUP (ORDER BY v)
-  FROM ` + citizenFirst(citizenMark+`(SELECT a.slug, `+bucketed("h.bucket", 3)+` AS b, h.sensor_id, COALESCE(sum(h.avg_value * h.sample_count) / NULLIF(sum(h.sample_count), 0), avg(h.avg_value)) AS v
+  FROM ` + allAreaHourlyPerSensorSQL + `
+ GROUP BY slug, b
+ ORDER BY slug, b
+ LIMIT $4`
+
+// allAreaDailySeriesSQL adds the sensors behind each bucket from $7 on, and NULL before it.
+var allAreaDailySeriesSQL = `
+SELECT slug, b, percentile_cont(0.5) WITHIN GROUP (ORDER BY v),
+       array_agg(sensor_id) FILTER (WHERE b >= $7::timestamptz)
+  FROM ` + allAreaHourlyPerSensorSQL + `
+ GROUP BY slug, b
+ ORDER BY slug, b
+ LIMIT $4`
+
+var allAreaHourlyPerSensorSQL = citizenFirst(citizenMark+`(SELECT a.slug, `+bucketed("h.bucket", 3)+` AS b, h.sensor_id, COALESCE(sum(h.avg_value * h.sample_count) / NULLIF(sum(h.sample_count), 0), avg(h.avg_value)) AS v
           FROM reading_hourly h
           JOIN area_sensor asx ON asx.sensor_id = h.sensor_id
           JOIN area a          ON a.slug = asx.area_slug
          WHERE h.metric = $1
            AND h.bucket >= $2
-         GROUP BY a.slug, b, h.sensor_id) per_sensor`, "slug", 5, 1, 6) + `
- GROUP BY slug, b
- ORDER BY slug, b
- LIMIT $4`
+         GROUP BY a.slug, b, h.sensor_id) per_sensor`, "slug", 5, 1, 6)
 
 // AllAreaSeriesRowLimit caps AllAreaSeries's row count; see
 // README.md#allareaseriess-row-limit.
@@ -786,63 +803,77 @@ const AllAreaSeriesRowLimit = 200_000
 // protects the public /series endpoint; only snapshot.Build calls this, and a
 // cancelled read here costs the whole snapshot.
 func (s *Store) AllAreaSeries(ctx context.Context, metric string, since time.Time, hourly bool, bucket time.Duration) (map[string][]Point, error) {
-	return s.allAreaSeries(ctx, metric, since, hourly, bucket, 0)
+	series, _, err := s.allAreaSeries(ctx, metric, since, nil, hourly, bucket, 0)
+	return series, err
 }
 
 // WHODaysTimeout bounds the once-a-day year-long daily read; it is longer than seriesTimeout because it runs rarely.
 const WHODaysTimeout = 120 * time.Second
 
 // AllAreaDailySeries is AllAreaSeries over the hourly rollup with WHODaysTimeout instead of the series timeout.
-func (s *Store) AllAreaDailySeries(ctx context.Context, metric string, since time.Time, bucket time.Duration) (map[string][]Point, error) {
-	return s.allAreaSeries(ctx, metric, since, true, bucket, WHODaysTimeout)
+// The second map lists the sensors behind each bucket from sensorsSince on.
+func (s *Store) AllAreaDailySeries(ctx context.Context, metric string, since, sensorsSince time.Time, bucket time.Duration) (map[string][]Point, map[string][]SensorDay, error) {
+	return s.allAreaSeries(ctx, metric, since, &sensorsSince, true, bucket, WHODaysTimeout)
 }
 
-// allAreaSeries runs under the pool's default statement_timeout when timeout is 0.
-func (s *Store) allAreaSeries(ctx context.Context, metric string, since time.Time, hourly bool, bucket, timeout time.Duration) (map[string][]Point, error) {
+// allAreaSeries runs under the pool's default statement_timeout when timeout is 0. sensorsSince needs hourly.
+func (s *Store) allAreaSeries(ctx context.Context, metric string, since time.Time, sensorsSince *time.Time, hourly bool, bucket, timeout time.Duration) (map[string][]Point, map[string][]SensorDay, error) {
 	// A transaction only so statement_timeout can be scoped: set_config's local
 	// flag is transaction-scoped. Rolled back rather than committed — nothing is
 	// written, and a rollback of a read-only transaction is the cheaper of the two.
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("store: begin all area series: %w", err)
+		return nil, nil, fmt.Errorf("store: begin all area series: %w", err)
 	}
 	defer tx.Rollback(ctx)
 
 	if timeout > 0 {
 		if err := db.SetLocalStatementTimeout(ctx, tx, db.StatementTimeoutValue(timeout)); err != nil {
-			return nil, fmt.Errorf("store: all area series timeout: %w", err)
+			return nil, nil, fmt.Errorf("store: all area series timeout: %w", err)
 		}
 	}
 
 	var rows pgx.Rows
-	if hourly {
+	switch {
+	case sensorsSince != nil:
+		rows, err = tx.Query(ctx, allAreaDailySeriesSQL, metric, since, bucket.Seconds(), AllAreaSeriesRowLimit, s.cfg.CoverageThreshold, s.officialCutoff(), *sensorsSince)
+	case hourly:
 		rows, err = tx.Query(ctx, allAreaHourlySeriesSQL, metric, since, bucket.Seconds(), AllAreaSeriesRowLimit, s.cfg.CoverageThreshold, s.officialCutoff())
-	} else {
+	default:
 		rows, err = tx.Query(ctx, allAreaRawSeriesSQL, metric, since, usableQuality, bucket.Seconds(), AllAreaSeriesRowLimit, s.cfg.CoverageThreshold, s.officialCutoff())
 	}
 	if err != nil {
-		return nil, fmt.Errorf("store: all area series for %q: %w", metric, err)
+		return nil, nil, fmt.Errorf("store: all area series for %q: %w", metric, err)
 	}
 	defer rows.Close()
 
 	out := make(map[string][]Point)
+	sensors := make(map[string][]SensorDay)
 	var n int
 	for rows.Next() {
 		var (
 			slug string
 			p    Point
+			ids  []int64
 		)
-		if err := rows.Scan(&slug, &p.Time, &p.Value); err != nil {
-			return nil, fmt.Errorf("store: scan all area series: %w", err)
+		dest := []any{&slug, &p.Time, &p.Value}
+		if sensorsSince != nil {
+			dest = append(dest, &ids)
+		}
+		if err := rows.Scan(dest...); err != nil {
+			return nil, nil, fmt.Errorf("store: scan all area series: %w", err)
 		}
 		out[slug] = append(out[slug], p)
+		if len(ids) > 0 {
+			sensors[slug] = append(sensors[slug], SensorDay{p.Time, ids})
+		}
 		n++
 	}
 	if err := rows.Err(); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	warnAtAllAreaSeriesRowLimit(n, metric)
-	return out, nil
+	return out, sensors, nil
 }
 
 // warnAtAllAreaSeriesRowLimit logs a possible silent truncation; see
