@@ -44,6 +44,7 @@ import { getViewState, resetViewStateForTests } from '../../lib/viewstate.svelte
 // what stops "the attribute is rendered" from silently drifting away from
 // "the attribute is read".
 const PANEL_ATTR_FIXTURES = {
+  starred: '', // favouritestar.test.js has it on
   alerts: '', // off, as without a server key; favouritestar.test.js has it on
   metrics: 'P1,P2',
   metricLabels: 'PM10,PM2.5',
@@ -53,8 +54,8 @@ const PANEL_ATTR_FIXTURES = {
   compareColour: '#8a3ffc',
   tTitle: 'Sensor',
   tClose: 'Close this panel',
-  tFavSave: 'Save as my sensor',
-  tFavRemove: 'Remove my sensor',
+  tFavSave: 'Add to favourites',
+  tFavRemove: 'Remove from favourites',
   tNoValue: 'no reading',
   tAqi: 'AQI (EU)',
   tWhoBadge: '{ratio}× WHO over 24 h',

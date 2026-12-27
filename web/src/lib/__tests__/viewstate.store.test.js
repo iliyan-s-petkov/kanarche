@@ -217,6 +217,20 @@ describe('onHashSensorChange', () => {
   })
 })
 
+describe('visitSensor', () => {
+  it('tells the listeners only when the sensor is the open one, which changes no hash', () => {
+    history.replaceState(null, '', '/#sensor=5')
+    const vs = createViewState(opts)
+    const seen = vi.fn()
+    vs.onHashSensorChange(seen)
+    vs.visitSensor(6)
+    expect(seen).not.toHaveBeenCalled()
+    vs.visitSensor(5)
+    expect(seen).toHaveBeenCalledExactlyOnceWith(5)
+    vs.destroy()
+  })
+})
+
 describe('compared sensors', () => {
   it('replaces the history entry', () => {
     history.replaceState(null, '', '/#sensor=5')

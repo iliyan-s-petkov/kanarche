@@ -30,6 +30,7 @@ const GLYPHS = {
   in: ['M8 3.25v9.5', 'M3.25 8h9.5'],
   out: ['M3.25 8h9.5'],
   reset: ['M1.75 3.25h12.5v9.5H1.75z', 'M8 3.25v9.5', 'M1.75 8h12.5'],
+  star: ['M8 1.75l1.9 3.95 4.35.6-3.15 3 .75 4.3L8 11.55 4.15 13.6l.75-4.3-3.15-3 4.35-.6z'],
   // The crosshair every map uses for "where am I": a ring with four ticks
   // breaking out of it. Not a pin — a pin is a place someone chose, and this
   // button is about the reader's own position.
@@ -175,6 +176,25 @@ export function mountLocate(frame, { label }) {
   button.appendChild(icon(GLYPHS.locate, 'map-locate__ico'))
   frame.appendChild(button)
   return button
+}
+
+// followFavourites keeps a star button in the rail while the visitor has favourites.
+export function followFavourites(rail, before, { label, store }) {
+  const button = document.createElement('button')
+  button.type = 'button'
+  button.className = 'map-fav'
+  button.title = label
+  button.setAttribute('aria-label', label)
+  button.setAttribute('aria-haspopup', 'dialog')
+  button.appendChild(icon(GLYPHS.star, 'map-fav__ico'))
+  button.addEventListener('click', () => store.open(button))
+  // Inserting it again would drop its focus.
+  const sync = () => {
+    if (!store.canOpen || !store.list.length) button.remove()
+    else if (!button.isConnected) rail.insertBefore(button, before)
+  }
+  sync()
+  return store.onChange(sync)
 }
 
 // mountReset builds the rail's reset-view button, unwired: installZoom gives it the camera.

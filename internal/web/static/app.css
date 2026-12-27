@@ -547,7 +547,7 @@ strong, b { font-weight: var(--weight-emphasis); }
 /* The visible route to the data table; the link keeps a 24px target. */
 .map-data-link { margin: var(--space-1) 0 0; padding-inline: var(--gutter); }
 .map-data-link .link { display: inline-block; min-block-size: 24px; line-height: 24px; }
-/* Top-right rail: zoom in/out, compass, full screen, reset view, locate. */
+/* Top-right rail: zoom in/out, compass, full screen, reset view, favourites (home, when there are any), locate. */
 .map-rail {
   position: absolute; z-index: 3;
   inset-block-start: var(--space-2); inset-inline-end: var(--space-2);
@@ -555,14 +555,14 @@ strong, b { font-weight: var(--weight-emphasis); }
 }
 .map-rail:has(.map-orient__panel:not([hidden])) { z-index: 7; }
 .map-rail > .map__full, .map-rail > .map-zoom { position: static; }
-.map-locate, .map-reset {
+.map-locate, .map-fav, .map-reset {
   display: inline-flex; align-items: center; justify-content: center;
   inline-size: 40px; block-size: 40px;
   background: var(--bg); border: 0; border-radius: var(--radius); box-shadow: var(--elev-raised);
   padding: 0; color: var(--fg); cursor: pointer; text-decoration: none;
 }
-.map-locate:hover, .map-reset:hover { background: var(--surface); }
-.map-locate:focus-visible, .map-reset:focus-visible { box-shadow: var(--focus-ring); }
+.map-locate:hover, .map-fav:hover, .map-reset:hover { background: var(--surface); }
+.map-locate:focus-visible, .map-fav:focus-visible, .map-reset:focus-visible { box-shadow: var(--focus-ring); }
 /* First-visit tip left of the locate button, the rail's last item; arrow points right at it. */
 .map-locate-hint {
   position: absolute; z-index: 3; inset-block-end: 0; inset-inline-end: calc(100% + var(--space-2));
@@ -839,6 +839,23 @@ strong, b { font-weight: var(--weight-emphasis); }
 .alert-dialog__actions, .alert-dialog__answers { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .alert-dialog__actions, .alert-dialog__ask { margin-block-end: var(--space-3); }
 .alert-dialog__ask { padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius); }
+/* The favourites list in the same dialog (components/FavouriteDialog.svelte). */
+.fav-list { list-style: none; margin: 0 0 var(--space-3); padding: 0; }
+.fav-list li { border-block-end: 1px solid var(--border-faint); }
+.fav-list__row { display: flex; align-items: center; min-block-size: 56px; }
+.fav-list__open {
+  flex: 1; min-inline-size: 0; display: flex; flex-direction: column; justify-content: center; min-block-size: 56px;
+  border-radius: var(--radius-sm); color: var(--fg); text-decoration: none; overflow-wrap: anywhere;
+}
+.fav-list__open:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.fav-list__open b { font-size: var(--text-body); font-weight: var(--weight-emphasis); text-decoration: underline; text-underline-offset: 3px; }
+.fav-list__open small { color: var(--fg-2); font-size: .82rem; }
+.fav-list__edit { padding-block: var(--space-2) var(--space-3); }
+.fav-list__edit label { display: block; font-weight: var(--weight-emphasis); margin-block-end: var(--space-1); }
+.fav-list__field { display: flex; gap: var(--space-2); }
+.alert-dialog .fav-list__field input { flex: 1; min-inline-size: 0; min-block-size: 44px; box-sizing: border-box; font-size: 16px; }
+.fav-list__field .btn { min-block-size: 44px; }
+.fav-list__edit .alert-dialog__small { margin: var(--space-1) 0 0; }
 /* Phones: card scrolls in under the masthead; title row stays pinned. */
 @media (hover: none) {
   .sensor-panel { scroll-margin-block-start: calc(var(--masthead-h) + var(--space-2)); }
@@ -1765,7 +1782,7 @@ body:has(.map:fullscreen, .map--faux-full, .map-sensor-sheet) .back-to-top { dis
   .map-shell .scale--onmap[open] { position: absolute; inset-block-end: calc(100% + var(--space-2)); inset-inline-start: 0; }
 
   /* Every overlay button is a real touch target, not the kit's 32px square. */
-  .map__layers, .map__full, .map-locate, .map-reset, .map-orient__btn, .map-zoom button {
+  .map__layers, .map__full, .map-locate, .map-fav, .map-reset, .map-orient__btn, .map-zoom button {
     inline-size: 44px; block-size: 44px; min-block-size: 44px;
   }
   /* 24px glyph, 44px target. */
@@ -2001,6 +2018,9 @@ body:has(.map:fullscreen, .map--faux-full, .map-sensor-sheet) .back-to-top { dis
   .map-shell { --rail-w: 140px; }
   .map-rail { display: grid; grid-template-columns: repeat(3, auto); gap: var(--space-1); justify-items: end; }
   .map-rail > .map-zoom { display: contents; }
+  /* The favourites button makes seven: rows of four keep the rail at two rows. */
+  .map-shell:has(.map-fav) { --rail-w: 188px; }
+  .map-rail:has(> .map-fav) { grid-template-columns: repeat(4, auto); }
   .frame:has(> .page-head:not(.page-head--compact)) > .notice,
   .frame:has(> .page-head:not(.page-head--compact)) > .map-shell,
   .frame:has(> .page-head:not(.page-head--compact)) > .scroll-cue,
@@ -2516,7 +2536,7 @@ li:has(> .combobox__group) + li:has(> .combobox__group) { border-block-start: 1p
     content: ''; position: absolute; inset: min(0px, calc((100% - 44px) / 2));
   }
   /* The rail and the attribution button stay 44px past the 672px phone cut-off (landscape phones). */
-  .map__layers, .map__full, .map-locate, .map-reset, .map-orient__btn, .map-zoom button,
+  .map__layers, .map__full, .map-locate, .map-fav, .map-reset, .map-orient__btn, .map-zoom button,
   .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib-button {
     inline-size: 44px; block-size: 44px; min-block-size: 44px;
     background-repeat: no-repeat; background-position: center;

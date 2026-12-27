@@ -2,8 +2,9 @@
 //
 // The map's control layout: one rail top-right, one bar along the bottom,
 // the wind note inside the layers panel.
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { mountChrome } from '../chrome.js'
+import { getFavourite, resetFavouriteForTests } from '../favourite.svelte.js'
 
 const cfg = (over = {}) => ({
   t: {
@@ -15,6 +16,7 @@ const cfg = (over = {}) => ({
     orientNorth: 'North',
     tableLink: 'Data table',
     locateButton: 'Find me',
+    favourites: 'Favourites',
     layersButton: 'Layers',
   },
   noDataColour: '#999',
@@ -88,6 +90,46 @@ describe('the control rail', () => {
     mountChrome(el, cfg())
     expect(el.querySelector('.map-table')).toBeNull()
     expect(el.querySelector('.map-rail a')).toBeNull()
+  })
+})
+
+describe('the favourites button', () => {
+  const kinds = (el) => [...el.querySelector('.map-rail').children].map(kind)
+  beforeEach(() => {
+    vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {}, removeItem: () => {} })
+    resetFavouriteForTests()
+  })
+
+  it('is before locate on the home map, while there is a favourite', () => {
+    const { el } = page()
+    const c = mountChrome(el, cfg({ rememberView: true }))
+    const show = vi.fn()
+    getFavourite().setOpener(show)
+    expect(kinds(el)).not.toContain('map-fav')
+    getFavourite().add(101)
+    expect(kinds(el).slice(-2)).toEqual(['map-fav', 'map-locate'])
+    const button = el.querySelector('.map-fav')
+    expect(button.getAttribute('aria-label')).toBe('Favourites')
+    expect(button.getAttribute('aria-haspopup')).toBe('dialog')
+    button.focus()
+    getFavourite().add(102)
+    expect(document.activeElement).toBe(button)
+    button.click()
+    expect(show).toHaveBeenCalledExactlyOnceWith(button)
+    getFavourite().remove(101)
+    getFavourite().remove(102)
+    expect(kinds(el)).not.toContain('map-fav')
+    c.dispose()
+    getFavourite().add(101)
+    expect(kinds(el)).not.toContain('map-fav')
+  })
+
+  it('is not on other maps', () => {
+    const { el } = page()
+    getFavourite().setOpener(() => {})
+    getFavourite().add(101)
+    mountChrome(el, cfg())
+    expect(kinds(el)).not.toContain('map-fav')
   })
 })
 
