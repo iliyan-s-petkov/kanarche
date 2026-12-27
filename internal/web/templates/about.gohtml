@@ -24,7 +24,13 @@
 {{range .Items}}
 <h3>{{.Question}}</h3>
 <p>{{.AnswerHTML}}</p>
-{{with $.SourceLine .}}<p class="faq__source">{{.}}</p>{{end}}
+{{range .Shots}}{{$alt := $.T (printf "about_faq.shot_%s_alt" .Name)}}<figure class="faq__shot">
+{{if .Single}}<img class="about-shot__img" src="{{$.Static (printf "about/faq-%s.webp" .Name)}}" alt="{{$alt}}" width="{{.Width}}" height="{{.Height}}" loading="lazy" decoding="async">
+{{else}}<img class="about-shot__img about-shot__img--light" src="{{$.Static (printf "about/faq-%s-%s-light.webp" .Name $.Lang)}}" alt="{{$alt}}" width="{{.Width}}" height="{{.Height}}" loading="lazy" decoding="async">
+<img class="about-shot__img about-shot__img--dark" src="{{$.Static (printf "about/faq-%s-%s-dark.webp" .Name $.Lang)}}" alt="{{$alt}}" width="{{.Width}}" height="{{.Height}}" loading="lazy" decoding="async">
+{{end}}<figcaption>{{$.T (printf "about_faq.shot_%s" .Name)}}</figcaption>
+</figure>
+{{end}}{{with $.SourceLine .}}<p class="faq__source">{{.}}</p>{{end}}
 {{end}}
 </section>
 {{end}}

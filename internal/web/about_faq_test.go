@@ -3,6 +3,7 @@ package web_test
 import (
 	"encoding/json"
 	"html"
+	"net/http"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -185,8 +186,8 @@ func TestAboutFAQPageJSONLDMatchesVisibleText(t *testing.T) {
 			t.Fatalf("%s: no FAQPage node in the graph", path)
 		}
 		visible := aboutFAQVisible(t, body)
-		if len(faq.MainEntity) != 12 || len(visible) != 12 {
-			t.Fatalf("%s: %d JSON-LD entries and %d visible, want 12 each", path, len(faq.MainEntity), len(visible))
+		if len(faq.MainEntity) != 13 || len(visible) != 13 {
+			t.Fatalf("%s: %d JSON-LD entries and %d visible, want 13 each", path, len(faq.MainEntity), len(visible))
 		}
 		for i, q := range faq.MainEntity {
 			if q.Type != "Question" || q.AcceptedAnswer.Type != "Answer" {
@@ -224,3 +225,39 @@ func TestAboutFAQSitsBetweenReferenceAndCities(t *testing.T) {
 }
 
 var rziFAQURLs = []string{"https://rzi-varna.example/results", "https://rzi-burgas.example/results", "https://rzi-dobrich.example/results"}
+
+// TestAboutFAQShots. The question about missing alerts shows where the switches are: every
+// screenshot has a caption and an alt text, and every image it points at is served.
+func TestAboutFAQShots(t *testing.T) {
+	rr := renderer(t, fixture(t))
+	for path, lang := range map[string]string{"/en/about-the-data": "en", "/about-the-data": "bg"} {
+		body := fetch(t, rr, path).Body.String()
+		figures := regexp.MustCompile(`(?s)<figure class="faq__shot">.*?</figure>`).FindAllString(aboutFAQSectionRE.FindString(body), -1)
+		if len(figures) != 3 {
+			t.Fatalf("%s: %d FAQ screenshots, want 3", path, len(figures))
+		}
+		for i, name := range []string{"test", "mac", "brave"} {
+			fig := figures[i]
+			if !regexp.MustCompile(`<figcaption>[^<]{10,}</figcaption>`).MatchString(fig) || strings.Contains(fig, "about_faq.") {
+				t.Errorf("%s: %s screenshot has no caption", path, name)
+			}
+			files := []string{name + "-" + lang + "-light", name + "-" + lang + "-dark"}
+			if name == "mac" {
+				files = []string{"mac"}
+			}
+			if n := len(regexp.MustCompile(`alt="[^"]{20,}"`).FindAllString(fig, -1)); n != len(files) {
+				t.Errorf("%s: %s screenshot has %d alt texts, want %d", path, name, n, len(files))
+			}
+			for _, file := range files {
+				m := regexp.MustCompile(`src="(/static/about/faq-` + file + `[^"]*\.webp[^"]*)"`).FindStringSubmatch(fig)
+				if m == nil {
+					t.Errorf("%s: no image %s", path, file)
+					continue
+				}
+				if rec := fetch(t, rr, m[1]); rec.Code != http.StatusOK {
+					t.Errorf("GET %s = %d, want 200", m[1], rec.Code)
+				}
+			}
+		}
+	}
+}
