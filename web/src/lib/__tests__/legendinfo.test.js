@@ -51,9 +51,9 @@ describe('popup copy attributes', () => {
   it('reads the pollen popup copy under info', () => {
     const t = readPollenTexts({
       tPollenInfoLabel: 'L', tPollenInfoTitle: 'T', tPollenInfoBody: 'B',
-      tPollenInfoMean: 'H', tPollenInfoLinkThresholds: 'A', tPollenInfoLinkChart: 'C',
+      tPollenInfoMean: 'H', tPollenInfoLinkThresholds: 'A', tPollenInfoLinkChart: 'C', tPollenInfoLinkPage: 'P',
     })
-    expect(t.info).toEqual({ label: 'L', title: 'T', body: 'B', hourly: 'H', linkThresholds: 'A', linkChart: 'C' })
+    expect(t.info).toEqual({ label: 'L', title: 'T', body: 'B', hourly: 'H', linkThresholds: 'A', linkChart: 'C', linkPage: 'P' })
   })
 
   it('reads the sea popup copy under info', () => {

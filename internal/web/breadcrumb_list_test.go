@@ -83,6 +83,8 @@ func TestBreadcrumbOLMatchesBreadcrumbListJSONLD(t *testing.T) {
 		{area, "/en/areas", 2},
 		{area, "/uv", 2},
 		{area, "/en/uv", 2},
+		{area, "/pollen", 2},
+		{area, "/en/pollen", 2},
 		{ranked, "/ranking", 2},
 		{ranked, "/en/ranking", 2},
 		{news, "/news", 2},

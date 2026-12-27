@@ -110,17 +110,17 @@ func pollenViews(rows []store.AreaPollenDay, cfg config.Pollen, days []string) m
 		if !hasData {
 			continue
 		}
-		v.Summary = pollenSummary(v)
+		v.Summary = v.DaySummary(0)
 		out[slug] = v
 	}
 	return out
 }
 
-// pollenSummary takes today's highest rank; ties keep the earlier species.
-func pollenSummary(v *PollenView) *PollenSummary {
+// DaySummary takes the highest rank of day i; ties keep the earlier species. Nil without a value.
+func (v *PollenView) DaySummary(i int) *PollenSummary {
 	best, species, seen := 0, "", false
 	for _, sv := range v.Species {
-		d := sv.Days[0]
+		d := sv.Days[i]
 		if !d.Has {
 			continue
 		}
@@ -132,7 +132,7 @@ func pollenSummary(v *PollenView) *PollenSummary {
 	if !seen {
 		return nil
 	}
-	return &PollenSummary{Date: v.Days[0], Level: PollenLevels[best], Species: species}
+	return &PollenSummary{Date: v.Days[i], Level: PollenLevels[best], Species: species}
 }
 
 // pollenPayload is GET /api/v1/area/{slug}/pollen.

@@ -92,6 +92,7 @@ func (rr *Renderer) llmsTxt() string {
 		{"/areas", "Areas", en("seo.areas.description")},
 		{rankingPath, "City ranking", en("seo.ranking.description")},
 		{uvPath, "UV index", en("uv.description")},
+		{pollenPath, "Pollen", en("pollen_page.description")},
 		{"/about", "About", en("seo.about.description")},
 		{"/about-the-data", "About the data", en("seo.about_data.description")},
 		{"/licences", "Licences", en("seo.licences.description")},
@@ -160,7 +161,7 @@ func (rr *Renderer) handleSitemap(w http.ResponseWriter, r *http.Request) {
 
 // staticPagesLastMod is the day the static page copy last changed. Bump it
 // with any change to those pages' text.
-const staticPagesLastMod = "2026-10-25"
+const staticPagesLastMod = "2026-12-27"
 
 // sitemapBytes builds from one snapshot throughout, so the slugs, the lastmods
 // and the cache key cannot come from different loads.
@@ -176,7 +177,8 @@ func (rr *Renderer) sitemapBytes(snap *snapshot.Snapshot) ([]byte, error) {
 	now := rr.newsNow()
 	today := newsDay(now.In(rr.sofiaLoc))
 	uvDay := rr.uvLastMod(snap)
-	if rr.sitemapBody != nil && rr.sitemapAt.Equal(generatedAt) && rr.sitemapDay == today && rr.sitemapUV == uvDay {
+	pollenDay := rr.pollenLastMod(snap)
+	if rr.sitemapBody != nil && rr.sitemapAt.Equal(generatedAt) && rr.sitemapDay == today && rr.sitemapUV == uvDay && rr.sitemapPollen == pollenDay {
 		return rr.sitemapBody, nil
 	}
 
@@ -209,7 +211,7 @@ func (rr *Renderer) sitemapBytes(snap *snapshot.Snapshot) ([]byte, error) {
 		// The ranking changes on the day after its last day.
 		entries = append(entries, entry{path: rankingPath, lastMod: first.AddDate(0, 0, 7).Format("2006-01-02")})
 	}
-	entries = append(entries, entry{path: uvPath, lastMod: uvDay})
+	entries = append(entries, entry{path: uvPath, lastMod: uvDay}, entry{path: pollenPath, lastMod: pollenDay})
 	for _, p := range []string{"/about", "/about-the-data", "/privacy", "/licences", "/open-data", "/terms", "/pm25", "/pm10", "/air-pollution", "/build-a-sensor", "/bathing-water"} {
 		entries = append(entries, entry{path: p, lastMod: staticPagesLastMod})
 	}
@@ -254,6 +256,7 @@ func (rr *Renderer) sitemapBytes(snap *snapshot.Snapshot) ([]byte, error) {
 	rr.sitemapAt = generatedAt
 	rr.sitemapDay = today
 	rr.sitemapUV = uvDay
+	rr.sitemapPollen = pollenDay
 	rr.sitemapBody = body
 	return body, nil
 }

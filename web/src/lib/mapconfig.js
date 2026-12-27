@@ -120,6 +120,7 @@ export function readConfig(el) {
     // Home map only, like pollen; the credit link is pollen's.
     uvLayer: d.uvLayer === 'true',
     uvHref: d.uvHref || '',
+    pollenHref: d.pollenHref || '',
     // Home map only.
     warningsLayer: d.warningsLayer === 'true',
     // One positional list, in WINDOW_CHOICES order — the same idiom as

@@ -14,7 +14,8 @@ import (
 
 const uvPath = "/uv"
 
-var uvCities = []string{"sofia", "plovdiv", "varna", "burgas", "ruse", "stara-zagora", "pleven", "blagoevgrad"}
+// bigCities are the rows of /uv and /pollen.
+var bigCities = []string{"sofia", "plovdiv", "varna", "burgas", "ruse", "stara-zagora", "pleven", "blagoevgrad"}
 
 // The WHO scale colours, the same in both themes. SVG fill attributes, because the CSP forbids inline styles.
 var uvColours = [5]string{"#3f9b2f", "#e8c200", "#f07818", "#d3232f", "#7a52c7"}
@@ -139,13 +140,13 @@ func (p PageData) uvChart(day uv.Day, pastBefore int) template.HTML {
 		bars.String() + `<path class="g" d="M4 89H336"/></svg>`)
 }
 
-// uvCityForecasts returns the big cities that have data now, in uvCities order.
+// uvCityForecasts returns the big cities that have data now, in bigCities order.
 func (rr *Renderer) uvCityForecasts(snap *snapshot.Snapshot) (metas []snapshot.AreaMeta, days []uv.Day) {
 	if snap == nil {
 		return nil, nil
 	}
 	now := rr.uvNow()
-	for _, slug := range uvCities {
+	for _, slug := range bigCities {
 		m, known := snap.KnownSlugs[slug]
 		if !known || !cityLike(m.Kind) {
 			continue

@@ -461,7 +461,7 @@ export function mountChrome(el, cfg) {
     ? buildSeaRows(cfg.t.sea, cfg.seaColours ?? {}, () => infoDialog.show(seaInfoContent(cfg.t.sea.info, seaSupplementURL)))
     : null
   const pollenRows = cfg.pollenLayer && cfg.t.pollen
-    ? buildPollenRows(cfg.t.pollen, () => infoDialog.show(pollenInfoContent(cfg.t.pollen.info)))
+    ? buildPollenRows(cfg.t.pollen, () => infoDialog.show(pollenInfoContent(cfg.t.pollen.info, cfg.pollenHref)))
     : null
   const uvRows = cfg.uvLayer && cfg.t.uv
     ? buildUVRows(cfg.t.uv, () => infoDialog.show(uvInfoContent(cfg.t.uv.info, cfg.uvHref)))

@@ -24,12 +24,12 @@ async function toggleLayer(page, label) {
 const shapes = [
   {
     name: 'desktop', path: '/en/', context: { viewport: { width: 1440, height: 900 } },
-    pollen: { layer: 'Pollen', label: 'What the pollen levels mean', title: 'Pollen forecast, grains per m³ of air', body: 'Three levels: low, moderate and high.', links: ['Source of the limits: EEA Climate-ADAPT', 'CAMS pollen forecast'] },
+    pollen: { layer: 'Pollen', label: 'What the pollen levels mean', title: 'Pollen forecast, grains per m³ of air', body: 'Three levels: low, moderate and high.', links: ['Source of the limits: EEA Climate-ADAPT', 'CAMS pollen forecast'], page: ['Pollen season and levels', '/en/pollen'] },
     sea: { layer: 'Bathing water', label: 'What the bathing water classes mean', title: 'Bathing water class, EEA', body: 'EU classification under Directive 2006/7/EC', links: ['EEA map of bathing water quality', 'EEA, bathing water'] },
   },
   {
     name: 'mobile', path: '/', context: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
-    pollen: { layer: 'Прашец', label: 'Какво означават нивата на прашеца', title: 'Прогноза за прашец, зърна в m³ въздух', body: 'Три нива: нисък, умерен и висок.', links: ['Източник на границите: EEA Climate-ADAPT', 'Прогноза за прашец на CAMS'] },
+    pollen: { layer: 'Прашец', label: 'Какво означават нивата на прашеца', title: 'Прогноза за прашец, зърна в m³ въздух', body: 'Три нива: нисък, умерен и висок.', links: ['Източник на границите: EEA Climate-ADAPT', 'Прогноза за прашец на CAMS'], page: ['Сезон и нива на прашеца', '/pollen'] },
     sea: { layer: 'Води за къпане', label: 'Какво означават класовете на водите за къпане', title: 'Клас на водата за къпане, ЕАОС', body: 'класификацията на ЕС по Директива 2006/7/ЕО', links: ['Карта на ЕАОС за качеството на водите за къпане', 'ЕАОС, води за къпане'] },
   },
 ]
@@ -66,6 +66,11 @@ for (const shape of shapes) {
         const link = dialog.getByRole('link', { name: text })
         await expect(link).toHaveAttribute('target', '_blank')
         await expect(link).toHaveAttribute('rel', /noopener/)
+      }
+      if (c.page) {
+        const link = dialog.getByRole('link', { name: c.page[0] })
+        await expect(link).toHaveAttribute('href', c.page[1])
+        await expect(link).not.toHaveAttribute('target', '_blank')
       }
       if (SHOTS) await page.screenshot({ path: `${SHOTS}/sources-popup-${kind}-${shape.name}.png` })
 

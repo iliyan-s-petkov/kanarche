@@ -1,0 +1,66 @@
+{{/* /pollen: the forecast for the big cities, the season and what the levels mean. Copy is owner-approved. */}}
+{{define "main"}}
+<div class="measure uv-page pollen-page">
+{{template "breadcrumb" .}}
+<div class="page-head">
+  <h1 class="t-title">{{.T "pollen_page.h1"}}</h1>
+  <p class="t-body">{{.T "pollen_page.intro"}}</p>
+</div>
+{{with .Pollen}}
+{{if .Rows}}
+<h2>{{$.T "pollen_page.cities.heading"}}</h2>
+<div class="pollen-scroll">
+<table class="pollen-table pollen-cities">
+<thead><tr><th scope="col">{{$.T "pollen_page.cities.col"}}</th>{{range .Days}}<th scope="col"><time datetime="{{.Date}}">{{.Label}}</time></th>{{end}}</tr></thead>
+<tbody>
+{{range .Rows}}<tr><th scope="row"><a class="link" href="{{$.Path (printf "/area/%s" .Slug)}}#pollen">{{.Name}}</a></th>{{range .Cells}}{{if .Has}}<td data-level="{{.Level}}"><span class="pollen-level">{{.LevelText}}</span><span class="pollen-bar" aria-hidden="true"></span>{{with .Plant}}<span class="pollen-value">{{.}}</span>{{end}}</td>{{else}}<td class="pollen-none">—<span class="visually-hidden">{{$.T "pollen.no_data"}}</span></td>{{end}}{{end}}</tr>
+{{end}}</tbody>
+</table>
+</div>
+<p class="uv-small">{{$.T "pollen_page.cities.note"}} {{$.T "pollen.note"}}</p>
+{{else if .Quiet}}
+<h2>{{$.T "pollen_page.cities.heading"}}</h2>
+<p><strong>{{$.T "pollen_page.quiet"}}</strong></p>
+<p>{{if .Winter}}{{$.T "pollen_page.quiet.winter"}} {{end}}{{$.T "pollen_page.quiet.table"}}</p>
+<div class="area-links__block pollen-links">
+  <h3>{{$.T "pollen_page.quiet.links"}}</h3>
+  <ul>
+  {{range .Quiet}}  <li><a class="link" href="{{$.Path (printf "/area/%s" .Slug)}}#pollen">{{.Name}}</a></li>
+  {{end}}</ul>
+</div>
+<p class="uv-small">{{$.T "pollen.note"}}</p>
+{{end}}
+{{if or .Rows .Quiet}}<p class="pollen-credit"><a class="link" href="{{$.AttributionURL "open-meteo"}}" rel="noopener noreferrer">{{$.PollenCredit}}</a></p>{{end}}
+
+<h2>{{$.T "pollen_page.season.heading"}}</h2>
+<table class="uv-table">
+  <thead>
+    <tr><th scope="col">{{$.T "pollen_page.season.col.plant"}}</th><th scope="col">{{$.T "pollen_page.season.col.season"}}</th><th scope="col">{{$.T "pollen_page.season.col.peak"}}</th></tr>
+  </thead>
+  <tbody>
+  {{range .Season}}
+    <tr><td><strong>{{.Name}}</strong></td><td>{{.Season}}</td><td>{{.Peak}}</td></tr>
+  {{end}}
+  </tbody>
+</table>
+<p class="uv-small">{{$.T "pollen_page.season.note"}}</p>
+
+<h2>{{$.T "pollen_page.levels.heading"}}</h2>
+<p>{{$.T "pollen.unit_note"}} {{$.T "pollen.info.body"}}</p>
+<p>{{$.T "pollen.info.hourly"}}</p>
+
+<section class="faq">
+  <h2>{{.FAQ.Heading}}</h2>
+  {{range .FAQ.Items}}
+  <h3>{{.Question}}</h3>
+  <p>{{.AnswerHTML}}</p>
+  {{end}}
+</section>
+
+<h2>{{$.T "pollen_page.sources.heading"}}</h2>
+<ul>
+{{range .Sources}}  <li><a class="link" href="{{.URL}}" rel="noopener noreferrer">{{.Label}}</a></li>
+{{end}}</ul>
+{{end}}
+</div>
+{{end}}
