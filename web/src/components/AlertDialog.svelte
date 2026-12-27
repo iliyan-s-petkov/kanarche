@@ -1,9 +1,9 @@
 <script>
-  // Limits and quiet hours for alerts on the starred sensor, in a native dialog.
+  // Limits and quiet hours for alerts on the open sensor, in a native dialog.
   import { pushSupport } from '../lib/alerts.js'
   import { fillSlots } from '../lib/sea.js'
 
-  let { alerts, t, labels, privacy, closeLabel = '' } = $props()
+  let { alerts, favourite, t, labels, privacy, closeLabel = '' } = $props()
 
   // Starting limits: PM2.5 ticked, PM10 there to be ticked.
   const START = { P2: { on: true, high: 50, low: 15 }, P1: { on: false, high: 120, low: 45 } }
@@ -17,8 +17,12 @@
   let support = $state('ok')
   let error = $state('')
   let busy = $state(false)
+  let asking = $state(false)
+  let submit = $state()
 
   const nothing = $derived(!METRICS.some((m) => SIDES.some((s) => form.limits[m][s].on)))
+  // A device has alerts for one sensor, which may be another one than the dialog shows.
+  const here = $derived(alerts.on && alerts.settings.sensorId === sensor.id)
   const notice = $derived(support === 'ok' ? '' : t[support])
 
   function fromSettings(settings) {
@@ -36,6 +40,7 @@
     form = fromSettings(alerts.settings)
     support = pushSupport()
     error = ''
+    asking = false
     dialog.showModal()
   }
 
@@ -79,13 +84,20 @@
     if (Object.values(limits).some((l) => l.high != null && l.low != null && l.low >= l.high)) error = t.limit_error
     else if (on && from === to) error = t.quiet_error
     else {
-      const wasOn = alerts.on
+      const wasHere = here
       run(async () => {
         await alerts.save({ sensorId: sensor.id, limits, quiet: on ? { from, to } : null })
         // Turned on: the dialog stays, now with the test button.
-        if (wasOn) dialog.close()
+        if (wasHere) dialog.close()
+        else asking = favourite.id !== sensor.id
       }, t.save_error)
     }
+  }
+
+  function answer(add) {
+    if (add) favourite.toggle(sensor.id)
+    asking = false
+    submit.focus() // the pressed button is gone
   }
 </script>
 
@@ -100,6 +112,7 @@
   <form class="alert-dialog__body" aria-busy={busy} {onsubmit}>
     <p>{t.intro}</p>
     <div role="status">{#if notice}<p><strong>{notice}</strong></p>{/if}</div>
+    {#if alerts.on && !here}<p>{t.elsewhere}</p>{/if}
 
     {#each METRICS as m (m)}
       <fieldset>
@@ -125,9 +138,18 @@
     <p class="alert-dialog__small">{t.quiet_hint}</p>
 
     <div role="alert">{#if error}<p class="alert-dialog__error">{error}</p>{/if}</div>
+    <div class:alert-dialog__ask={asking}>
+      <div role="status">{#if asking}<p class="alert-dialog__question">{t.favourite_ask} {#if favourite.id !== null}{t.favourite_replace}{/if}</p>{/if}</div>
+      {#if asking}
+        <div class="alert-dialog__answers">
+          <button type="button" class="btn btn--secondary" onclick={() => answer(true)}>{t.favourite_add}</button>
+          <button type="button" class="btn btn--ghost" onclick={() => answer(false)}>{t.favourite_no}</button>
+        </div>
+      {/if}
+    </div>
     <div class="alert-dialog__actions">
-      <button type="submit" class="btn btn--primary" disabled={nothing || support === 'ios' || support === 'unsupported'}>{alerts.on ? t.save : t.on}</button>
-      {#if alerts.on}
+      <button type="submit" bind:this={submit} class="btn btn--primary" disabled={nothing || support === 'ios' || support === 'unsupported'}>{here ? t.save : t.on}</button>
+      {#if here}
         <button type="button" class="btn btn--secondary" onclick={() => run(alerts.test, t.test_error)}>{t.test}</button>
         <button type="button" class="btn btn--ghost" onclick={() => run(async () => { await alerts.off(); dialog.close() }, t.save_error)}>{t.off}</button>
       {/if}

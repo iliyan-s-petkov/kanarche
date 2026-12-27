@@ -1,5 +1,4 @@
-// Alerts for the starred sensor as shared reactive state: the bell and the dialog read it.
-import { untrack } from 'svelte'
+// Alerts for one sensor as shared reactive state: the bell and the dialog read it.
 import { safeStorage } from './storage.js'
 import { readAlerts, writeAlerts, pushSupport, sendAlerts, subscribe, revoke } from './alerts.js'
 
@@ -10,7 +9,7 @@ export function createAlertStore({ key, lang, storage = safeStorage() }) {
     record = next
   }
 
-  // One change at a time: a star tapped twice must not let an older request finish last.
+  // One change at a time: a button tapped twice must not let an older request finish last.
   let queue = Promise.resolve()
   const serial = (fn) => {
     const run = queue.then(() => {
@@ -54,16 +53,13 @@ export function createAlertStore({ key, lang, storage = safeStorage() }) {
     },
     off: () => serial(off),
 
-    // Makes the server agree with the starred sensor, the page's language and the browser's subscription.
+    // Runs on load: makes the server agree with the page's language and the browser's subscription.
     // A PUT restarts the alert state on the server, so it goes out only for a real difference.
-    follow: (favouriteId) => serial(async () => {
+    sync: () => serial(async () => {
       if (!record) return
-      const id = favouriteId()
-      if (record.off || id === null || pushSupport() !== 'ok' || Notification.permission !== 'granted') return off()
+      if (record.off || pushSupport() !== 'ok' || Notification.permission !== 'granted') return off()
       const { endpoint } = await subscribe(key)
-      if (endpoint !== record.endpoint || id !== record.sensorId || lang !== record.lang) {
-        await put({ ...record, sensorId: id })
-      }
+      if (endpoint !== record.endpoint || lang !== record.lang) await put(record)
     }),
 
     test: () => serial(async () => {
@@ -72,14 +68,4 @@ export function createAlertStore({ key, lang, storage = safeStorage() }) {
       if (!res.ok) throw new Error(`alerts: ${res.status}`)
     }),
   }
-}
-
-// Runs follow() on load and at every star change. Returns the stop function.
-export function followFavourite(alerts, favourite) {
-  return $effect.root(() => {
-    $effect(() => {
-      void favourite.id
-      untrack(() => alerts.follow(() => favourite.id)).catch(() => {}) // tried again on the next visit
-    })
-  })
 }

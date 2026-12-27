@@ -7,10 +7,12 @@ const t = new Proxy({}, { get: (_o, k) => ({ title: 'sensor {sensor}', title_sta
 const labels = { P1: 'PM10', P2: 'PM2.5' }
 let component
 let alerts
+let favourite
 
-function open(over = {}, sensor = { id: 7, station: '' }) {
+function open(over = {}, sensor = { id: 7, station: '' }, starred = null) {
+  favourite = { id: starred, toggle: vi.fn((id) => { favourite.id = id }) }
   alerts = { on: false, settings: null, save: vi.fn(async () => {}), off: vi.fn(async () => {}), test: vi.fn(async () => {}), ...over }
-  component = mount(AlertDialog, { target: document.body, props: { alerts, t, labels, privacy: '/privacy#alerts', closeLabel: 'Close' } })
+  component = mount(AlertDialog, { target: document.body, props: { alerts, favourite, t, labels, privacy: '/privacy#alerts', closeLabel: 'Close' } })
   flushSync()
   const opener = document.createElement('button')
   document.body.append(opener)
@@ -54,7 +56,7 @@ describe('the alert dialog', () => {
   })
 
   it('opens on the saved settings, closes after a save and gives the focus back', async () => {
-    const opener = open({ on: true, settings: { limits: { P1: { low: 30 } }, quiet: { from: '23:00', to: '06:30' } } }, { id: 9, station: 'Pavlovo' })
+    const opener = open({ on: true, settings: { sensorId: 9, limits: { P1: { low: 30 } }, quiet: { from: '23:00', to: '06:30' } } }, { id: 9, station: 'Pavlovo' })
     expect($('h2').textContent).toBe('station Pavlovo')
     expect(numbers().map((n) => [n.value, n.disabled])).toEqual([['50', true], ['15', true], ['120', true], ['30', false]])
     expect(buttons()).toEqual(['save', 'test', 'off'])
@@ -62,6 +64,46 @@ describe('the alert dialog', () => {
     expect(alerts.save).toHaveBeenCalledWith({ sensorId: 9, limits: { P1: { low: 30 } }, quiet: { from: '23:00', to: '06:30' } })
     expect($('dialog').open).toBe(false)
     expect(document.activeElement).toBe(opener)
+  })
+
+  it('says that alerts on another sensor will move, and turns them on here', async () => {
+    open({ on: true, settings: { sensorId: 8, limits: { P2: { high: 40 } } } })
+    expect($('.alert-dialog__body').textContent).toContain('elsewhere')
+    expect(buttons()).toEqual(['on'])
+    await submit()
+    expect(alerts.save).toHaveBeenCalledWith({ sensorId: 7, limits: { P2: { high: 40 } }, quiet: null })
+    expect($('dialog').open).toBe(true)
+  })
+
+  it.each([[null, 'favourite_ask'], [8, 'favourite_ask favourite_replace']])('asks to add the sensor to the favourites (favourite: %s)', async (starred, question) => {
+    open({}, undefined, starred)
+    expect($('.alert-dialog__ask')).toBeNull()
+    await submit()
+    expect($('.alert-dialog__question').textContent.trim()).toBe(question)
+    expect(favourite.toggle).not.toHaveBeenCalled()
+    $('.alert-dialog__ask button').click()
+    flushSync()
+    expect(favourite.toggle).toHaveBeenCalledExactlyOnceWith(7)
+    expect($('.alert-dialog__ask')).toBeNull()
+    expect(document.activeElement).toBe($('button[type="submit"]'))
+  })
+
+  it('leaves the favourite alone after a no', async () => {
+    open({}, undefined, 8)
+    await submit()
+    document.querySelectorAll('.alert-dialog__ask button')[1].click()
+    flushSync()
+    expect(favourite.toggle).not.toHaveBeenCalled()
+    expect($('.alert-dialog__ask')).toBeNull()
+  })
+
+  it.each([
+    ['for the favourite', {}, 7],
+    ['after a failed save', { save: async () => { throw new Error('x') } }, null],
+  ])('does not ask %s', async (_n, over, starred) => {
+    open(over, undefined, starred)
+    await submit()
+    expect($('.alert-dialog__ask')).toBeNull()
   })
 
   it('refuses a low limit that is not below the high one', async () => {
@@ -88,7 +130,7 @@ describe('the alert dialog', () => {
   })
 
   it('says when a save or a test failed', async () => {
-    open({ on: true, settings: { limits: { P2: { high: 40 } } }, save: vi.fn(async () => { throw new Error('x') }), test: vi.fn(async () => { throw new Error('x') }) })
+    open({ on: true, settings: { sensorId: 7, limits: { P2: { high: 40 } } }, save: vi.fn(async () => { throw new Error('x') }), test: vi.fn(async () => { throw new Error('x') }) })
     await submit()
     expect($('[role="alert"]').textContent).toBe('save_error')
     $('.btn--secondary').click()
@@ -113,7 +155,7 @@ describe('the alert dialog', () => {
   })
 
   it('turns off, closes and keeps Escape to itself', async () => {
-    open({ on: true, settings: { limits: { P2: { high: 40 } } } })
+    open({ on: true, settings: { sensorId: 7, limits: { P2: { high: 40 } } } })
     const outer = vi.fn()
     document.addEventListener('keydown', outer)
     $('h2').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))

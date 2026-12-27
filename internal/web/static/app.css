@@ -777,7 +777,7 @@ strong, b { font-weight: var(--weight-emphasis); }
 .panel-star[aria-pressed="true"], .panel-bell { color: var(--fg); }
 .panel-star:focus-visible, .panel-bell:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .map-dock__title, .map-sensor-sheet__title { flex: 1 1 auto; min-inline-size: 0; }
-/* Alert settings for the starred sensor (components/AlertDialog.svelte). */
+/* Alert settings for the open sensor (components/AlertDialog.svelte). */
 .alert-dialog {
   inline-size: min(28rem, calc(100% - 2rem)); max-block-size: calc(100dvh - 2rem); padding: 0;
   border: 0; border-radius: var(--radius); background: var(--bg); color: var(--fg); overscroll-behavior: contain;
@@ -811,7 +811,9 @@ strong, b { font-weight: var(--weight-emphasis); }
 .alert-dialog__small { color: var(--fg-2); font-size: .82rem; }
 .alert-dialog__small:last-child { margin: 0; }
 .alert-dialog__error { font-weight: var(--weight-emphasis); }
-.alert-dialog__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-block-end: var(--space-3); }
+.alert-dialog__actions, .alert-dialog__answers { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.alert-dialog__actions, .alert-dialog__ask { margin-block-end: var(--space-3); }
+.alert-dialog__ask { padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius); }
 /* Phones: card scrolls in under the masthead; title row stays pinned. */
 @media (hover: none) {
   .sensor-panel { scroll-margin-block-start: calc(var(--masthead-h) + var(--space-2)); }

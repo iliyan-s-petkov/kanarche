@@ -1,5 +1,5 @@
 <script>
-  // Opens the alert dialog. It stands beside the star, on the starred sensor only.
+  // Opens the alert dialog. It stands beside the star, filled on the sensor that has alerts.
   let { label = '', on = false, onbell } = $props()
 </script>
 

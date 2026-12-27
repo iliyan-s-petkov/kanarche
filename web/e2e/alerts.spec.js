@@ -1,6 +1,6 @@
 import { test, expect, mapSettled } from './fixtures.js'
 
-// Push alerts for the starred sensor. The browser's own push service is replaced by a stub;
+// Push alerts for a sensor. The browser's own push service is replaced by a stub;
 // the page, the API and the database are the real ones.
 const KEY = 'kanarche:alerts'
 const SENSOR = 101
@@ -23,7 +23,7 @@ function stubPush() {
   Notification.requestPermission = async () => (permission = 'granted')
 }
 
-async function openStarred(browser, opts, path) {
+async function openSensor(browser, opts, path) {
   const context = await browser.newContext(opts)
   const page = await context.newPage()
   await page.addInitScript(stubPush)
@@ -43,10 +43,8 @@ for (const [name, opts, path] of [
 ]) {
   test(`turns on, tests, changes and turns off alerts (${name})`, async ({ browser }, testInfo) => {
     testInfo.setTimeout(60000)
-    const { context, page, id } = await openStarred(browser, opts, path)
+    const { context, page, id } = await openSensor(browser, opts, path)
     const bell = page.locator('.panel-bell')
-    await expect(bell).toHaveCount(0)
-    await page.locator('.panel-star').click()
     await bell.click()
     const dialog = page.locator('.alert-dialog')
     await expect(dialog).toBeVisible()
@@ -84,20 +82,26 @@ for (const [name, opts, path] of [
   })
 }
 
-test('removing the star deletes the alerts', async ({ browser }, testInfo) => {
+test('asks to add the sensor to the favourites, and the star leaves the alerts alone', async ({ browser }, testInfo) => {
   testInfo.setTimeout(60000)
-  const { context, page } = await openStarred(browser, { viewport: { width: 1440, height: 900 } }, '/en/')
-  await page.locator('.panel-star').click()
+  const { context, page } = await openSensor(browser, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, '/en/')
+  const star = page.locator('.panel-star')
+  await expect(star).toHaveAttribute('aria-pressed', 'false')
   await page.locator('.panel-bell').click()
-  await Promise.all([reply(page, 'PUT'), page.locator('.alert-dialog .btn--primary').click()])
-  await expect(page.locator('.alert-dialog .btn--ghost')).toBeVisible()
-  await page.keyboard.press('Escape')
-  await expect(page.locator('.alert-dialog')).toBeHidden()
-  await expect(page.locator('.map-dock')).toBeVisible()
-  const [res] = await Promise.all([reply(page, 'DELETE'), page.locator('.panel-star').click()])
-  expect(res.status()).toBe(204)
-  await expect(page.locator('.panel-bell')).toHaveCount(0)
-  await expect.poll(() => record(page)).toBeNull()
+  await Promise.all([reply(page, 'PUT'), page.locator('.alert-dialog__actions .btn--primary').click()])
+  await expect(page.locator('.alert-dialog__question')).toBeVisible()
+  await shot(page, 'alerts-ask-390')
+  await page.locator('.alert-dialog__ask button').first().click()
+  await expect(page.locator('.alert-dialog__ask')).toHaveCount(0)
+  await page.locator('.alert-dialog__close').click()
+  await expect(star).toHaveAttribute('aria-pressed', 'true')
+  let deleted = false
+  page.on('request', (r) => { deleted ||= r.method() === 'DELETE' })
+  await star.click()
+  await expect(star).toHaveAttribute('aria-pressed', 'false')
+  await expect(page.locator('.panel-bell svg')).toHaveAttribute('fill', 'currentColor')
+  expect(await record(page)).toMatchObject({ sensorId: SENSOR })
+  expect(deleted).toBe(false)
   await context.close()
 })
 
