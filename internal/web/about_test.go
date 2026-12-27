@@ -235,9 +235,9 @@ var aboutGuide = []struct {
 	{"read", []string{"layers", "metrics", "legend", "window", "inactive"}},
 	{"find", []string{"search", "areas", "below", "phone"}},
 	{"move", []string{"tilt", "locate"}},
-	{"layers", []string{"pollen", "uv", "sea", "wind", "official"}},
-	{"history", []string{"replay", "charts", "ranking"}},
-	{"keep", []string{"favourite", "share", "csv", "embed", "table"}},
+	{"layers", []string{"warnings", "pollen", "uv", "sea", "wind", "official"}},
+	{"history", []string{"replay", "charts", "compare", "ranking"}},
+	{"keep", []string{"favourite", "alerts", "share", "csv", "embed", "table"}},
 	{"access", []string{"access"}},
 }
 
@@ -331,6 +331,23 @@ func TestAboutGuideGroups(t *testing.T) {
 				last = at
 			}
 		})
+	}
+}
+
+// TestAboutGuideAlternates. Each group is its own list, so a group that starts
+// after an odd number of cards needs the flip class to keep images left and right in turn.
+func TestAboutGuideAlternates(t *testing.T) {
+	body := fetch(t, renderer(t, fixture(t)), "/en/about").Body.String()
+	lists := regexp.MustCompile(`(?s)<ol class="about-steps( about-steps--flip)?">(.*?)</ol>`).FindAllStringSubmatch(body, -1)
+	if len(lists) != len(aboutGuide) {
+		t.Fatalf("%d step lists, want %d", len(lists), len(aboutGuide))
+	}
+	before := 0
+	for i, l := range lists {
+		if got, want := l[1] != "", before%2 == 1; got != want {
+			t.Errorf("group %q starts after %d cards: flip = %v, want %v", aboutGuide[i].group, before, got, want)
+		}
+		before += strings.Count(l[2], "<h4>")
 	}
 }
 

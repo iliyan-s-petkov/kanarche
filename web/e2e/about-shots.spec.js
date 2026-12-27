@@ -175,6 +175,26 @@ async function withSensor(page, prefix, panel) {
   await page.waitForTimeout(1500)
 }
 
+// 102 to 104 have one reading each, so every series gets the same times and its own level.
+async function fillSeries(page) {
+  await page.route(/\/api\/v1\/sensor\/\d+\/series/, async (route) => {
+    const id = Number(route.request().url().match(/sensor\/(\d+)/)[1])
+    const res = await route.fetch()
+    if (!res.ok()) return route.fulfill({ response: res })
+    const now = Math.floor(Date.now() / 1000 / 300) * 300
+    const t = Array.from({ length: 280 }, (_, i) => new Date((now - (279 - i) * 300) * 1000).toISOString())
+    const v = t.map((_, i) => Number((8 + (id - 100) * 2 + 4 * Math.sin(i / 25 + id) + Math.sin(i / 4)).toFixed(1)))
+    await route.fulfill({ response: res, json: { ...(await res.json()), t, v } })
+  })
+}
+
+const weatherWarning = (level, areas) => ({
+  level, areas,
+  sent: '2026-12-21T10:00:00Z', onset: '2026-12-21T22:00:01Z', expires: '2099-12-22T22:00:00Z',
+  bg: { headline: 'Значителни валежи и силен вятър!', description: 'Значителни валежи с количества над 35 mm. Силен вятър от юг-югозапад с пориви до 25 m/s.' },
+  en: { headline: 'Significant rain and strong wind!', description: 'Significant rain above 35 mm. Strong south-southwest wind with gusts up to 25 m/s.' },
+})
+
 const windGrid = () => {
   const vectors = []
   for (let i = 0; i < 14; i++) {
@@ -326,6 +346,51 @@ const SCENES = {
       await ring(page, '.map-dock .panel-star')
       return { clip: await clipAround(page, ['.map-dock'], { pad: 8 }) }
     },
+  },
+
+  alerts: {
+    context: { viewport: { width: 1024, height: 800 } },
+    async run(page, { prefix }) {
+      // Headless Chromium blocks notifications, so the dialog would show the blocked text.
+      await page.addInitScript(() => Object.defineProperty(Notification, 'permission', { get: () => 'default' }))
+      await withSensor(page, prefix, '.map-dock')
+      await page.locator('.map-dock .panel-bell').click()
+      await expect(page.locator('.alert-dialog__actions button')).toHaveCount(1)
+      await page.waitForTimeout(400)
+      return { clip: await clipAround(page, ['.alert-dialog'], { pad: 12 }) }
+    },
+  },
+
+  compare: {
+    context: { viewport: { width: 1024, height: 800 } },
+    async run(page, { prefix }) {
+      await fillSeries(page)
+      await page.goto(`${prefix}/#sensor=101&compare=102,103,104`)
+      await mapReady(page)
+      await expect(page.locator('.map-dock .compare-chip')).toHaveCount(4)
+      await expect(page.locator('.map-dock .uplot')).toBeVisible({ timeout: 20_000 })
+      await page.waitForTimeout(1500)
+      return { clip: await clipAround(page, ['.map-dock'], { pad: 8 }) }
+    },
+  },
+
+  async warnings(page, { prefix }) {
+    const oblasti = JSON.parse(readFileSync(new URL('../../data/boundaries/oblasti.geojson', import.meta.url), 'utf8'))
+    await page.route('**/api/v1/weather-warnings', (route) => route.fulfill({
+      json: { warnings: [weatherWarning(3, ['smolyan-oblast', 'kardzhali-oblast']), weatherWarning(2, ['plovdiv-oblast', 'haskovo-oblast', 'burgas-oblast'])] },
+    }))
+    await page.route('**/api/v1/boundaries', (route) => route.fulfill({
+      json: { type: 'FeatureCollection', features: oblasti.features.map(({ geometry, properties: { slug, name_bg, name_en } }) => ({ type: 'Feature', geometry, properties: { slug, name_bg, name_en } })) },
+    }))
+    await page.goto(`${prefix}/`)
+    await mapReady(page)
+    await jump(page, { center: [25.2, 42.1], zoom: 7.4 })
+    await expect(page.locator('.warning-pin')).toHaveCount(5)
+    await mapIdle(page)
+    await page.locator('.warning-pin').first().click()
+    await expect(page.locator('.warning-card')).toBeVisible()
+    await page.waitForTimeout(1500)
+    return { clip: await clipAround(page, ['.warning-pin', '.warning-card'], { pad: 20, within: '#map' }) }
   },
 
   async share(page, { prefix }) {

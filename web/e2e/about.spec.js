@@ -100,12 +100,15 @@ const boxes = (loc) => loc.evaluateAll(els => els.map(el => {
   return { x: r.x, y: r.y, w: r.width, h: r.height }
 }))
 
-test('getting started alternates: step 1 image right of text, step 2 image left', async ({ ctx }) => {
+test('getting started alternates over every group: odd steps image right of text, even steps image left', async ({ ctx }) => {
   const page = await ctx.newPage()
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.goto('/en/about')
   const steps = page.locator('#start .about-steps > li')
-  for (const [i, imageRight] of [[0, true], [1, false], [2, true], [3, false]]) {
+  const count = await steps.count()
+  expect(count).toBeGreaterThan(20)
+  for (let i = 0; i < count; i++) {
+    const imageRight = i % 2 === 0
     const text = await box(steps.nth(i).locator('> .about-step__text'))
     const shot = await box(steps.nth(i).locator('> .about-shot'))
     if (imageRight) expect(shot.x).toBeGreaterThan(text.x + text.w - 1)
