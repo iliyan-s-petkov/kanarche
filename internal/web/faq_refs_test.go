@@ -17,6 +17,7 @@ var officialHosts = map[string]bool{
 	"eea.government.bg":        true,
 	"atmosphere.copernicus.eu": true,
 	"www.ecmwf.int":            true,
+	"www.epa.gov":              true,
 }
 
 var (
@@ -118,7 +119,8 @@ func TestAreaFAQRendersOfficialRefs(t *testing.T) {
 // Every source link is https on an allowlisted official host, and the Bulgarian pages use the Bulgarian EUR-Lex text.
 func TestFAQRefsAreHTTPSOnOfficialHosts(t *testing.T) {
 	rr := renderer(t, eeaFixture(t))
-	pages := []string{"/about-the-data", "/en/about-the-data", "/air-pollution", "/en/air-pollution", "/area/plovdiv", "/en/area/plovdiv"}
+	pages := []string{"/about-the-data", "/en/about-the-data", "/air-pollution", "/en/air-pollution", "/area/plovdiv", "/en/area/plovdiv",
+		"/pm25", "/en/pm25", "/pm10", "/en/pm10"}
 	for _, path := range pages {
 		body := fetch(t, rr, path).Body.String()
 		seen := 0

@@ -26,6 +26,18 @@
 <h2>{{.T "guide.high.heading"}}</h2>
 <p>{{.T "guide.high.body"}}</p>
 
+{{with .PM.FAQ}}
+<section class="faq" aria-labelledby="faq-heading">
+<h2 id="faq-heading">{{.Heading}}</h2>
+{{range .Items}}
+<details class="faq__item">
+<summary>{{.Question}}</summary>
+<div class="faq__answer"><p>{{.AnswerHTML}}</p>{{with $.SourceLine .}}<p class="faq__source">{{.}}</p>{{end}}</div>
+</details>
+{{end}}
+</section>
+{{end}}
+
 <h2>{{.T "guide.links.heading"}}</h2>
 <ul>
   <li><a class="link" href="{{.Path "/"}}">{{.T "guide.links.map"}}</a></li>
