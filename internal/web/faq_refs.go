@@ -12,15 +12,19 @@ type officialDoc struct{ bg, en string }
 
 // officialDocs is the registry of FAQ references, keyed by id. Every URL is https on an official domain.
 var officialDocs = map[string]officialDoc{
-	"who2021": {"https://www.who.int/publications/i/item/9789240034228", "https://www.who.int/publications/i/item/9789240034228"},
-	"dir2024": {"https://eur-lex.europa.eu/legal-content/BG/TXT/?uri=CELEX:32024L2881", "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32024L2881"},
-	"dir2006": {"https://eur-lex.europa.eu/legal-content/BG/TXT/?uri=CELEX:32006L0007", "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32006L0007"},
-	"ord12":   {"https://lex.bg/laws/ldoc/2135691821", "https://lex.bg/laws/ldoc/2135691821"},
-	"eaqi":    {"https://airindex.eea.europa.eu/AQI/index.html", "https://airindex.eea.europa.eu/AQI/index.html"},
-	"eeabw":   {"https://www.eea.europa.eu/en/topics/in-depth/bathing-water", "https://www.eea.europa.eu/en/topics/in-depth/bathing-water"},
-	"iaos":    {"https://eea.government.bg/", "https://eea.government.bg/"},
-	"cams":    {"https://atmosphere.copernicus.eu/", "https://atmosphere.copernicus.eu/"},
-	"ecmwf":   {"https://www.ecmwf.int/en/forecasts/datasets/open-data", "https://www.ecmwf.int/en/forecasts/datasets/open-data"},
+	"who2021":     {"https://www.who.int/publications/i/item/9789240034228", "https://www.who.int/publications/i/item/9789240034228"},
+	"dir2024":     {"https://eur-lex.europa.eu/legal-content/BG/TXT/?uri=CELEX:32024L2881", "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32024L2881"},
+	"dir2006":     {"https://eur-lex.europa.eu/legal-content/BG/TXT/?uri=CELEX:32006L0007", "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32006L0007"},
+	"ord12":       {"https://lex.bg/laws/ldoc/2135691821", "https://lex.bg/laws/ldoc/2135691821"},
+	"eaqi":        {"https://airindex.eea.europa.eu/AQI/index.html", "https://airindex.eea.europa.eu/AQI/index.html"},
+	"eeabw":       {"https://www.eea.europa.eu/en/topics/in-depth/bathing-water", "https://www.eea.europa.eu/en/topics/in-depth/bathing-water"},
+	"iaos":        {"https://eea.government.bg/", "https://eea.government.bg/"},
+	"cams":        {"https://atmosphere.copernicus.eu/", "https://atmosphere.copernicus.eu/"},
+	"ecmwf":       {"https://www.ecmwf.int/en/forecasts/datasets/open-data", "https://www.ecmwf.int/en/forecasts/datasets/open-data"},
+	"whopersonal": {"https://www.who.int/europe/publications/m/item/personal-level-actions-to-reduce-air-pollution-exposure", "https://www.who.int/europe/publications/m/item/personal-level-actions-to-reduce-air-pollution-exposure"},
+	"whotypes":    {"https://www.who.int/teams/environment-climate-change-and-health/air-quality-and-health/health-impacts/types-of-pollutants", "https://www.who.int/teams/environment-climate-change-and-health/air-quality-and-health/health-impacts/types-of-pollutants"},
+	"epaindoor":   {"https://www.epa.gov/indoor-air-quality-iaq/sources-indoor-particulate-matter-pm", "https://www.epa.gov/indoor-air-quality-iaq/sources-indoor-particulate-matter-pm"},
+	"epapm":       {"https://www.epa.gov/pm-pollution/particulate-matter-pm-basics", "https://www.epa.gov/pm-pollution/particulate-matter-pm-basics"},
 }
 
 // faqRefIDs lists the official documents behind each FAQ answer. An answer not listed has none.
@@ -31,6 +35,10 @@ var (
 	}
 	airPollutionFAQRefs = map[int][]string{
 		2: {"eaqi"}, 3: {"who2021", "dir2024", "ord12"}, 6: {"eaqi"}, 7: {"eaqi"}, 10: {"cams"}, 15: {"dir2024"},
+	}
+	pmFAQRefs = map[string]map[int][]string{
+		"pm25": {1: {"eaqi", "who2021"}, 2: {"epaindoor"}, 3: {"whopersonal"}, 4: {"whopersonal"}},
+		"pm10": {1: {"whotypes"}, 2: {"dir2024", "eaqi"}, 3: {"dir2024"}, 4: {"epapm"}},
 	}
 )
 
