@@ -474,7 +474,7 @@ quality:
     P2: 500.0
   smooth_field_floors:
     temperature: 1.5
-    humidity: 8.0
+    humidity: 20.0  # fog holds neighbours at 100; see internal/quality/README.md
     pressure: 3.0
   # Plausibility gates. A reading outside its range is rejected before it can
   # reach an average. These are instrument ranges, not air-quality thresholds.

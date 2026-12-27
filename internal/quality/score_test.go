@@ -29,7 +29,7 @@ func testQuality() config.Quality {
 		PMAbsoluteThreshold:        150.0,
 		SmoothFieldFloors: map[string]float64{
 			"temperature": 1.5,
-			"humidity":    8,
+			"humidity":    20,
 			"pressure":    3,
 		},
 		Ranges: map[string]config.Range{
