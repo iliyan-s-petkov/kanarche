@@ -31,6 +31,7 @@ var aboutFAQQuestions = map[string][]string{
 		"What do the wind particles and arrows on the map show?",
 		"What does Pollen show on the map?",
 		"Does pollen count as PM?",
+		"I turned on alerts but get nothing. What should I check?",
 	},
 	"/about-the-data": {
 		"Откъде идват данните за въздуха?",
@@ -45,6 +46,7 @@ var aboutFAQQuestions = map[string][]string{
 		"Какво показват частиците и стрелките за вятъра на картата?",
 		"Какво показва „Прашец“ на картата?",
 		"Може ли прашецът да се отчете като ФПЧ?",
+		"Включих известията, но не получавам нищо. Какво да проверя?",
 	},
 }
 
@@ -76,7 +78,7 @@ func TestAboutFAQKeysExistInBothCatalogues(t *testing.T) {
 			t.Fatal(err)
 		}
 		keys := []string{"about_faq.heading"}
-		for _, n := range []int{1, 2, 3, 4, 5, 6, 7, 8, 9, 15, 16, 17} {
+		for _, n := range []int{1, 2, 3, 4, 5, 6, 7, 8, 9, 15, 16, 17, 18} {
 			keys = append(keys, "about_faq.q"+strconv.Itoa(n), "about_faq.a"+strconv.Itoa(n))
 		}
 		for _, k := range keys {

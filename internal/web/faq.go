@@ -139,8 +139,8 @@ func (p PageData) pollenAnswer() string {
 	)
 }
 
-// aboutFAQCount is the number of questions on the About the data page (about_faq.q1 to q17).
-const aboutFAQCount = 17
+// aboutFAQCount is the number of questions on the About the data page (about_faq.q1 to q18).
+const aboutFAQCount = 18
 
 // aboutFAQRZIAnswers are the About answers that end by pointing at the three RHI bathing pages.
 var aboutFAQRZIAnswers = map[int]bool{10: true, 14: true}
