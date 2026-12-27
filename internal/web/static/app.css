@@ -237,6 +237,29 @@ strong, b { font-weight: var(--weight-emphasis); }
 .areas-directory__group:has(> .areas-directory__districts) { grid-column: 1 / -1; }
 .areas-directory__districts { columns: 5 10rem; column-gap: var(--space-4); }
 .areas-directory__districts li { break-inside: avoid; }
+/* The week-on-week label on /areas: the word carries the meaning, never the colour. */
+.trend { color: var(--fg); font-size: var(--text-compact); white-space: nowrap; }
+.trend__icon { display: inline-block; inline-size: 1.25em; text-align: center; font-weight: var(--weight-emphasis); }
+.trend--stable, .trend.nodata { color: var(--fg-2); }
+.trend.nodata { padding-inline-start: 1.25em; }
+.areas-directory .trend { font-weight: var(--weight-body); }
+.areas-directory .trend__icon { inline-size: auto; margin-inline-end: var(--space-1); }
+.areas-directory .trend.nodata { padding-inline-start: 0; }
+/* Three columns have to fit a 360px phone in Bulgarian. */
+@media (max-width: 480px) {
+  .areas-table :is(th, td) { padding-inline: var(--space-2); }
+  .areas-table td { font-size: var(--text-compact); }
+  .areas-table th:has(.th-sort) { padding: 0; }
+  .areas-table .th-sort { padding-inline: var(--space-1); }
+  /* Room for the sort caret, so the header does not grow when the buttons load. */
+  .areas-table th[data-sort-key]:not(:has(.th-sort)) { padding-inline: var(--space-1) calc(var(--space-1) + var(--space-2) + 8px); }
+  .areas-table .trend__icon { inline-size: 1em; }
+  .areas-table .trend.nodata { padding-inline-start: 1em; }
+}
+@media (max-width: 340px) {
+  .areas-table :is(th, td) { padding-inline: var(--space-1); }
+  .areas-table :is(th, td, .trend) { font-size: var(--text-caption); }
+}
 /* /news list and post pages. */
 .news-list, .news-areas { list-style: none; margin: 0; padding: 0; }
 .news-item { padding-block: var(--space-4); border-block-end: 1px solid var(--border); }
@@ -2500,10 +2523,12 @@ li:has(> .combobox__group) + li:has(> .combobox__group) { border-block-start: 1p
   }
   .skip { display: inline-flex; align-items: center; min-block-size: 44px; }
   .masthead__link { min-inline-size: 44px; min-block-size: 44px; justify-content: center; }
-  .footer__col li > a, .area-links li > a, .home-big-cities li > a, .home-area-links li > a, .areas-directory li > a, .about-toc a,
+  .footer__col li > a, .area-links li > a, .home-big-cities li > a, .home-area-links li > a, .areas-directory li > a, .areas-directory h3 > a, .areas-table .name > a, .about-toc a,
   .pollen-credit .link {
     display: inline-flex; align-items: center; min-block-size: 44px; min-inline-size: 44px;
   }
+  /* The cell's own padding gives the link its room, so the row stays as tall as before. */
+  .areas-table .name > a { margin-block: -12px; }
   /* The trail keeps its one 16px line: padding gives the links room, the negative margin takes it back.
      The masthead sits right above, so the hit box grows mostly downward. */
   .breadcrumb { position: relative; z-index: 1; overflow: visible; }

@@ -111,6 +111,32 @@ describe('sortRows', () => {
   })
 })
 
+describe('the trend column', () => {
+  const tr = (name, value, trend) =>
+    readRow({ dataset: { name, sensors: '5', ...(value !== null && { value }), ...(trend !== null && { trend }) } })
+  // Габрово has a reading but no trend. Ямбол has a trend but no reading.
+  const trends = () => [
+    tr('Габрово', '20', null),
+    tr('Ямбол', null, '1'),
+    tr('Варна', '10', '0'),
+    tr('Видин', '9', '1'),
+    tr('София', '8', '-1'),
+    tr('Русе', '7', '0'),
+  ]
+
+  it('opens on the worst', () => {
+    expect(nextSort({ key: 'value', dir: 'desc' }, 'trend')).toEqual({ key: 'trend', dir: 'desc' })
+  })
+
+  it('orders worse, stable, better, with the rows lacking a trend and then the silent rows last', () => {
+    expect(names(sortRows(trends(), 'trend', 'desc'))).toEqual(['Видин', 'Варна', 'Русе', 'София', 'Габрово', 'Ямбол'])
+  })
+
+  it('keeps them last in the other direction', () => {
+    expect(names(sortRows(trends(), 'trend', 'asc'))).toEqual(['София', 'Варна', 'Русе', 'Видин', 'Габрово', 'Ямбол'])
+  })
+})
+
 describe('sort direction', () => {
   it('opens a name column alphabetically and a measurement on the largest', () => {
     expect(firstDir('name')).toBe('asc')

@@ -58,8 +58,8 @@ const whoDaysRetry = 30 * time.Minute
 // whoDaysFetchTimeout caps one refresh, above the statement's own 120 s timeout.
 const whoDaysFetchTimeout = 3 * time.Minute
 
-// whoDailyFetch reads the year of daily P2 means for every area.
-type whoDailyFetch func(ctx context.Context, since time.Time) (map[string][]store.Point, error)
+// whoDailyFetch reads the year of daily P2 means for every area, and the sensors behind the days Week compares.
+type whoDailyFetch func(ctx context.Context, since time.Time) (map[string][]store.Point, map[string][]store.SensorDay, error)
 
 // whoDaysCache holds the per-slug WHO result across snapshot builds.
 // It refreshes at most once per UTC day, in a goroutine, so a build never waits on it.
@@ -106,7 +106,7 @@ func (c *whoDaysCache) refresh(ctx context.Context, now time.Time, fetch whoDail
 	defer cancel()
 	start := time.Now()
 	since := now.Add(-whoDaysWindow)
-	series, err := fetch(ctx, since)
+	series, sensors, err := fetch(ctx, since)
 
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -126,7 +126,7 @@ func (c *whoDaysCache) refresh(ctx context.Context, now time.Time, fetch whoDail
 		if prof := summariseYearProfile(pts, since, now); prof != nil {
 			profiles[slug] = *prof
 		}
-		if week := summariseWeek(pts, now); week != nil {
+		if week := summariseWeek(pts, sensors[slug], now); week != nil {
 			weeks[slug] = *week
 		}
 	}
@@ -137,7 +137,8 @@ func (c *whoDaysCache) refresh(ctx context.Context, now time.Time, fetch whoDail
 // buildWHODays sets AreaMeta.WHODays from the daily cache; the query itself runs off the build path.
 // The query has no per-day hour count, so a day counts however many hours it covers.
 func buildWHODays(ctx context.Context, s *store.Store, h *Holder, snap *Snapshot, now time.Time) {
-	h.who.apply(ctx, snap, now, func(ctx context.Context, since time.Time) (map[string][]store.Point, error) {
-		return s.AllAreaDailySeries(ctx, "P2", since, 24*time.Hour)
+	h.who.apply(ctx, snap, now, func(ctx context.Context, since time.Time) (map[string][]store.Point, map[string][]store.SensorDay, error) {
+		twoWeeksAgo := now.UTC().Truncate(24*time.Hour).AddDate(0, 0, -14)
+		return s.AllAreaDailySeries(ctx, "P2", since, twoWeeksAgo, 24*time.Hour)
 	})
 }

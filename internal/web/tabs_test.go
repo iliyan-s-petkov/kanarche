@@ -16,7 +16,7 @@ func TestMapTabDoesNotRepeatTheProvinceTable(t *testing.T) {
 	rr := renderer(t, rankingSnapshot())
 	body := fetch(t, rr, "/").Body.String()
 
-	if strings.Contains(body, `<table class="table">`) {
+	if strings.Contains(body, `<table class="table areas-table">`) {
 		t.Error(`the map tab still renders the province table; that is the /areas tab's page`)
 	}
 	if strings.Contains(body, `data-island="table"`) {
@@ -52,7 +52,7 @@ func TestAreasTabIsTheListAndNotASecondMap(t *testing.T) {
 	rr := renderer(t, rankingSnapshot())
 	body := fetch(t, rr, "/areas").Body.String()
 
-	if !strings.Contains(body, `<table class="table">`) {
+	if !strings.Contains(body, `<table class="table areas-table">`) {
 		t.Fatal("the areas tab does not render the province table")
 	}
 	if strings.Contains(body, `data-island="map"`) {

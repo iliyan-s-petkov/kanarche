@@ -18,7 +18,7 @@ func TestFinderReadsTheRenderedTable(t *testing.T) {
 	if !strings.Contains(body, source) {
 		t.Fatalf("the finder island does not carry %s", source)
 	}
-	if !strings.Contains(body, `<table class="table">`) || !strings.Contains(body, "<tbody>") {
+	if !strings.Contains(body, `<table class="table areas-table">`) || !strings.Contains(body, "<tbody>") {
 		t.Error("the finder's selector names a table and a tbody the page does not render")
 	}
 	// The name is an anchor, which is what readAreas lifts. A row whose name

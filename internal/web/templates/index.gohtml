@@ -354,13 +354,13 @@
      data-t-columns="{{.T "table.columns"}}"
      data-t-visible-columns="{{.T "table.visible_columns"}}"></div>
 
-<table class="table">
+<table class="table areas-table">
   {{/* What the table holds, not what order it is in: the reader can now sort it
        by any column, and a caption that claimed a ranking would be false from
        the first click. The order is stated by aria-sort on the sorted column,
        by the caret the reader can see, and by the note below for the order the
        page arrives in. */}}
-  <caption>{{.T (printf "metric.%s" .DefaultMetric)}}, {{.UnitHTML .DefaultMetric}}: {{.T "areas.tier"}}</caption>
+  <caption>{{.T (printf "metric.%s" .DefaultMetric)}}, {{.UnitHTML .DefaultMetric}}: {{.T "areas.tier"}}{{with .TrendLine}}. {{.}}{{end}}</caption>
   {{/* data-sort-key names the column for the table island; aria-sort states the
        order the server actually rendered, which is true with or without
        JavaScript. The headers are plain text here on purpose — the island turns
@@ -370,6 +370,7 @@
     <tr>
       <th scope="col" data-sort-key="name">{{.T "table.col.area"}}</th>
       <th scope="col" class="num" data-sort-key="value" aria-sort="descending">{{.T (printf "metric.%s" .DefaultMetric)}}, {{.T (printf "unit.%s" .DefaultMetric)}}</th>
+      {{if .TrendLine}}<th scope="col" data-sort-key="trend">{{.T "ranking.col.change"}}</th>{{end}}
       <th scope="col" class="sensors" data-sort-key="sensors">{{.T "table.col.sensors"}}</th>
     </tr>
   </thead>
@@ -380,7 +381,7 @@
          and a sort that read the text would order the table differently in the
          two languages. data-nodata is the absence itself — distinct from a
          zero, which is a legitimate reading. */}}
-    <tr data-name="{{.Name}}" data-sensors="{{.SensorCount}}"{{if .HasValue}} data-value="{{printf "%.4f" .Value}}"{{else}} data-nodata{{end}}>
+    <tr data-name="{{.Name}}" data-sensors="{{.SensorCount}}"{{if .HasValue}} data-value="{{printf "%.4f" .Value}}"{{else}} data-nodata{{end}}{{with .TrendSort}} data-trend="{{.}}"{{end}}>
       <td class="name"><a class="link" href="{{$.Path (printf "/area/%s" .Slug)}}">{{.Name}}</a></td>
       {{if .HasValue}}
       {{/* The swatch is an <svg> with a fill ATTRIBUTE, not the kit's
@@ -398,6 +399,7 @@
            nothing, no icon — an absence is not a failure (DESIGN.md §2.3). */}}
       <td class="nodata">{{if .Covered}}{{$.T "table.no_recent"}}{{else}}{{$.T "area.no_coverage"}}{{end}}</td>
       {{end}}
+      {{if $.TrendLine}}<td>{{$.TrendHTML .}}</td>{{end}}
       <td class="sensors">{{.SensorCount}}</td>
     </tr>
   {{end}}
@@ -420,7 +422,7 @@
 {{/* The ordering rule, stated rather than left to be inferred from the rows:
      the list is ranked by the reading and the silent provinces sit at the end,
      which looks like alphabetical order that gave up unless it is said. */}}
-<p class="table-note">{{.T "table.note"}}</p>
+<p class="table-note">{{.T "table.note"}}{{if .TrendLine}} {{.T "areas.trend.rule"}} {{.T "areas.trend.nodata"}}{{end}}</p>
 {{if .HasRanking}}<p><a class="link" href="{{.Path "/ranking"}}">{{.T "ranking.link"}}</a></p>{{end}}
 
 {{/* The province-by-province link tree (§3): 79 links a crawler and a
@@ -431,20 +433,20 @@
 {{if .Directory}}
 <section aria-labelledby="areas-directory">
 <h2 id="areas-directory">{{.T "areas.directory.title"}}</h2>
-<p>{{.T "areas.directory.intro"}}</p>
+<p>{{.T "areas.directory.intro"}}{{if .TrendLine}} {{.T "areas.trend.directory"}}{{end}}</p>
 <div class="areas-directory">
 {{range .Directory}}
 <div class="areas-directory__group">
-<h3><a class="link" href="{{$.Path (printf "/area/%s" .Oblast.Slug)}}">{{.Label}}</a></h3>
+<h3><a class="link" href="{{$.Path (printf "/area/%s" .Oblast.Slug)}}">{{.Label}}</a>{{if $.TrendLine}} {{$.TrendHTML .Oblast}}{{end}}</h3>
 {{if .Cities}}
 <ul>
-{{range .Cities}}<li><a class="link" href="{{$.Path (printf "/area/%s" .Slug)}}">{{.Name}}</a></li>{{end}}
+{{range .Cities}}<li><a class="link" href="{{$.Path (printf "/area/%s" .Slug)}}">{{.Name}}</a>{{if $.TrendLine}} {{$.TrendHTML .}}{{end}}</li>{{end}}
 </ul>
 {{end}}
 {{range .DistrictBlocks}}
 <h4>{{.Label}}</h4>
 <ul class="areas-directory__districts">
-{{range .Rows}}<li><a class="link" href="{{$.Path (printf "/area/%s" .Slug)}}">{{.Name}}</a></li>{{end}}
+{{range .Rows}}<li><a class="link" href="{{$.Path (printf "/area/%s" .Slug)}}">{{.Name}}</a>{{if $.TrendLine}} {{$.TrendHTML .}}{{end}}</li>{{end}}
 </ul>
 {{end}}
 </div>

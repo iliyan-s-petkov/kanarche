@@ -22,6 +22,7 @@ export function readRow(tr) {
     name: d.name || '',
     value,
     sensors: Number(d.sensors || 0),
+    trend: d.trend === undefined ? null : Number(d.trend),
     // A row with no value IS a silent row, whether or not it also says so. The
     // two are one state, and letting them be two would leave a row that sorts
     // as neither a reading nor an absence.
@@ -43,6 +44,11 @@ function compare(a, b, key, dir) {
   if (a.nodata !== b.nodata) return a.nodata ? 1 : -1
   const sign = dir === 'asc' ? 1 : -1
   if (key === 'name') return a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }) * sign
+  if (key === 'trend') {
+    // A row can have a reading now and still nothing to compare it with.
+    if ((a.trend === null) !== (b.trend === null)) return a.trend === null ? 1 : -1
+    return (a.trend - b.trend) * sign
+  }
   // Past the check above, the two rows agree about being silent — so on the
   // value column either both sides are readings or both are null, and null
   // minus null is 0, which is what two absences should compare as anyway.
