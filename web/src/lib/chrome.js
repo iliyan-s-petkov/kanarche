@@ -6,7 +6,7 @@ import { LEGEND_CLASSES, buildPollenRows, buildSeaRows, buildUVRows, buildWindRo
 import { createScaleDialog } from './scaledialog.js'
 import { fillSlots } from './sea.js'
 import { createInfoDialog, pollenInfoContent, seaInfoContent, uvInfoContent } from './infodialog.js'
-import { mountFullscreen, mountZoom, mountLocate, mountOrientation, mountReset } from './mapcontrols.js'
+import { followFavourites, mountFullscreen, mountZoom, mountLocate, mountOrientation, mountReset } from './mapcontrols.js'
 import { mountLayers, styleMeta } from './maplayers.js'
 import { setSensorStatus } from './sensorfilter.svelte.js'
 import { readFlag, writeFlag, safeStorage } from './storage.js'
@@ -17,6 +17,7 @@ import { LEGEND_FOLD_KEY } from './mapconfig.js'
 import { setCellValues } from './mappaint.js'
 import { createSensorSheet } from './sensorsheet.svelte.js'
 import { createSideDock } from './sidedock.svelte.js'
+import { getFavourite } from './favourite.svelte.js'
 
 // hintController owns the ONE rule about the hint banner: an error outranks the
 // routine hint, permanently.
@@ -298,6 +299,8 @@ export function mountChrome(el, cfg) {
   rail.className = 'map-rail'
   rail.append(...[zoom.el, orient.el, fullButton, resetButton, locateButton].filter(Boolean))
   el.appendChild(rail)
+  // The home map only: an area page's rail has no room for a seventh button on a small phone.
+  const unfollow = cfg.rememberView && followFavourites(rail, locateButton, { label: cfg.t.favourites, store: getFavourite() })
 
   // The averaging window. Built with the chrome and wired by mount(), which
   // owns what a pick costs — see lib/mapwindow.js on why it is a menu in the
@@ -539,7 +542,10 @@ export function mountChrome(el, cfg) {
     // Called on movestart and when the replay bar opens.
     closeLegend,
     // Removes the media-query listener.
-    dispose() { live.abort() },
+    dispose() {
+      live.abort()
+      if (unfollow) unfollow()
+    },
     // Both halves move together: the disclosure is shown exactly when the
     // arrows are, so no caller can turn one on without the other.
     showSea(on) {

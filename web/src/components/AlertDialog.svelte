@@ -96,13 +96,13 @@
         await alerts.save({ sensorId: sensor.id, limits, quiet: on ? { from, to } : null })
         // Turned on: the dialog stays, now with the test button.
         if (wasHere) dialog.close()
-        else asking = favourite.id !== sensor.id
+        else asking = !favourite.has(sensor.id) && !favourite.full
       }, t.save_error)
     }
   }
 
   function answer(add) {
-    if (add) favourite.toggle(sensor.id)
+    if (add) favourite.add(sensor.id, sensor.station)
     asking = false
     submit.focus() // the pressed button is gone
   }
@@ -147,7 +147,7 @@
     <div role="alert">{#if error}<p class="alert-dialog__error">{error}</p>{/if}</div>
     <div role="status">{#if sent}<p class="alert-dialog__sent">{t.test_sent}</p>{/if}</div>
     <div class:alert-dialog__ask={asking}>
-      <div role="status">{#if asking}<p class="alert-dialog__question">{t.favourite_ask} {#if favourite.id !== null}{t.favourite_replace}{/if}</p>{/if}</div>
+      <div role="status">{#if asking}<p class="alert-dialog__question">{t.favourite_ask} {#if !favourite.list.length}{t.favourite_first}{/if}</p>{/if}</div>
       {#if asking}
         <div class="alert-dialog__answers">
           <button type="button" class="btn btn--secondary" onclick={() => answer(true)}>{t.favourite_add}</button>

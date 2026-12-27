@@ -54,7 +54,7 @@ import {
   currentHint, repaintSensors, setSourceViewAvailability, mapInlineSize,
 } from './mapdata.js'
 import {
-  locateVisitor, openDeepLinkedSensor, placeVisitor, prefetchPlacement, LOCATE_TIMEOUT_MS,
+  locateVisitor, noteMissingSensor, openDeepLinkedSensor, placeVisitor, prefetchPlacement, showHashSensor, LOCATE_TIMEOUT_MS,
 } from './placement.js'
 import { restoreLastView } from './lastview.js'
 import { hashWantsSea } from './viewstate.js'
@@ -516,11 +516,8 @@ export function installMapLoad({ map, state, cfg, chrome, vs, windState, boundar
     // A #sensor= that arrives after load (pasted share link, Back/Forward) is a
     // deep link again: the panel only opens for a sensor in the registry, so an
     // unloaded one is resolved and the map moved to it, as at load. One locate
-    // request per change; openDeepLinkedSensor returns early for a loaded
-    // sensor and for a cleared one (closing is the panel's own reaction).
-    subs.unhashsensor = vs.onHashSensorChange(() => {
-      openDeepLinkedSensor(map, state, cfg, chrome, vs, getJSON, { move: true })
-    })
+    // request per change; a loaded sensor only moves the map if it is out of view.
+    subs.unhashsensor = vs.onHashSensorChange(() => showHashSensor(map, state, cfg, chrome, vs))
 
     // The sensor filter repaints from the body already in hand rather than
     // going back through refresh(): the tier, the slug and the metric are all
@@ -611,6 +608,7 @@ export function installMapLoad({ map, state, cfg, chrome, vs, windState, boundar
       }
     }, () => refreshHexes(map, state, cfg, getJSON, { defer: true }))
 
+    noteMissingSensor(vs, cfg, chrome)
     markDataPainted()
     getFreshness().noteSnapshot(snapshotTime(state.hexBody, state.sensorBody))
 

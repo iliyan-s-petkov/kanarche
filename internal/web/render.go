@@ -400,6 +400,8 @@ type PageData struct {
 	rateLimit   config.RateLimit
 	feedbackURL string
 	alertKey    string
+	// noFavourites is set by the embed, a third-party frame that keeps no list.
+	noFavourites bool
 
 	cat *i18n.Catalogue
 	// sofiaLoc is the zone the area sentences' {time} placeholders are

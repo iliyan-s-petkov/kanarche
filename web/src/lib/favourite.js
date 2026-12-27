@@ -1,46 +1,58 @@
-// The visitor's starred sensor: an id only, never a location.
+// The visitor's starred sensors: ids and the names given to them, never a location.
 import { safeStorage } from './storage.js'
 import { resolveOpeningView } from './lastview.js'
 import { openDeepLinkedSensor } from './placement.js'
 import { getJSON } from './api.js'
 
 export const FAVOURITE_KEY = 'kanarche:favourite-sensor'
+export const FAVOURITE_LIMIT = 10
+export const NAME_LIMIT = 30
 
-// Digits only: anything else in the key is stale or tampered and reads as no favourite.
-export function parseFavourite(raw) {
-  if (typeof raw !== 'string' || !/^[1-9][0-9]{0,15}$/.test(raw)) return null
-  const id = Number(raw)
-  return Number.isSafeInteger(id) ? id : null
+// One line of plain text: no control or direction characters, cut between whole characters.
+export function cleanName(name) {
+  if (typeof name !== 'string') return ''
+  const line = name.replace(/[\u061C\u200B\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, '').replace(/[\s\p{Cc}]+/gu, ' ').trim()
+  return [...line].slice(0, NAME_LIMIT).join('').trim()
 }
 
-export function readFavourite(storage = safeStorage()) {
+// Earlier versions stored one bare number, which reads as one unnamed favourite.
+export function parseFavourites(raw) {
+  let value
   try {
-    return parseFavourite(storage?.getItem(FAVOURITE_KEY))
+    value = JSON.parse(raw)
   } catch {
-    return null
+    return []
+  }
+  const items = typeof value === 'number' ? [{ id: value }] : Array.isArray(value) ? value : []
+  const byId = new Map()
+  for (const item of items) {
+    const id = item?.id
+    if (Number.isSafeInteger(id) && id > 0 && !byId.has(id)) byId.set(id, { id, name: cleanName(item.name) })
+  }
+  return [...byId.values()].slice(0, FAVOURITE_LIMIT)
+}
+
+export function readFavourites(storage = safeStorage()) {
+  try {
+    return parseFavourites(storage?.getItem(FAVOURITE_KEY))
+  } catch {
+    return []
   }
 }
 
-export function writeFavourite(id, storage = safeStorage()) {
-  const raw = String(id)
-  // Refuse what readFavourite would refuse, so the key never holds a dead value.
-  if (parseFavourite(raw) === null) return
+// Returns whether the browser kept the list.
+export function writeFavourites(list, storage = safeStorage()) {
+  if (!storage) return false
   try {
-    storage?.setItem(FAVOURITE_KEY, raw)
+    if (list.length) storage.setItem(FAVOURITE_KEY, JSON.stringify(list.map(({ id, name }) => ({ id, name }))))
+    else storage.removeItem(FAVOURITE_KEY)
+    return true
   } catch {
-    /* private mode, or a full quota: the favourite is simply not remembered */
+    return false
   }
 }
 
-export function clearFavourite(storage = safeStorage()) {
-  try {
-    storage?.removeItem(FAVOURITE_KEY)
-  } catch {
-    /* nothing to remove, or storage is blocked */
-  }
-}
-
-// Opens the home map on the favourite exactly as a #sensor=<id> link would.
+// Opens the home map on the first favourite exactly as a #sensor=<id> link would.
 // Returns false, leaving the key alone, when the sensor is unknown or not applicable.
 export async function openFavouriteSensor(map, state, cfg, chrome, vs, {
   hash = globalThis.location?.hash,
@@ -50,7 +62,7 @@ export async function openFavouriteSensor(map, state, cfg, chrome, vs, {
   fetchJSON = getJSON,
 } = {}) {
   if (!cfg.rememberView) return false
-  const { source, sensorId } = resolveOpeningView({ hash, search, saved: null, favourite: readFavourite(storage) })
+  const { source, sensorId } = resolveOpeningView({ hash, search, saved: null, favourite: readFavourites(storage)[0]?.id ?? null })
   if (source !== 'favourite') return false
   let moved = false
   try {

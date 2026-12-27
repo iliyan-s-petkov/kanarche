@@ -470,6 +470,7 @@ func (rr *Renderer) handleEmbed(w http.ResponseWriter, r *http.Request) {
 	// three pages that mount it — see PanelHostClass and "sensorCardHost".
 	data.PanelHostClass = "embed__panel"
 	data.alertKey = ""
+	data.noFavourites = true
 
 	query := r.URL.Query()
 	if metric := query.Get("metric"); slices.Contains(data.Metrics, metric) {

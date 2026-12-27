@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest'
 import {
-  FAVOURITE_KEY, parseFavourite, readFavourite, writeFavourite, clearFavourite, openFavouriteSensor,
+  FAVOURITE_KEY, cleanName, parseFavourites, readFavourites, writeFavourites, openFavouriteSensor,
 } from '../favourite.js'
 import { LAST_VIEW_KEY } from '../lastview.js'
 
@@ -28,50 +28,72 @@ describe('FAVOURITE_KEY', () => {
   })
 })
 
-describe('parseFavourite', () => {
-  it('accepts a plain sensor id', () => {
-    expect(parseFavourite('101')).toBe(101)
+describe('parseFavourites', () => {
+  it('reads the single number of earlier versions as one unnamed favourite', () => {
+    expect(parseFavourites('101')).toEqual([{ id: 101, name: '' }])
+  })
+
+  it('reads the list in its order', () => {
+    const raw = '[{"id":102,"name":"Вкъщи"},{"id":101,"name":""}]'
+    expect(parseFavourites(raw)).toEqual([{ id: 102, name: 'Вкъщи' }, { id: 101, name: '' }])
   })
 
   it.each([
     ['null', null], ['empty', ''], ['text', 'abc'], ['a float', '1.5'], ['negative', '-3'], ['zero', '0'],
-    ['exponent', '1e3'], ['padded', ' 7'], ['JSON', '{"id":7}'], ['too big', '99999999999999999999'], ['a number', 7],
-  ])('rejects %s', (_n, raw) => {
-    expect(parseFavourite(raw)).toBeNull()
+    ['an object', '{"id":7}'], ['too big', '99999999999999999999'], ['a cut list', '[{"id":7'], ['a string', '"7"'],
+  ])('reads %s as no favourites', (_n, raw) => {
+    expect(parseFavourites(raw)).toEqual([])
+  })
+
+  it('skips bad entries and repeated ids', () => {
+    const raw = JSON.stringify([null, 'x', { id: '5' }, { id: -1 }, { id: 7, name: 3 }, { id: 7, name: 'again' }, { id: 8, name: ' a \n b ' }])
+    expect(parseFavourites(raw)).toEqual([{ id: 7, name: '' }, { id: 8, name: 'a b' }])
+  })
+
+  it('reads no more than 10', () => {
+    const raw = JSON.stringify(Array.from({ length: 14 }, (_, i) => ({ id: i + 1, name: '' })))
+    expect(parseFavourites(raw)).toHaveLength(10)
   })
 })
 
-describe('readFavourite / writeFavourite / clearFavourite', () => {
-  it('round-trips only the id', () => {
+describe('cleanName', () => {
+  it.each([
+    ['trims and joins runs of white space', '  a \t\n b  ', 'a b'],
+    ['drops control characters', 'a\u0007b\u0000', 'a b'],
+    ['drops direction marks', '\u202Eabc\u2066\u200F', 'abc'],
+    ['is empty for blanks only', ' \u200B \u00A0', ''],
+    ['keeps markup as text', '<img src=x>', '<img src=x>'],
+    ['is empty for a missing name', undefined, ''],
+  ])('%s', (_n, raw, want) => {
+    expect(cleanName(raw)).toBe(want)
+  })
+
+  it('cuts at 30 characters without splitting one', () => {
+    expect(cleanName('я'.repeat(40))).toBe('я'.repeat(30))
+    expect(cleanName('a'.repeat(29) + '🏠🏠')).toBe('a'.repeat(29) + '🏠')
+  })
+})
+
+describe('readFavourites / writeFavourites', () => {
+  it('round-trips ids and names only', () => {
     const s = memory()
-    writeFavourite(101, s)
-    expect(s.raw(FAVOURITE_KEY)).toBe('101')
-    expect(readFavourite(s)).toBe(101)
+    expect(writeFavourites([{ id: 101, name: 'Вкъщи', lat: 42 }], s)).toBe(true)
+    expect(s.raw(FAVOURITE_KEY)).toBe('[{"id":101,"name":"Вкъщи"}]')
+    expect(readFavourites(s)).toEqual([{ id: 101, name: 'Вкъщи' }])
   })
 
-  it('reads a tampered value as no favourite', () => {
-    expect(readFavourite(memory({ [FAVOURITE_KEY]: '<script>' }))).toBeNull()
-  })
-
-  it('refuses to write something that is not an id', () => {
-    const s = memory()
-    writeFavourite('x', s)
-    writeFavourite(-1, s)
-    writeFavourite(2.5, s)
-    expect(s.has(FAVOURITE_KEY)).toBe(false)
-  })
-
-  it('clear removes the key', () => {
+  it('an empty list removes the key', () => {
     const s = memory({ [FAVOURITE_KEY]: '5' })
-    clearFavourite(s)
+    expect(writeFavourites([], s)).toBe(true)
     expect(s.has(FAVOURITE_KEY)).toBe(false)
   })
 
-  it('survives storage that throws, and a missing storage', () => {
-    expect(readFavourite(hostile())).toBeNull()
-    expect(() => writeFavourite(1, hostile())).not.toThrow()
-    expect(() => clearFavourite(hostile())).not.toThrow()
-    expect(readFavourite(null)).toBeNull()
+  it('reports a write that failed, and reads a blocked storage as empty', () => {
+    expect(writeFavourites([{ id: 1, name: '' }], hostile())).toBe(false)
+    expect(writeFavourites([], hostile())).toBe(false)
+    expect(writeFavourites([{ id: 1, name: '' }], null)).toBe(false)
+    expect(readFavourites(hostile())).toEqual([])
+    expect(readFavourites(null)).toEqual([])
   })
 })
 
@@ -94,6 +116,12 @@ describe('openFavouriteSensor', () => {
     expect(probe.sensorId).toBe(101)
     expect(opts).toEqual({ paint: false })
     expect(vs.openSensor).toHaveBeenCalledWith(101)
+  })
+
+  it('opens on the first of several', async () => {
+    const { vs, call } = args()
+    await call(home, { storage: memory({ [FAVOURITE_KEY]: '[{"id":102,"name":"a"},{"id":101,"name":"b"}]' }) })
+    expect(vs.openSensor).toHaveBeenCalledExactlyOnceWith(102)
   })
 
   it('does nothing off the home map', async () => {

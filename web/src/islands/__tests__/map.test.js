@@ -1493,6 +1493,7 @@ describe('mount() opens a sensor named by a later hash change', () => {
     await settle(asked)
     setSensors({ sensors: { id: [2888], station: [2888], quality: ['ok'], measures: [['P2']], P2: [7] } }, 'sofia')
     map.jumpTo.mockClear()
+    map.getBounds = () => ({ contains: () => true })
 
     location.hash = '#sensor=2888'
     dispatchEvent(new HashChangeEvent('hashchange'))

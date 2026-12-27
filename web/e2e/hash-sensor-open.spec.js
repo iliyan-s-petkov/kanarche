@@ -14,3 +14,16 @@ test('a #sensor= hash change on a loaded home page opens the sensor', async ({ p
   await expect(page.locator('.map-dock')).toBeVisible({ timeout: 15000 })
   await expect(page).toHaveURL(/#sensor=101$/)
 })
+
+test('a link to a sensor without data says so, on load and on a loaded page', async ({ page }) => {
+  const hint = page.locator('.map-hint', { hasText: 'There is no data from sensor 999999999 right now.' })
+  await page.goto('/en/#sensor=999999999')
+  await mapSettled(page)
+  await expect(hint).toBeVisible()
+
+  await page.goto('/en/#sensor=101')
+  await expect(page.locator('.sensor-panel, .map-dock').first()).toBeVisible({ timeout: 15000 })
+  await expect(hint).toHaveCount(0)
+  await page.goto('/en/#sensor=999999999')
+  await expect(hint).toBeVisible()
+})

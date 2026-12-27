@@ -124,6 +124,10 @@ export function createViewState({ metrics, defaultMetric, win = globalThis }) {
       return () => hashSensorListeners.delete(fn)
     },
     // A destination: pushState, so Back closes the panel and Back again leaves.
+    // A link to the open sensor changes no hash, so its listeners are told here.
+    visitSensor(id) {
+      if (id === sensorId) for (const fn of hashSensorListeners) fn(id)
+    },
     openSensor(id) {
       if (id === sensorId) return
       sensorId = id

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import {
-  locateVisitor, openDeepLinkedSensor, prefetchPlacement, locateMe, DEEP_LINK_ZOOM,
+  locateVisitor, openDeepLinkedSensor, prefetchPlacement, locateMe, DEEP_LINK_ZOOM, showHashSensor, noteMissingSensor,
 } from '../placement.js'
 import { clearCache } from '../api.js'
 import { resetViewStateForTests } from '../viewstate.svelte.js'
@@ -100,6 +100,58 @@ describe('locateVisitor', () => {
 // never sees, so a page opened on it drew the whole country and left the reader
 // to find the sensor themselves. openDeepLinkedSensor is what turns that URL
 // into the view it promises.
+describe('showHashSensor', () => {
+  beforeEach(() => { clearCache(); resetViewStateForTests(); setSensors(null); setMapAreas(null) })
+  afterEach(() => { setSensors(null); vi.unstubAllGlobals() })
+
+  const cfg = { t: { noSensorData: 'No data from sensor {sensor}.', noSources: 'none' } }
+  const map = (inside) => ({ jumpTo: vi.fn(), getBounds: () => ({ contains: vi.fn(() => inside) }) })
+  const chrome = () => ({ showHint: vi.fn(), showError: vi.fn(), showNote: vi.fn(), showLegend: vi.fn() })
+  const load = () => setSensors({ sensors: { id: [7], lon: [23.31], lat: [42.69], quality: ['ok'], type: ['SDS011'], P2: [12] } })
+
+  it('moves the map to a loaded sensor outside the view, without a request', async () => {
+    load()
+    const m = map(false)
+    const fetchJSON = vi.fn()
+    await showHashSensor(m, {}, cfg, chrome(), { sensorId: 7 }, fetchJSON)
+    expect(m.jumpTo).toHaveBeenCalledExactlyOnceWith({ center: [23.31, 42.69], zoom: DEEP_LINK_ZOOM })
+    expect(fetchJSON).not.toHaveBeenCalled()
+  })
+
+  it('leaves the map alone for a loaded sensor in view, and for no sensor', async () => {
+    load()
+    const m = map(true)
+    const c = chrome()
+    await showHashSensor(m, {}, cfg, c, { sensorId: 7 }, vi.fn())
+    await showHashSensor(m, {}, cfg, c, { sensorId: null }, vi.fn())
+    expect(m.jumpTo).not.toHaveBeenCalled()
+    expect(c.showHint.mock.calls.every(([text]) => text === '')).toBe(true)
+  })
+
+  it('says when a sensor has no data', async () => {
+    const c = chrome()
+    const m = map(true)
+    await showHashSensor(m, {}, cfg, c, { sensorId: 9 }, vi.fn().mockRejectedValue(new Error('404')))
+    expect(m.jumpTo).not.toHaveBeenCalled()
+    expect(c.showHint).toHaveBeenLastCalledWith('No data from sensor 9.')
+  })
+
+  it('a slow answer says nothing about a sensor the reader has left', async () => {
+    const c = chrome()
+    const vs = { sensorId: 9 }
+    await showHashSensor(map(true), {}, cfg, c, vs, vi.fn(async () => { vs.sensorId = null; return null }))
+    expect(c.showHint).not.toHaveBeenCalledWith(expect.stringContaining('9'))
+  })
+
+  it('the same message serves a page opened on such a link', () => {
+    const c = chrome()
+    noteMissingSensor({ sensorId: null }, cfg, c)
+    expect(c.showHint).not.toHaveBeenCalled()
+    noteMissingSensor({ sensorId: 9 }, cfg, c)
+    expect(c.showHint).toHaveBeenCalledExactlyOnceWith('No data from sensor 9.')
+  })
+})
+
 describe('openDeepLinkedSensor', () => {
   beforeEach(() => { clearCache(); resetViewStateForTests(); setSensors(null); setMapAreas(null) })
   afterEach(() => { resetViewStateForTests(); setSensors(null); setMapAreas(null) })

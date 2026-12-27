@@ -4,11 +4,12 @@ import { findSensor, getSensors, setSensors } from './sensors.svelte.js'
 import { nearestArea, nearestSensor } from './nearest.js'
 import { POINT_TIER_MIN_ZOOM } from './hexes.js'
 import { offsetFrom } from './geometry.js'
+import { fillSlots } from './sea.js'
 import { bandName } from './bandname.js'
 import { bandsFor } from './mappaint.js'
 import { spokenUnit } from './spokenunit.js'
 import { applyNearSummary } from './nearsummary.js'
-import { refresh, refreshHexes, urlFor, loadCityAreas, publishAreas } from './mapdata.js'
+import { currentHint, refresh, refreshHexes, urlFor, loadCityAreas, publishAreas } from './mapdata.js'
 
 // locateVisitor asks the server where the visitor is and, only for a genuine
 // "geoip" placement (see applyLocate's own comment on why "default" must
@@ -143,6 +144,26 @@ export async function openDeepLinkedSensor(map, state, cfg, chrome, vs, fetchJSO
     }
   }
   return true
+}
+
+// A #sensor= that arrives after load: brings the sensor into view, loading it if needed.
+export async function showHashSensor(map, state, cfg, chrome, vs, fetchJSON = getJSON) {
+  chrome.showHint(currentHint(state, cfg)) // drops the message about an earlier sensor
+  const id = vs.sensorId
+  const loaded = findSensor(id)
+  if (loaded) {
+    const center = [loaded.lon, loaded.lat]
+    if (!map.getBounds().contains(center)) map.jumpTo({ center, zoom: DEEP_LINK_ZOOM })
+    return
+  }
+  await openDeepLinkedSensor(map, state, cfg, chrome, vs, fetchJSON)
+  if (vs.sensorId === id) noteMissingSensor(vs, cfg, chrome)
+}
+
+// The panel opens only on a loaded sensor, so a link to any other needs a word.
+export function noteMissingSensor({ sensorId }, cfg, chrome) {
+  if (sensorId == null || findSensor(sensorId)) return
+  chrome.showHint(fillSlots(cfg.t.noSensorData, { sensor: sensorId }))
 }
 
 // locateMe: the precise, user-initiated fix. Stays on this page — it zooms the
