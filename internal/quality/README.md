@@ -75,3 +75,21 @@ because fog holds humidity at 99-100 for hours but still moves temperature.
 Every in-range reading is observed before any is judged, so the humidity rule
 sees the same poll's temperature. No sensor sentinels are matched: none could
 be cited, and 85 C and -150 C are already out of range.
+
+## Humidity floor
+
+In fog and rain most sensors report exactly 100, the MAD is zero, and only
+`quality.smooth_field_floors.humidity` decides. A floor of 8 flagged correct
+readings of 85-91. Compared with four airport stations (Sofia, Plovdiv, Varna,
+Burgas; sensors within 15 km; hourly medians, 14 days in December 2026):
+
+| Floor | Flagged, within 10 points of the airport | Flagged, over 20 points off |
+|---|---|---|
+| 8 | 9.6% | 44.1% |
+| 15 | 2.9% | 44.0% |
+| 20 | 0.8% | 43.8% |
+| 25 | 0.1% | 39.0% |
+| 30 | 0.0% | 27.4% |
+
+Above 20 the detection rate starts to fall. Few of
+those hours were dry (airport under 75%), and no summer data was available.

@@ -54,6 +54,26 @@ func TestTightNeighbourhoodDoesNotFlagNormalVariation(t *testing.T) {
 	}
 }
 
+func TestFogDoesNotFlagDrierHumidity(t *testing.T) {
+	// Fog and rain hold most sensors at exactly 100, so the MAD is zero and
+	// only the floor decides.
+	neighbours := []Neighbour{{Value: 100}, {Value: 100}, {Value: 100}, {Value: 99.9}}
+	for _, tc := range []struct {
+		value float64
+		want  Flag
+	}{
+		{100, FlagOK},
+		{85, FlagOK},
+		{80, FlagOK},
+		{79, FlagSpatialOutlier},
+		{45, FlagSpatialOutlier},
+	} {
+		if got := testScorer().SpatialCheck("humidity", tc.value, neighbours); got != tc.want {
+			t.Errorf("SpatialCheck(humidity, %v) = %v, want %v", tc.value, got, tc.want)
+		}
+	}
+}
+
 func TestRealPMEpisodeIsNotFlagged(t *testing.T) {
 	// A genuine winter inversion: this sensor reads 200 µg/m³ and so do its
 	// neighbours. Flagging this would delete exactly the pollution the site
