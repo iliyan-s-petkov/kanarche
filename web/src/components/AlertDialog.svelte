@@ -16,6 +16,7 @@
   let form = $state(fromSettings(null))
   let support = $state('ok')
   let error = $state('')
+  let sent = $state(false)
   let busy = $state(false)
   let asking = $state(false)
   let submit = $state()
@@ -40,6 +41,7 @@
     form = fromSettings(alerts.settings)
     support = pushSupport()
     error = ''
+    sent = false
     asking = false
     dialog.showModal()
   }
@@ -58,15 +60,20 @@
     if (busy) return
     busy = true
     error = ''
+    sent = false
     try {
       await action()
-    } catch {
+    } catch (err) {
       support = pushSupport()
-      error = support === 'ok' ? failed : ''
+      // The browser's own push service refused: switched off in Brave by default, elsewhere by a setting or an add-on.
+      const reason = err.name === 'AbortError' ? pushBlocked() : failed
+      error = support === 'ok' ? reason : ''
     } finally {
       busy = false
     }
   }
+
+  const pushBlocked = () => ('brave' in navigator ? `${t.push_blocked} ${t.push_blocked_brave}` : t.push_blocked)
 
   function limitsFromForm() {
     const limits = {}
@@ -138,6 +145,7 @@
     <p class="alert-dialog__small">{t.quiet_hint}</p>
 
     <div role="alert">{#if error}<p class="alert-dialog__error">{error}</p>{/if}</div>
+    <div role="status">{#if sent}<p class="alert-dialog__sent">{t.test_sent}</p>{/if}</div>
     <div class:alert-dialog__ask={asking}>
       <div role="status">{#if asking}<p class="alert-dialog__question">{t.favourite_ask} {#if favourite.id !== null}{t.favourite_replace}{/if}</p>{/if}</div>
       {#if asking}
@@ -150,7 +158,7 @@
     <div class="alert-dialog__actions">
       <button type="submit" bind:this={submit} class="btn btn--primary" disabled={nothing || support === 'ios' || support === 'unsupported'}>{here ? t.save : t.on}</button>
       {#if here}
-        <button type="button" class="btn btn--secondary" onclick={() => run(alerts.test, t.test_error)}>{t.test}</button>
+        <button type="button" class="btn btn--secondary" onclick={() => run(async () => { await alerts.test(); sent = true }, t.test_error)}>{t.test}</button>
         <button type="button" class="btn btn--ghost" onclick={() => run(async () => { await alerts.off(); dialog.close() }, t.save_error)}>{t.off}</button>
       {/if}
     </div>

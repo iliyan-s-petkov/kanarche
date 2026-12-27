@@ -139,6 +139,36 @@ describe('the alert dialog', () => {
     expect($('[role="alert"]').textContent).toBe('test_error')
   })
 
+  it('says that a test was sent, until the next action', async () => {
+    const send = vi.fn(async () => {})
+    open({ on: true, settings: { sensorId: 7, limits: { P2: { high: 40 } } }, test: send })
+    const press = async () => {
+      $('.btn--secondary').click()
+      await new Promise((r) => setTimeout(r))
+      flushSync()
+    }
+    expect($('form').textContent).not.toContain('test_sent')
+    await press()
+    expect($('.alert-dialog__sent').textContent).toBe('test_sent')
+    expect($('.alert-dialog__sent').closest('[role="status"]')).not.toBeNull()
+    send.mockRejectedValueOnce(new Error('x'))
+    await press()
+    expect($('.alert-dialog__sent')).toBeNull()
+    expect($('[role="alert"]').textContent).toBe('test_error')
+    await press()
+    component.show($('h2'), { id: 7, station: '' })
+    flushSync()
+    expect($('.alert-dialog__sent')).toBeNull()
+  })
+
+  it.each([['any browser', {}, 'push_blocked'], ['Brave', { brave: {} }, 'push_blocked push_blocked_brave']])('explains a push service that is switched off (%s)', async (_n, extra, text) => {
+    vi.stubGlobal('navigator', { userAgent: 'test', serviceWorker: {}, ...extra })
+    open({ save: vi.fn(async () => { throw Object.assign(new Error('x'), { name: 'AbortError' }) }) })
+    await submit()
+    expect($('[role="alert"]').textContent).toBe(text)
+    expect($('button[type="submit"]').disabled).toBe(false)
+  })
+
   it('explains a refused permission and leaves the button for another try', async () => {
     open({ save: vi.fn(async () => { Notification.permission = 'denied'; throw new Error('x') }) })
     await submit()

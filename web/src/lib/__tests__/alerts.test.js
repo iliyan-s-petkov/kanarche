@@ -137,6 +137,15 @@ describe('save', () => {
   })
 })
 
+describe('a push service that is switched off', () => {
+  it('reaches the dialog under its own name, and nothing is sent', async () => {
+    const { pushManager } = stubPush()
+    pushManager.subscribe.mockRejectedValueOnce(Object.assign(new Error('push service error'), { name: 'AbortError' }))
+    await expect(store(memory()).save(SETTINGS)).rejects.toMatchObject({ name: 'AbortError' })
+    expect(requests()).toEqual([])
+  })
+})
+
 describe('off', () => {
   it('unsubscribes and deletes both records', async () => {
     const { state } = stubPush({ n: 1 })
