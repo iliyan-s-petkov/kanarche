@@ -188,8 +188,8 @@ func TestAboutStartScreenshots(t *testing.T) {
 		start := body[strings.Index(body, `id="start"`):]
 		start = start[:strings.Index(start, `id="privacy"`)]
 		imgs := imgTagRe.FindAllString(start, -1)
-		if len(imgs) != 50 {
-			t.Fatalf("%s: %d screenshots in #start, want 50 (25 cards x light and dark)", p, len(imgs))
+		if len(imgs) != 56 {
+			t.Fatalf("%s: %d screenshots in #start, want 56 (28 cards x light and dark)", p, len(imgs))
 		}
 		for _, tag := range imgs {
 			a := map[string]string{}

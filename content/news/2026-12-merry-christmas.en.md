@@ -45,7 +45,7 @@ Open a sensor, press the "More actions" button and choose "Download CSV". The fi
 
 ## What comes next
 
-We are working on notifications that tell you when the air at your favourite sensor gets worse and when it is good again. We are also preparing a way to compare several sensors on one chart.
+Alerts for a sensor you choose and comparing several sensors now work. See the [new post](/en/news/2026-12-air-alerts).
 
 Do you have an idea for what to add next? Tell us in the [survey](https://feedback.kanarche.eu/?lang=en).
 

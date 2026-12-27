@@ -74,6 +74,7 @@
 <section class="about-section" id="start" aria-labelledby="start-h">
   <h2 id="start-h">{{.T "about.start.heading"}}</h2>
   <p>{{.T "about.start.intro"}}</p>
+  {{/* A group that starts after an odd number of cards has about-steps--flip, so images keep alternating. */}}
   <h3 id="start-read" class="about-group">{{.T "about.start.group.read.title"}}</h3>
   <ol class="about-steps">
     {{template "about-step" (.Step "layers")}}
@@ -83,19 +84,20 @@
     {{template "about-step" (.Step "inactive")}}
   </ol>
   <h3 id="start-find" class="about-group">{{.T "about.start.group.find.title"}}</h3>
-  <ol class="about-steps">
+  <ol class="about-steps about-steps--flip">
     {{template "about-step" (.Step "search")}}
     {{template "about-step" (.Step "areas")}}
     {{template "about-step" (.Step "below")}}
     {{template "about-step" (.Step "phone")}}
   </ol>
   <h3 id="start-move" class="about-group">{{.T "about.start.group.move.title"}}</h3>
-  <ol class="about-steps">
+  <ol class="about-steps about-steps--flip">
     {{template "about-step" (.Step "tilt")}}
     {{template "about-step" (.Step "locate")}}
   </ol>
   <h3 id="start-layers" class="about-group">{{.T "about.start.group.layers.title"}}</h3>
-  <ol class="about-steps">
+  <ol class="about-steps about-steps--flip">
+    {{template "about-step" (.Step "warnings")}}
     {{template "about-step" (.Step "pollen")}}
     {{template "about-step" (.Step "uv")}}
     {{template "about-step" (.Step "sea")}}
@@ -103,21 +105,23 @@
     {{template "about-step" (.Step "official")}}
   </ol>
   <h3 id="start-history" class="about-group">{{.T "about.start.group.history.title"}}</h3>
-  <ol class="about-steps">
+  <ol class="about-steps about-steps--flip">
     {{template "about-step" (.Step "replay")}}
     {{template "about-step" (.Step "charts")}}
+    {{template "about-step" (.Step "compare")}}
     {{template "about-step" (.Step "ranking")}}
   </ol>
   <h3 id="start-keep" class="about-group">{{.T "about.start.group.keep.title"}}</h3>
-  <ol class="about-steps">
+  <ol class="about-steps about-steps--flip">
     {{template "about-step" (.Step "favourite")}}
+    {{template "about-step" (.Step "alerts")}}
     {{template "about-step" (.Step "share")}}
     {{template "about-step" (.Step "csv")}}
     {{template "about-step" (.Step "embed")}}
     {{template "about-step" (.Step "table")}}
   </ol>
   <h3 id="start-access" class="about-group">{{.T "about.start.group.access.title"}}</h3>
-  <ol class="about-steps">
+  <ol class="about-steps about-steps--flip">
     {{template "about-step" (.Step "access")}}
   </ol>
 </section>
