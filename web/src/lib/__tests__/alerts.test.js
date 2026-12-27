@@ -1,10 +1,8 @@
 // @vitest-environment jsdom
-// Alerts for the starred sensor: the browser push calls, the server calls and the record on the device.
+// Alerts for one sensor: the browser push calls, the server calls and the record on the device.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { ALERTS_KEY, pushSupport, readAlerts } from '../alerts.js'
-import { createAlertStore, followFavourite } from '../alerts.svelte.js'
-import { createFavouriteStore } from '../favourite.svelte.js'
-import { flushSync } from 'svelte'
+import { createAlertStore } from '../alerts.svelte.js'
 
 const LIMITS = { P2: { high: 50, low: 15 } }
 const SETTINGS = { sensorId: 7, limits: LIMITS, quiet: null }
@@ -159,52 +157,35 @@ describe('off', () => {
     expect(alerts.on).toBe(false)
     expect(readAlerts(storage)).toMatchObject({ off: true })
     status = 204
-    await store(storage).follow(() => 7)
+    await store(storage).sync()
     expect(requests().at(-1)).toMatchObject({ method: 'DELETE', body: { endpoint: RECORD.endpoint } })
     expect(readAlerts(storage)).toBeNull()
   })
 })
 
-describe('follow', () => {
+describe('sync', () => {
   it('sends nothing without a record or without a difference', async () => {
     const { pushManager } = stubPush({ n: 1 })
-    await store(memory()).follow(() => 7)
+    await store(memory()).sync()
     expect(pushManager.subscribe).not.toHaveBeenCalled()
-    await store(memory(RECORD)).follow(() => 7)
+    await store(memory(RECORD)).sync()
     expect(fetch).not.toHaveBeenCalled()
   })
   it.each([
-    ['another star', 1, 'bg', 8, { sensorId: 8 }],
-    ['another language', 1, 'en', 7, { lang: 'en' }],
-    ['a new subscription', 2, 'bg', 7, { endpoint: 'https://push.test/2', replaces: RECORD.endpoint }],
-  ])('sends the record again for %s', async (_n, n, lang, id, want) => {
+    ['another language', 1, 'en', { lang: 'en' }],
+    ['a new subscription', 2, 'bg', { endpoint: 'https://push.test/2', replaces: RECORD.endpoint }],
+  ])('sends the record again for %s', async (_n, n, lang, want) => {
     stubPush({ n })
-    await store(memory(RECORD), lang).follow(() => id)
+    await store(memory(RECORD), lang).sync()
     expect(requests()).toHaveLength(1)
-    expect(requests()[0]).toMatchObject({ method: 'PUT', body: { limits: LIMITS, ...want } })
+    expect(requests()[0]).toMatchObject({ method: 'PUT', body: { sensorId: 7, limits: LIMITS, ...want } })
   })
-  it.each([['no star', 'granted', null], ['the permission taken back', 'denied', 7]])('turns off for %s', async (_n, permission, id) => {
-    stubPush({ n: 1, permission })
+  it('turns off when the permission was taken back', async () => {
+    stubPush({ n: 1, permission: 'denied' })
     const storage = memory(RECORD)
-    await store(storage).follow(() => id)
+    await store(storage).sync()
     expect(requests()[0].method).toBe('DELETE')
     expect(readAlerts(storage)).toBeNull()
-  })
-  it('runs on load and at each star change', async () => {
-    stubPush({ n: 1 })
-    const alerts = store(memory(RECORD))
-    const favourite = createFavouriteStore(memory())
-    favourite.toggle(7)
-    const stop = followFavourite(alerts, favourite)
-    flushSync()
-    favourite.toggle(9)
-    flushSync()
-    await vi.waitFor(() => expect(requests()).toHaveLength(1))
-    expect(requests()[0].body.sensorId).toBe(9)
-    favourite.toggle(9)
-    flushSync()
-    await vi.waitFor(() => expect(requests().at(-1).method).toBe('DELETE'))
-    stop()
   })
 })
 

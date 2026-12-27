@@ -22,7 +22,7 @@ import { getViewState } from '../lib/viewstate.svelte.js'
 import { getCompare } from '../lib/compare.svelte.js'
 import { getFreshness } from '../lib/freshness.svelte.js'
 import { getFavourite } from '../lib/favourite.svelte.js'
-import { createAlertStore, followFavourite } from '../lib/alerts.svelte.js'
+import { createAlertStore } from '../lib/alerts.svelte.js'
 import AlertDialog from '../components/AlertDialog.svelte'
 import { findSensor, getScales, normaliseSensor } from '../lib/sensors.svelte.js'
 import { gaugeModel } from '../lib/gauge.js'
@@ -181,9 +181,9 @@ export function mount(el) {
     favRemove: d.tFavRemove || '',
     get favourite() { return vs.sensorId !== null && favourite.id === vs.sensorId },
     onstar: canStar ? () => { if (vs.sensorId !== null) favourite.toggle(vs.sensorId) } : null,
-    // The bell stands on the starred sensor only: alerts follow the star.
-    get onbell() { return alerts && props.favourite ? openAlerts : null },
-    get bellOn() { return !!alerts?.store.on },
+    onbell: alerts ? openAlerts : null,
+    // Filled only on the sensor that has the alerts.
+    get bellOn() { return !!alerts?.store.on && alerts.store.settings.sensorId === vs.sensorId },
     bellLabel: alerts?.t.bell ?? '',
     noValue: d.tNoValue || '',
     aqiLabel: d.tAqi || '',
@@ -269,9 +269,9 @@ export function mount(el) {
 // One dialog on the page, outside the card, which moves between the page, the dock and the sheet.
 function mountAlerts({ key, privacy, t }, { favourite, metricLabels, locale, closeLabel }) {
   const store = createAlertStore({ key, lang: locale })
-  followFavourite(store, favourite)
+  store.sync().catch(() => {}) // tried again on the next visit
   const dialog = mountComponent(AlertDialog, {
-    target: document.body, props: { alerts: store, t, privacy, labels: metricLabels, closeLabel },
+    target: document.body, props: { alerts: store, favourite, t, privacy, labels: metricLabels, closeLabel },
   })
   return { store, dialog, t }
 }

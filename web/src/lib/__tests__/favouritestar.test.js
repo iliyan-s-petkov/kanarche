@@ -10,6 +10,7 @@ import { readConfig } from '../mapconfig.js'
 import { mount as mountPanel } from '../../islands/panel.js'
 import { setSensors, findSensor } from '../sensors.svelte.js'
 import { getViewState, resetViewStateForTests } from '../viewstate.svelte.js'
+import { ALERTS_KEY } from '../alerts.js'
 import { FAVOURITE_KEY } from '../favourite.js'
 import { resetFavouriteForTests } from '../favourite.svelte.js'
 
@@ -63,7 +64,7 @@ function page({ embed = false, alerts = false } = {}) {
     metric: 'P2', period: '24h', tTitle: 'Sensor', tClose: 'Close', tNoValue: 'no data',
     tFavSave: 'Save as my sensor', tFavRemove: 'Remove my sensor',
   })
-  if (alerts) host.dataset.alerts = JSON.stringify({ key: 'k', privacy: '/privacy#alerts', t: { bell: 'Alerts for my sensor' } })
+  if (alerts) host.dataset.alerts = JSON.stringify({ key: 'k', privacy: '/privacy#alerts', t: { bell: 'Alerts for this sensor' } })
   document.body.append(shell, host)
   const chrome = mountChrome(el, readConfig(el))
   mountPanel(host)
@@ -134,17 +135,26 @@ describe('the favourite star', () => {
     expect(stars()[0].getAttribute('aria-pressed')).toBe('true')
   })
 
-  it.each([false, true])('has a bell beside it on the starred sensor only (wide: %s)', async (wide) => {
-    localStorage.setItem(FAVOURITE_KEY, '101')
+  it.each([false, true])('has a bell beside it on every sensor, filled on the one with alerts (wide: %s)', async (wide) => {
+    localStorage.setItem(ALERTS_KEY, JSON.stringify({ endpoint: 'https://push.test/1', sensorId: 102, lang: 'en', limits: {}, quiet: null }))
+    // Push that already agrees with the record, so loading the page changes nothing.
+    const pushManager = { subscribe: async () => ({ endpoint: 'https://push.test/1' }) }
+    vi.stubGlobal('PushManager', class {})
+    vi.stubGlobal('Notification', { permission: 'granted' })
+    Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: { register: async () => {}, ready: Promise.resolve({ pushManager }) } })
+    document.documentElement.lang = 'en'
     stubViewport(wide)
     ctx = page({ alerts: true })
-    ctx.vs.openSensor(102)
-    await settle()
-    expect(document.querySelector('.panel-bell')).toBeNull()
-    ctx.vs.openSensor(101)
-    await settle()
-    expect(document.querySelectorAll('.panel-bell')).toHaveLength(1)
-    expect(document.querySelector('.panel-star + .panel-bell').getAttribute('aria-label')).toBe('Alerts for my sensor')
+    for (const [id, fill] of [[101, 'none'], [102, 'currentColor']]) {
+      ctx.vs.openSensor(id)
+      await settle()
+      expect(document.querySelectorAll('.panel-bell')).toHaveLength(1)
+      const bell = document.querySelector('.panel-star + .panel-bell')
+      expect(bell.getAttribute('aria-label')).toBe('Alerts for this sensor')
+      expect(bell.querySelector('svg').getAttribute('fill')).toBe(fill)
+    }
+    delete navigator.serviceWorker
+    document.documentElement.lang = ''
   })
 
   it('has no bell while the server has alerts off, or in an embed', async () => {
