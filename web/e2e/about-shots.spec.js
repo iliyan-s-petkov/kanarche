@@ -142,7 +142,8 @@ async function ring(page, selector, rect = null) {
       border: '3px solid #ff5a1f', borderRadius: '10px', zIndex: '2147483647',
       boxShadow: '0 0 0 2px #fff', pointerEvents: 'none',
     })
-    document.body.append(el)
+    // A modal dialog covers the body, so the ring goes inside it.
+    ;(document.querySelector('dialog[open]') ?? document.body).append(el)
   }, b)
 }
 
@@ -499,6 +500,24 @@ const SCENES = {
       return { png: await composite(encoder, shots, theme === 'dark' ? '#14181c' : '#eef1f4', theme), fit: 'stretch' }
     },
   },
+
+  // The alerts dialog with alerts on and the test button ringed, for the FAQ on the About the data page.
+  test: {
+    file: 'faq',
+    context: { viewport: { width: 1024, height: 800 } },
+    async run(page, { prefix }) {
+      await page.addInitScript(() => {
+        Object.defineProperty(Notification, 'permission', { get: () => 'granted' })
+        localStorage.setItem('kanarche:alerts', JSON.stringify({ endpoint: 'https://push.example/shot', sensorId: 101, limits: { P2: { high: 50, low: 15 } }, quiet: null }))
+      })
+      await withSensor(page, prefix, '.map-dock')
+      await page.locator('.map-dock .panel-bell').click()
+      await expect(page.locator('.alert-dialog__actions button')).toHaveCount(3)
+      await page.waitForTimeout(400)
+      await ring(page, '.alert-dialog__actions button:nth-of-type(2)')
+      return { clip: await clipAround(page, ['.alert-dialog'], { pad: 12 }) }
+    },
+  },
 }
 
 for (const [lang, prefix, locale] of [['en', '/en', 'en-GB'], ['bg', '', 'bg-BG']]) {
@@ -519,7 +538,7 @@ for (const [lang, prefix, locale] of [['en', '/en', 'en-GB'], ['bg', '', 'bg-BG'
         const png = shot.png ?? await page.screenshot(shot.clip ? { clip: shot.clip } : {})
         const webp = await toWebp(encoder, png, shot)
         await mkdir(OUT, { recursive: true })
-        await writeFile(resolve(OUT, `start-${name}-${lang}-${theme}.webp`), webp)
+        await writeFile(resolve(OUT, `${scene.file ?? 'start'}-${name}-${lang}-${theme}.webp`), webp)
         await context.close()
       })
     }

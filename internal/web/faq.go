@@ -14,6 +14,16 @@ type FAQItem struct {
 	AnswerHTML template.HTML
 	// Refs are the official documents the answer rests on, shown as a source line under it.
 	Refs []FAQRef
+	// Shots are screenshots shown under the answer. They are not part of the JSON-LD.
+	Shots []FAQShot
+}
+
+// FAQShot is one FAQ screenshot: static/about/faq-<Name>-<lang>-<light|dark>.webp, or
+// faq-<Name>.webp when Single. The caption is about_faq.shot_<Name>, the alt text has _alt after it.
+type FAQShot struct {
+	Name          string
+	Width, Height int
+	Single        bool // one image for both languages and themes
 }
 
 // FAQBlock is a page's FAQ: a heading and its items.
@@ -139,11 +149,18 @@ func (p PageData) pollenAnswer() string {
 	)
 }
 
-// aboutFAQCount is the number of questions on the About the data page (about_faq.q1 to q17).
-const aboutFAQCount = 17
+// aboutFAQCount is the number of questions on the About the data page (about_faq.q1 to q18).
+const aboutFAQCount = 18
 
 // aboutFAQRZIAnswers are the About answers that end by pointing at the three RHI bathing pages.
 var aboutFAQRZIAnswers = map[int]bool{10: true, 14: true}
+
+// aboutFAQShots are the screenshots under an About answer.
+var aboutFAQShots = map[int][]FAQShot{18: {
+	{Name: "test", Width: 560, Height: 460},
+	{Name: "mac", Width: 492, Height: 306, Single: true},
+	{Name: "brave", Width: 680, Height: 192},
+}}
 
 // aboutFAQKeys maps About question n to its catalogue keys.
 func aboutFAQKeys(n int) (q, a string) {
@@ -169,6 +186,7 @@ func (p PageData) aboutFAQItem(n int, fill *strings.Replacer) FAQItem {
 	if aboutFAQRZIAnswers[n] {
 		item = p.withRZILinks(item)
 	}
+	item.Shots = aboutFAQShots[n]
 	return p.withRefs(item, aboutFAQRefs[n]...)
 }
 

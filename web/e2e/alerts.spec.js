@@ -64,6 +64,9 @@ for (const [name, opts, path] of [
 
     ;[res] = await Promise.all([reply(page, 'POST', '/api/v1/alerts/test'), actions.nth(1).click()])
     expect(res.status()).toBe(204)
+    await expect(dialog.locator('.alert-dialog__sent')).toContainText(path === '/' ? 'Тестът е изпратен.' : 'The test was sent.')
+    expect(await dialog.evaluate((d) => d.scrollWidth - d.clientWidth)).toBeLessThanOrEqual(0)
+    await shot(page, `alerts-sent-${opts.viewport.width}`)
 
     await dialog.locator('.alert-dialog__quiet input[type="checkbox"]').check()
     await dialog.locator('input[type="number"]').first().fill('35')
@@ -81,6 +84,23 @@ for (const [name, opts, path] of [
     await context.close()
   })
 }
+
+test('explains a browser with its push service switched off', async ({ browser }, testInfo) => {
+  testInfo.setTimeout(60000)
+  const { context, page } = await openSensor(browser, { viewport: { width: 390, height: 844 } }, '/en/')
+  await page.evaluate(() => {
+    PushManager.prototype.subscribe = async () => { throw new DOMException('Registration failed - push service error', 'AbortError') }
+    Object.defineProperty(navigator, 'brave', { value: {}, configurable: true })
+  })
+  await page.locator('.panel-bell').click()
+  const dialog = page.locator('.alert-dialog')
+  await dialog.locator('button[type="submit"]').click()
+  await expect(dialog.locator('[role="alert"]')).toContainText('brave://settings/privacy')
+  expect(await dialog.evaluate((d) => d.scrollWidth - d.clientWidth)).toBeLessThanOrEqual(0)
+  await shot(page, 'alerts-push-blocked-390')
+  expect(await record(page)).toBeNull()
+  await context.close()
+})
 
 test('asks to add the sensor to the favourites, and the star leaves the alerts alone', async ({ browser }, testInfo) => {
   testInfo.setTimeout(60000)
