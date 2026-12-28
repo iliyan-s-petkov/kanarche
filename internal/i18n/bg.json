@@ -270,6 +270,7 @@
   "find.status.results": "Намерени са {n} района",
   "find.status.results_one": "Намерен е 1 район",
   "map.data_table_link": "Таблица с данни",
+  "map.gas.note": "Измерва се само от официалните станции. Гражданските сензори не измерват газове. Данните са почасови и закъсняват с няколко часа.",
   "map.legend.bands_label": "Нива за {metric}, стойности в {unit}",
   "scale.dialog.dismiss": "Затвори скалата",
   "scale.dialog.title": "Цветова скала за {metric}",

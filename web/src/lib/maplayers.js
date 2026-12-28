@@ -202,7 +202,8 @@ export function installLayers(map, ui, { labels, caption, views = [], storage })
 
   const remember = (key, on) => {
     state[key] = on
-    writeState(state, storage)
+    // Re-read: other map code (the gas note) keeps its choice in the same record.
+    writeState({ ...readState(storage), ...state }, storage)
   }
 
   // Applies held back until the categories have run — see the view loop below.

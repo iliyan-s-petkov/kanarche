@@ -456,6 +456,7 @@ export async function refreshHexes(map, state, cfg, fetchJSON = getJSON, { defer
   // data for the selected metric. Read off whichever body was drawn last, so a
   // window or viewport change updates it without a second request.
   state.coverage = state.hexBody?.coverage ?? null
+  state.onCoverage?.()
   // Only on a change: showHint on every pan would erase a message from another control.
   const downSince = state.hexBody?.community_down_since ?? null
   if (downSince !== (state.communityDownSince ?? null)) {

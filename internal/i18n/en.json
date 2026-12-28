@@ -270,6 +270,7 @@
   "find.status.results": "{n} areas found",
   "find.status.results_one": "1 area found",
   "map.data_table_link": "Data table",
+  "map.gas.note": "Only official stations measure this. Citizen sensors do not measure gases. The data is hourly and arrives several hours late.",
   "map.legend.bands_label": "{metric} bands, values in {unit}",
   "scale.dialog.dismiss": "Close colour scale",
   "scale.dialog.title": "{metric} colour scale",
