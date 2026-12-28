@@ -341,7 +341,7 @@ export function outageText(t, since, now = new Date(), lang = 'bg') {
 
 // currentHint is the banner text for the map as it stands.
 export function currentHint(state, cfg) {
-  return mapHint(cfg.t, {
+  return state.missingSensor?.() || mapHint(cfg.t, {
     fellBack: state.fellBack,
     sources: getSources(),
     outage: outageText(cfg.t, state.communityDownSince, new Date(), cfg.lang || 'bg'),
