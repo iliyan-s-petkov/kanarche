@@ -1,6 +1,7 @@
 <script>
   import { untrack } from 'svelte'
   import Chart from './Chart.svelte'
+  import MetricMenu from './MetricMenu.svelte'
   import PeriodPicker from './PeriodPicker.svelte'
   import ResetButton from './ResetButton.svelte'
   import { CUSTOM, periodQuery } from '../lib/period.js'
@@ -21,6 +22,7 @@
     tier, periodLegend, customLabel, fromLabel, toLabel, nowLabel,
     resetLabel, rangeInvalid,
     lineColour, valueLabel, timeLabel, empty, unavailable, text = {}, stamp = 0,
+    sensorMap = null, metricLegend = '', onmetric,
   } = $props()
 
   // Seeded from the server's default and owned here after that — untrack says
@@ -35,11 +37,14 @@
   const query = $derived(periodQuery(period, from, to))
   const periodLabel = $derived(
     period === CUSTOM ? customLabel : (periodLabels[periods.indexOf(period)] ?? period))
-  const metricLabel = $derived(metricOptions.find((o) => o.metric === metric)?.label ?? metric)
-  const valueUnit = $derived(metricUnits[metric] ?? '')
+  // With a sensor map the shared metric may be one this station lacks; show the first it has.
+  const shown = $derived(!sensorMap || metricOptions.some((o) => o.metric === metric)
+    ? metric : metricOptions[0]?.metric)
+  const metricLabel = $derived(metricOptions.find((o) => o.metric === shown)?.label ?? shown)
+  const valueUnit = $derived(metricUnits[shown] ?? '')
   // False for any metric outside metricOptions, including the silent area
   // where the list is empty.
-  const metricMeasured = $derived(metricOptions.some((o) => o.metric === metric))
+  const metricMeasured = $derived(metricOptions.some((o) => o.metric === shown))
   // Metric · period · tier, the kit's own caption (§ area-detail), printed
   // below the chart it describes. Composed here rather than server-side
   // because the middle part changes when the reader picks another window,
@@ -48,8 +53,10 @@
   const caption = $derived([metricLabel, periodLabel, tier].filter(Boolean).join(' · '))
 
   const url = $derived(
-    `/api/v1/area/${encodeURIComponent(slug)}/series` +
-    `?metric=${encodeURIComponent(metric)}&${query}`,
+    (sensorMap
+      ? `/api/v1/sensor/${sensorMap[shown]}/series`
+      : `/api/v1/area/${encodeURIComponent(slug)}/series`) +
+    `?metric=${encodeURIComponent(shown)}&${query}`,
   )
 
   function reset() {
@@ -71,6 +78,17 @@
 <h2 id="chart-heading" class="chart-heading">{heading}</h2>
 {#if metricMeasured}
 <div class="chart-controls">
+  {#if sensorMap}
+    <!-- Own name and id: the page's switcher may be on the same page. -->
+    <MetricMenu
+      options={metricOptions}
+      selected={shown}
+      onselect={onmetric}
+      legend={metricLegend}
+      name="chart-metric"
+      id="chart-metric-menu"
+    />
+  {/if}
   <PeriodPicker
     {periods}
     {periodLabels}

@@ -18,6 +18,10 @@ type bgStationName struct {
 	Address string `json:"address"`
 	Type    string `json:"type"`
 	Area    string `json:"area"`
+	Slug    string `json:"slug"`
+	ShortBG string `json:"short_bg"`
+	ShortEN string `json:"short_en"`
+	City    string `json:"city"`
 }
 
 var bgStationNames = loadBGStationNames()
@@ -57,6 +61,10 @@ type StationInfo struct {
 	Name string
 	Type string
 	Area string
+	// Slug is the station page's address, ShortBG and ShortEN its name there.
+	Slug, ShortBG, ShortEN string
+	// City is the slug of the city's area page, empty where there is none.
+	City string
 }
 
 // LookupStationInfo returns the committed row for an EoI code such as BG0038A.
@@ -65,7 +73,8 @@ func LookupStationInfo(code string) (StationInfo, bool) {
 	if !ok {
 		return StationInfo{}, false
 	}
-	return StationInfo{Code: n.EoI, Name: n.Name, Type: n.Type, Area: n.Area}, true
+	return StationInfo{Code: n.EoI, Name: n.Name, Type: n.Type, Area: n.Area,
+		Slug: n.Slug, ShortBG: n.ShortBG, ShortEN: n.ShortEN, City: n.City}, true
 }
 
 // StationCodes lists every committed EoI code, sorted.

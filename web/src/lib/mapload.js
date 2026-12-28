@@ -628,7 +628,7 @@ export function installMapLoad({ map, state, cfg, chrome, vs, windState, boundar
       }
     }, () => refreshHexes(map, state, cfg, getJSON, { defer: true }))
 
-    noteMissingSensor(vs, cfg, chrome)
+    noteMissingSensor(state, vs, cfg, chrome)
     markDataPainted()
     getFreshness().noteSnapshot(snapshotTime(state.hexBody, state.sensorBody))
 
