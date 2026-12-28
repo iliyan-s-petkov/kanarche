@@ -71,11 +71,11 @@ describe('createBackToTop', () => {
     expect(btn.classList.contains(VISIBLE)).toBe(true)
   })
 
-  it('observes only the lower half of the viewport', () => {
+  it('observes from mid-viewport down past the fold, so a jump over the map still fires', () => {
     page()
     const e = env()
     const r = createBackToTop({ doc: e.doc, win: e.win, IO: e.IO })
-    expect(r.observer.opts.rootMargin).toBe('-50% 0px 0px 0px')
+    expect(r.observer.opts.rootMargin).toBe('-50% 0px 1000000px 0px')
   })
 
   it('shows when the map bottom has risen above mid-viewport but is still on screen', () => {
