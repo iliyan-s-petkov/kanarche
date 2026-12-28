@@ -474,9 +474,10 @@ export function mountChrome(el, cfg) {
     const title = provinceTitle()
     setPollenLegend(legend, !!title, title || metricTitle)
   }
-  // The caption describes the hex cells, which the province layers replace.
+  // The caption describes the hex cells, which the province layers and the gas diamonds replace.
+  let diamonds = false
   const applyTierLine = () => {
-    tierLine.hidden = !tierLine.textContent || !!provinceTitle()
+    tierLine.hidden = !tierLine.textContent || !!provinceTitle() || diamonds
   }
   const showLegend = ({ bands, tier, metric, scale }) => {
     const metricName = cfg.metricLabels[metric]
@@ -527,6 +528,10 @@ export function mountChrome(el, cfg) {
       note.hidden = !text
     },
     showLegend,
+    showDiamonds(on) {
+      diamonds = on
+      applyTierLine()
+    },
     dock,
     zoomButtons: { ...zoom.buttons, reset: resetButton },
     orient,

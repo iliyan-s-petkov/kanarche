@@ -57,6 +57,14 @@ describe('the gas layers', () => {
     expect(Object.values(map.sources)[0].data.features).toEqual([])
   })
 
+  it('tells the map when the diamonds stand in for the cells', () => {
+    const onDiamonds = vi.fn()
+    const gas = createGasDiamonds(fakeMap(), { ...state, onDiamonds }, cfg)
+    gas.set(stations)
+    gas.set(null)
+    expect(onDiamonds.mock.calls).toEqual([[true], [false]])
+  })
+
   it('does not repaint what is already drawn', () => {
     const map = fakeMap()
     const gas = createGasDiamonds(map, state, cfg)

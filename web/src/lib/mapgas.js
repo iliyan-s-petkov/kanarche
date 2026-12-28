@@ -79,6 +79,7 @@ export function createGasDiamonds(map, state, cfg) {
       if (next !== drawn) map.getSource(GAS_SOURCE_ID).setData({ type: 'FeatureCollection', features })
       drawn = next
       hideLayers(map, 'gas', GAS_HIDES, stations !== null)
+      state.onDiamonds?.(stations !== null)
     },
   }
 }

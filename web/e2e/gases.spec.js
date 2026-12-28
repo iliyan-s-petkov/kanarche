@@ -132,8 +132,10 @@ test.describe.serial('gases', () => {
   test('a gas draws the stations in place of the hexagons and PM brings the hexagons back', async () => {
     await visit('/en/#metric=O3')
     await expect.poll(() => drawn(page)).toEqual({ grid: [false, false], diamonds: 1, values: 1 })
+    await expect(page.locator('p.legend__tier')).toBeHidden()
     await pick(page, 'PM10')
     await expect.poll(() => drawn(page)).toEqual(GRID)
+    await expect(page.locator('p.legend__tier')).toBeVisible()
     await pick(page, 'Ozone')
     await expect.poll(() => drawn(page)).toEqual({ grid: [false, false], diamonds: 1, values: 1 })
     // The official source off empties the gas map. It does not bring back a grid of the same stations.

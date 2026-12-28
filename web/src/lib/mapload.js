@@ -488,6 +488,7 @@ export function installMapLoad({ map, state, cfg, chrome, vs, windState, boundar
 
     // A dismissed note is remembered; refreshHexes reports the coverage after each metric, window or view change.
     const gasNote = createGasNoteLazy(map, cfg)
+    state.onDiamonds = chrome.showDiamonds
     state.drawGas = createGasDiamondsLazy(map, state, cfg)
     state.onCoverage = () => {
       gasNote(state.coverage, cfg.metric)
