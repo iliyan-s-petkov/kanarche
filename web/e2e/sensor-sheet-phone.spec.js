@@ -191,3 +191,58 @@ test.describe('phone sensor sheet', () => {
     await expect(page.locator('.sensor-panel')).toBeVisible()
   })
 })
+
+// Sensor 104's P2 is flagged stuck: measured, no usable value, so its gauge shows the no-reading words.
+test.describe('gauge with no reading', () => {
+  for (const [lang, path, words] of [['bg', '', 'няма измерване'], ['en', '/en', 'no reading']]) {
+    for (const scheme of ['light', 'dark']) {
+      test(`${lang} ${scheme}: the words stay inside their gauge at 360, 390, 768 and 1440`, async ({ browser }, testInfo) => {
+        testInfo.setTimeout(90000)
+        const bad = []
+        for (const width of [360, 390, 768, 1440]) {
+          const touch = width < 768
+          const context = await browser.newContext({ viewport: { width, height: 844 }, colorScheme: scheme, isMobile: touch, hasTouch: touch })
+          const page = await context.newPage()
+          await page.goto(`${path}/area/sofia#sensor=104`)
+          const check = async (where) => {
+            await expect(page.locator('.gauge__value:visible', { hasText: words }).first()).toBeVisible({ timeout: 15000 })
+            const name = `${lang}-${scheme}-${width}-${where}.png`
+            await page.locator('.gauge__value:visible', { hasText: words }).first().scrollIntoViewIfNeeded()
+            await page.screenshot({ path: process.env.E2E_SHOT_DIR ? `${process.env.E2E_SHOT_DIR}/${name}` : testInfo.outputPath(name) })
+            bad.push(...await page.evaluate(([words, at]) => {
+              // A station can have six metrics; the fixture has two, so pad each grid to the narrow columns.
+              for (const grid of document.querySelectorAll('.gauges')) {
+                while (grid.children.length < 6) grid.append(grid.firstElementChild.cloneNode(true))
+              }
+              const out = []
+              for (const value of document.querySelectorAll('.gauge__value')) {
+                if (value.textContent.trim() !== words || !value.getClientRects().length) continue
+                const range = document.createRange()
+                range.selectNodeContents(value)
+                const text = range.getBoundingClientRect()
+                const box = value.parentElement.getBoundingClientRect()
+                const past = Math.max(box.left - text.left, text.right - box.right, box.top - text.top, text.bottom - box.bottom)
+                if (past > 1) out.push(`${at}: ${Math.round(past)}px outside its gauge`)
+                if (value.scrollWidth > value.clientWidth + 1) out.push(`${at}: clipped`)
+              }
+              return out
+            }, [words, `${width} ${where}`]))
+          }
+          await check('page')
+          if (width >= 1024) {
+            await page.evaluate(() => document.querySelector('.map-shell').scrollIntoView({ block: 'start', behavior: 'instant' }))
+            await expect(page.locator('.map-dock')).toBeVisible()
+            await check('dock')
+          }
+          await page.reload()
+          await expect(page.locator('.gauge__value:visible', { hasText: words }).first()).toBeVisible({ timeout: 15000 })
+          await page.locator('.map__full').click()
+          await expect(page.locator('.map-sensor-sheet, .map-dock').filter({ visible: true }).first()).toBeVisible()
+          await check('fullscreen')
+          await context.close()
+        }
+        expect(bad).toEqual([])
+      })
+    }
+  }
+})

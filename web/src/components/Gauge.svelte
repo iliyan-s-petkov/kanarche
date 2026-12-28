@@ -15,6 +15,7 @@
   this={onselect ? 'button' : 'div'}
   class="gauge"
   class:gauge--pick={!!onselect}
+  class:gauge--missing={missing}
   role={onselect ? undefined : 'group'}
   type={onselect ? 'button' : undefined}
   aria-pressed={onselect ? pressed : undefined}

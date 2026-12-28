@@ -2085,6 +2085,8 @@ body:has(.map:fullscreen, .map--faux-full, .map-sensor-sheet) .back-to-top { dis
   cursor: pointer; text-align: center; border-radius: var(--radius-sm);
 }
 .gauge__value, .gauge__label { display: block; }
+/* The no-reading words are longer than a figure: wrap them, at the gauge's smallest size so one word fits a narrow column. */
+.gauges .gauge--missing .gauge__value { font-size: 11px; white-space: normal; }
 .gauge--pick:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .gauge--pick[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--accent); }
 .gauge--pick[aria-pressed="true"]:focus-visible { box-shadow: var(--focus-ring); }
