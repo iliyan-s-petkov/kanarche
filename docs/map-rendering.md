@@ -89,8 +89,17 @@ marker labels, cell values and wind arrows all disappear at once.
 ## Map chunk size budget
 
 `web/vite.config.js` fails the build if the `islands/map.js` chunk goes over
-290 KB gzipped. MapLibre plus the wind and timelapse code is the bulk of what
-the browser downloads for the map, and nothing else in the build watches it.
+290 KB gzipped. Nothing else in the build watches its size. The chunk is at
+about 283 KB, of which MapLibre and pmtiles alone are about 261 KB.
+
+Loaded on demand, outside the chunk:
+
+- wind, weather warnings, replay and the bathing-site card, on first use;
+- the desktop sensor dock and the fullscreen sensor sheet
+  (`lib/sensorframes-lazy.js`), when a sensor is open on a wide screen or in
+  fullscreen;
+- the area page's sensor table (`lib/mapareasensors-lazy.js`), right after the
+  map on that page only.
 
 Two gzip numbers exist for the same file and they disagree. Vite/rolldown's
 built-in reporter (`build.reportCompressedSize`) computes its figure natively

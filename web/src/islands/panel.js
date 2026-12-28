@@ -275,6 +275,7 @@ export function mount(el) {
     panel: () => el.querySelector('.sensor-panel'),
     isFull: () => !!document.querySelector('.map:fullscreen, .map--faux-full'),
   })
+  panelDock.reveal = () => scroll.docked()
   watchPanelScroll({
     shownId: () => (findSensor(vs.sensorId) !== null ? vs.sensorId : null),
     initialId: vs.sensorId,

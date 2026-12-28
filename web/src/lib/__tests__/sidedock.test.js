@@ -90,7 +90,7 @@ function page({ docked = false, readouts = false, follow = true } = {}) {
   return { shell, el, host, canvas, vs, dock: chrome.dock, stop: () => { stop(); stopSheet() }, full: el.querySelector('.map__full') }
 }
 
-const settle = async () => { await tick(); await tick(); await Promise.resolve() }
+const settle = async () => { await tick(); await vi.dynamicImportSettled(); await tick(); await tick(); await Promise.resolve() }
 
 describe('the desktop bottom panel', () => {
   let ctx

@@ -4,7 +4,7 @@
 // The chart is drawn a second time while the panel is open (SensorChart place="dock"); getJSON serves it from cache.
 import { tick, mount as mountComponent, unmount as unmountComponent, flushSync } from 'svelte'
 import MapDockCard from '../components/MapDockCard.svelte'
-import { panelDock } from './paneldock.svelte.js'
+import { panelDock, DOCK_WIDE } from './paneldock.svelte.js'
 import { getSensorCard } from './sensorcard.js'
 import { sectionHidden } from './panelhost.js'
 import { readFlag, writeFlag } from './storage.js'
@@ -13,7 +13,6 @@ import { getSensors, getSensorArea } from './sensors.svelte.js'
 import { getMapAreas } from './mapareas.svelte.js'
 import { stackReserve, heightBounds, clampHeight, keyHeight, readHeight, writeHeight, clearHeight } from './dockheight.js'
 
-const WIDE = '(min-width: 1024px)'
 // Set on <html> only while the dock is mounted. app.css hides the card under the map under it,
 // so a dock that fails to mount leaves the card visible.
 const DOCKED_ROOT = 'has-map-dock'
@@ -49,7 +48,7 @@ export function createSideDock(frame, { closeLabel = '', moreLabel = '', moreSho
   const shell = frame.closest('.map-shell')
   // The embed page never docks: its card is not under the map either.
   const enabled = !doc.body.classList.contains('embed')
-  const mq = win?.matchMedia?.(WIDE) ?? null
+  const mq = win?.matchMedia?.(DOCK_WIDE) ?? null
   let full = false
   let content = null
   let contentCard = null

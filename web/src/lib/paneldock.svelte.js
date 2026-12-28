@@ -3,6 +3,9 @@
 let on = $state(false)
 let sheet = $state(false)
 
+// From this width the open sensor shows in a dock along the map's bottom.
+export const DOCK_WIDE = '(min-width: 1024px)'
+
 export const panelDock = {
   get on() { return on },
   set on(next) { on = next },

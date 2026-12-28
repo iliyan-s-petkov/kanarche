@@ -44,6 +44,11 @@ export function createPanelScroll({ win = window, panel, isFull = () => false })
       el.scrollIntoView({ behavior: behavior(), block: 'start' })
       el.focus?.({ preventScroll: true })
     },
+    // The dock's chunk arrived after the panel opened.
+    docked() {
+      const el = typeof panel === 'function' ? panel() : panel
+      if (el && sectionHidden(win, el)) revealDock(el)
+    },
     // True when it scrolled or took focus on open, so the caller can hand focus back.
     closed() {
       const took = focused
