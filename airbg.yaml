@@ -245,6 +245,23 @@ meteoalarm:
   # 16 MiB.
   max_payload_bytes: 16777216
 
+# Satellite heat detections from NASA FIRMS, held in memory, see
+# internal/fires/README.md.
+fires:
+  enabled: true
+  urls:
+    NOAA-20: "https://firms.modaps.eosdis.nasa.gov/data/active_fire/noaa-20-viirs-c2/csv/J1_VIIRS_C2_Europe_24h.csv"
+    NOAA-21: "https://firms.modaps.eosdis.nasa.gov/data/active_fire/noaa-21-viirs-c2/csv/J2_VIIRS_C2_Europe_24h.csv"
+  poll_interval: "30m"
+  retry_interval: "5m"
+  # A file with an older Last-Modified is treated as no data.
+  stale_after: "24h"
+  # Lifetime of /api/v1/fires in browsers and shared caches.
+  max_age: "5m"
+  request_timeout: "30s"
+  # 16 MiB per file.
+  max_payload_bytes: 16777216
+
 # Forecast pollen, CAMS Europe via the Open-Meteo air-quality API (free tier:
 # non-commercial use, attribution required). Model output, not counts.
 pollen:

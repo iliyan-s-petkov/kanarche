@@ -62,3 +62,44 @@ func TestOfficialStationsListsActiveStationsRegardlessOfFreshness(t *testing.T) 
 		t.Errorf("position = %v,%v, want 23.32,42.69", g.Lon, g.Lat)
 	}
 }
+
+// The collector stamps sensor.last_seen with its own clock; an official station's LastSeen is its measurement time.
+func TestLatestSensorsReportsOfficialMeasurementTime(t *testing.T) {
+	ctx, _, s := newStore(t)
+	now := time.Now().UTC()
+	ids, err := s.UpsertStations(ctx, []store.StationUpsert{
+		{SourceRef: "BG/SPO-BG0050A_00008_100", Code: "BG0050A", Name: "Дружба", Lon: 23.32, Lat: 42.69, LastSeen: now},
+		{SourceRef: "BG/SPO-BG0050A_00001_100", Code: "BG0050A", Name: "Дружба", Lon: 23.32, Lat: 42.69, LastSeen: now},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	measured := now.Truncate(time.Hour).Add(-3 * time.Hour)
+	rejected := measured.Add(-time.Hour)
+	if _, err := s.WriteStationReadings(ctx, []store.StationReading{
+		{SensorID: ids["BG/SPO-BG0050A_00008_100"], Metric: "NO2", Value: 31, Timestamp: measured, Quality: "ok"},
+		{SensorID: ids["BG/SPO-BG0050A_00001_100"], Metric: "SO2", Value: 5, Timestamp: rejected, Quality: "source_invalid"},
+	}, true); err != nil {
+		t.Fatal(err)
+	}
+	want := map[int64]time.Time{ids["BG/SPO-BG0050A_00008_100"]: measured, ids["BG/SPO-BG0050A_00001_100"]: rejected}
+
+	live, err := s.LatestSensors(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	windowed, err := s.WindowedSensors(ctx, now.Add(-24*time.Hour))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, got := range map[string][]store.SensorReading{"live": live, "windowed": windowed} {
+		if len(got) != 2 {
+			t.Fatalf("%s: %d sensors, want 2", name, len(got))
+		}
+		for _, sr := range got {
+			if !sr.LastSeen.Equal(want[sr.SensorID]) {
+				t.Errorf("%s: sensor %d LastSeen = %v, want %v", name, sr.SensorID, sr.LastSeen.UTC(), want[sr.SensorID])
+			}
+		}
+	}
+}

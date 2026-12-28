@@ -336,7 +336,8 @@ type SensorReading struct {
 	// FirstSeen and LastSeen are this device's lifetime AS OUR INGEST SAW IT:
 	// when we first wrote it down and when upstream last published it. Neither
 	// is a registration date — sensor.community does not publish one, and the
-	// panel must not call ours one.
+	// panel must not call ours one. For an official station LastSeen is the time of
+	// its newest fresh measurement.
 	FirstSeen time.Time
 	LastSeen  time.Time
 	// Source is "sensor.community" or "eea"; the map layer control filters on
@@ -361,7 +362,7 @@ func latestSensorsCTE(communityCutoff int) string {
 	return fmt.Sprintf(`
 latest AS (
     SELECT DISTINCT ON (r.sensor_id, r.metric)
-           r.sensor_id, r.metric, r.value
+           r.sensor_id, r.metric, r.value, r.time
       FROM reading r
      WHERE `+freshnessPredicate+`
        AND r.quality = ANY($2::quality_flag[])
@@ -369,7 +370,7 @@ latest AS (
 ),
 measured AS (
     SELECT DISTINCT ON (r.sensor_id, r.metric)
-           r.sensor_id, r.metric, r.quality
+           r.sensor_id, r.metric, r.quality, r.time
       FROM reading r
      WHERE `+freshnessPredicate+`
      ORDER BY r.sensor_id, r.metric, r.time DESC
@@ -407,7 +408,9 @@ SELECT s.sensor_id, s.sensor_type,
        -- From measured, unlike the values above: a metric whose latest reading
        -- was rejected for quality is still a metric this device measures.
        array_agg(DISTINCT m.metric::text),
-       s.first_seen, s.last_seen,
+       s.first_seen,
+       -- The EEA collector stamps last_seen with its own clock, so an official station's is its measurement time.
+       CASE WHEN s.source = 'eea' THEN COALESCE(max(l.time), max(m.time)) ELSE s.last_seen END,
        s.source, COALESCE(s.station_code, ''), COALESCE(s.station_name, ''),
        COALESCE(s.station_type, ''), COALESCE(s.station_area, ''),
        -- Per-metric unusable flags; the usable pair is the same list as usableQuality.

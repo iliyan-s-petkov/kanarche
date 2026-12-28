@@ -119,6 +119,7 @@ type sensorColumns struct {
 	// not a registration date, which upstream does not publish. Same length as
 	// ID. The panel prints them so a reader can tell a box that has reported
 	// for two years from one that appeared this morning.
+	// An official station's LastSeen is the time of its newest fresh measurement.
 	FirstSeen []time.Time `json:"first_seen"`
 	LastSeen  []time.Time `json:"last_seen"`
 	// Metrics holds one column per canonical metric, each the same length as
@@ -229,6 +230,7 @@ func Build(ctx context.Context, s *store.Store, h *Holder, now time.Time) (*Snap
 
 	buildDayMeans(ctx, s, snap, now)
 	buildWHODays(ctx, s, h, snap, now)
+	buildHourProfiles(ctx, s, h, snap, now)
 
 	counts, err := s.AllAreaSeriesCounts(ctx, h.metric, now.Add(-h.window), false, h.bucket)
 	if err != nil {
@@ -425,6 +427,10 @@ func buildSensors(snap *Snapshot, h *Holder, sensors, registry []store.SensorRea
 	freshIn := stationCodesByArea(sensors)
 	snap.Stations = officialStationsFrom(registry)
 	snap.StationReadings = stationReadingsFrom(registry, sensors)
+	var err error
+	if snap.OfficialStationsBody, err = encode(stationsPayloadFrom(now, registry, sensors)); err != nil {
+		return nil, fmt.Errorf("snapshot: encode stations: %w", err)
+	}
 	var changed []store.AreaChange
 	// Iterate the known areas, not bySlug, so every existing area gets an
 	// entry — including empty ones. See TestBuildIncludesEmptyAreasInAreaSensors.

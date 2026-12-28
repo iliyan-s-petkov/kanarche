@@ -2,6 +2,7 @@ package config
 
 import (
 	"fmt"
+	"maps"
 	"math"
 	"net"
 	"net/url"
@@ -86,6 +87,7 @@ func (c Config) Validate() error {
 	c.validatePollen(&p)
 	c.validateUV(&p)
 	c.validateMeteoAlarm(&p)
+	c.validateFires(&p)
 	c.validateEEA(&p)
 	c.validateCloudflare(&p)
 	c.validateSea(&p)
@@ -404,6 +406,32 @@ func (c Config) validateMeteoAlarm(p *problems) {
 	}
 	if d := mc.StaleAfter + mc.MaxAge; d > meteoAlarmMaxDelay {
 		p.addf("meteoalarm.stale_after plus meteoalarm.max_age (%v) exceeds the %v the MeteoAlarm terms allow", d, meteoAlarmMaxDelay)
+	}
+}
+
+// validateFires checks the block even when disabled, like validateWind.
+func (c Config) validateFires(p *problems) {
+	fc := c.Fires
+	if len(fc.URLs) == 0 {
+		p.addf("fires.urls must not be empty")
+	}
+	for _, name := range slices.Sorted(maps.Keys(fc.URLs)) {
+		if u, err := url.Parse(fc.URLs[name]); err != nil {
+			p.addf("fires.urls.%s is not a URL: %s", name, parseErrorReason(err))
+		} else if u.Scheme != "https" || u.Host == "" {
+			p.addf("fires.urls.%s = %q must be an absolute https URL", name, fc.URLs[name])
+		}
+	}
+	p.positive("fires.poll_interval", fc.PollInterval)
+	p.positive("fires.retry_interval", fc.RetryInterval)
+	p.positive("fires.stale_after", fc.StaleAfter)
+	p.positive("fires.max_age", fc.MaxAge)
+	p.positive("fires.request_timeout", fc.RequestTimeout)
+	if fc.MaxPayloadBytes <= 0 {
+		p.addf("fires.max_payload_bytes must be positive, got %d", fc.MaxPayloadBytes)
+	}
+	if fc.PollInterval >= fc.StaleAfter {
+		p.addf("fires.poll_interval (%v) must be shorter than fires.stale_after (%v)", fc.PollInterval, fc.StaleAfter)
 	}
 }
 

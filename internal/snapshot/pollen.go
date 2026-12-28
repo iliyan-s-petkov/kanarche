@@ -359,10 +359,14 @@ type HolderOption func(*Holder)
 func WithPollen(cfg config.Pollen) HolderOption {
 	return func(h *Holder) {
 		h.pollen = cfg
-		loc, err := time.LoadLocation("Europe/Sofia")
-		if err != nil {
-			loc = time.UTC
-		}
-		h.pollenZone = loc
+		h.pollenZone = sofiaZone()
 	}
+}
+
+func sofiaZone() *time.Location {
+	loc, err := time.LoadLocation("Europe/Sofia")
+	if err != nil {
+		return time.UTC
+	}
+	return loc
 }

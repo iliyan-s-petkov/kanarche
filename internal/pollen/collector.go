@@ -15,6 +15,7 @@ import (
 type Store interface {
 	PollenLattice(ctx context.Context, country string, stepC int, marginM float64) ([]store.PollenCell, error)
 	WritePollen(ctx context.Context, rows []store.PollenForecast, fetchedAt time.Time) (int64, error)
+	WriteAirForecast(ctx context.Context, hours []store.AirHour, run store.AirForecastRun) (int64, error)
 	LatestPollenFetch(ctx context.Context) (time.Time, bool, error)
 }
 
@@ -32,7 +33,8 @@ func NewCollector(cfg config.Pollen, s Store) *Collector {
 
 func (c *Collector) SetClockForTesting(clock func() time.Time) { c.clock = clock }
 
-// RunOnce fetches and stores one model run. Returns the number of rows written.
+// RunOnce fetches and stores one model run. Returns the number of pollen rows
+// written; a failed PM10 and dust write is only logged.
 func (c *Collector) RunOnce(ctx context.Context) (int64, error) {
 	stepC := int(math.Round(c.cfg.LatticeDeg * 100))
 	cells, err := c.store.PollenLattice(ctx, c.cfg.Country, stepC, c.cfg.LatticeMarginKm*1000)
@@ -42,11 +44,22 @@ func (c *Collector) RunOnce(ctx context.Context) (int64, error) {
 	if len(cells) == 0 {
 		return 0, errors.New("pollen: empty lattice; is the country boundary for pollen.country imported?")
 	}
-	rows, err := c.client.Fetch(ctx, cells)
+	rows, air, err := c.client.Fetch(ctx, cells)
 	if err != nil {
 		return 0, err
 	}
-	return c.store.WritePollen(ctx, rows, c.clock().UTC())
+	fetchedAt := c.clock().UTC()
+	n, err := c.store.WritePollen(ctx, rows, fetchedAt)
+	if err != nil || len(air) == 0 {
+		return n, err
+	}
+	if _, err := c.store.WriteAirForecast(ctx, air, store.AirForecastRun{
+		FetchedAt: fetchedAt, Zone: "Europe/Sofia",
+		ReachM: c.cfg.CellReachKm * 1000, Country: c.cfg.Country,
+	}); err != nil {
+		slog.Error("air forecast write", "error", err)
+	}
+	return n, nil
 }
 
 // NextRun is the first configured UTC time of day strictly after now.
