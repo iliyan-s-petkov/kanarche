@@ -11,7 +11,7 @@ import (
 
 // OfficialRow is one official station in the area page's table. The cells are already formatted.
 type OfficialRow struct {
-	Name            string
+	Name, URL       string
 	P2, P1, NO2, O3 string
 	Updated         template.HTML
 }
@@ -44,7 +44,7 @@ func (p PageData) officialList(meta snapshot.AreaMeta, snap *snapshot.Snapshot) 
 			}
 			return noValue
 		}
-		row := OfficialRow{Name: stationName(info, p.Lang), P2: val("P2"), P1: val("P1"), NO2: val("NO2"), O3: val("O3")}
+		row := OfficialRow{Name: stationName(info, p.Lang), URL: p.Path(stationPrefix + info.Slug), P2: val("P2"), P1: val("P1"), NO2: val("NO2"), O3: val("O3")}
 		if !reading.LastSeen.IsZero() {
 			row.Updated = template.HTML(timeTag(reading.LastSeen, p.sofiaLayout(reading.LastSeen)))
 		}

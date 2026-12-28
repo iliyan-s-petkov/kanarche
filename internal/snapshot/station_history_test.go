@@ -57,8 +57,14 @@ func TestBuildStationMeansAndLastReadings(t *testing.T) {
 	if got := snap.StationReadings["BG0040A"]; len(got.Day24Mean) != 0 || got.Values["NO2"] != 40 {
 		t.Errorf("17 hours of P1 and 20 of NO2: %+v, want no mean", got)
 	}
+	if got := snap.StationReadings["BG0040A"]; len(got.Hours["NO2"]) != 20 || got.Last["P1"].SensorID != ids["c"] || got.Last["NO2"].SensorID != ids["d"] {
+		t.Errorf("BG0040A hours = %d, devices = %v, want 20 NO2 hours and devices %d, %d", len(got.Hours["NO2"]), got.Last, ids["c"], ids["d"])
+	}
 	gone := snap.StationReadings["BG0052A"]
 	if !gone.LastReading.Equal(stopped) || !gone.LastSeen.IsZero() || len(gone.Values) != 0 {
 		t.Errorf("stopped station = %+v, want only LastReading %v", gone, stopped)
+	}
+	if gone.Last["SO2"].SensorID != ids["b"] {
+		t.Errorf("stopped station devices = %v, want SO2 %d", gone.Last, ids["b"])
 	}
 }

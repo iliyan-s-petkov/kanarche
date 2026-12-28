@@ -80,8 +80,12 @@ func TestOfficialLastReadings(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(got) != 2 || !got["BG0050A"].Equal(now.Add(-40*time.Hour)) || !got["BG0052A"].Equal(old) {
-		t.Errorf("got %v, want BG0050A 40 h ago and BG0052A at %v", got, old)
+	pm, gas, stopped := got["BG0050A"]["P1"], got["BG0050A"]["NO2"], got["BG0052A"]["NO2"]
+	if len(got) != 2 || len(got["BG0050A"]) != 2 || !gas.Time.Equal(now.Add(-40*time.Hour)) || !stopped.Time.Equal(old) {
+		t.Errorf("got %v, want BG0050A NO2 40 h ago and BG0052A at %v", got, old)
+	}
+	if pm.SensorID != a || gas.SensorID != b || stopped.SensorID != c {
+		t.Errorf("devices = %d, %d, %d, want %d, %d, %d", pm.SensorID, gas.SensorID, stopped.SensorID, a, b, c)
 	}
 	if got, err = s.OfficialLastReadings(ctx, now.AddDate(0, 0, -32), now); err != nil || len(got) != 1 {
 		t.Errorf("32 days back = %v (%v), want BG0050A only", got, err)

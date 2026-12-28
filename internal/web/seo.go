@@ -5,11 +5,13 @@ import (
 	"fmt"
 	"net/http"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
 	"kanarche.eu/internal/i18n"
 	"kanarche.eu/internal/snapshot"
+	"kanarche.eu/internal/upstream/eea"
 )
 
 // aiCrawlers are allowed on purpose, training crawlers included: the data is open.
@@ -90,6 +92,7 @@ func (rr *Renderer) llmsTxt() string {
 		{"/", "Map (Bulgarian)", en("seo.home.description")},
 		{"/en/", "Map (English)", en("seo.home.description")},
 		{"/areas", "Areas", en("seo.areas.description")},
+		{stationsPath, "Official stations", strings.ReplaceAll(en("stations.intro"), "{n}", strconv.Itoa(len(eea.StationCodes())))},
 		{rankingPath, "City ranking", en("seo.ranking.description")},
 		{uvPath, "UV index", en("uv.description")},
 		{pollenPath, "Pollen", en("pollen_page.description")},
@@ -221,6 +224,11 @@ func (rr *Renderer) sitemapBytes(snap *snapshot.Snapshot) ([]byte, error) {
 			changed = at.UTC().Format("2006-01-02")
 		}
 		entries = append(entries, entry{path: "/area/" + slug, lastMod: changed})
+	}
+	entries = append(entries, entry{path: stationsPath, lastMod: staticPagesLastMod})
+	stationPaths, stationDays := stationSitemapEntries(snap)
+	for i, path := range stationPaths {
+		entries = append(entries, entry{path: path, lastMod: stationDays[i]})
 	}
 	for _, n := range rr.newsSitemapEntries(now) {
 		entries = append(entries, entry(n))

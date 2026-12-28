@@ -428,6 +428,11 @@ func buildSensors(snap *Snapshot, h *Holder, sensors, registry []store.SensorRea
 	freshIn := stationCodesByArea(sensors)
 	snap.Stations = officialStationsFrom(registry)
 	snap.StationReadings = stationReadingsFrom(registry, sensors)
+	for code, at := range snap.Stations {
+		r := snap.StationReadings[code]
+		r.Near = nearCitizenSensors(at, sensors)
+		snap.StationReadings[code] = r
+	}
 	var err error
 	if snap.OfficialStationsBody, err = encode(stationsPayloadFrom(now, registry, sensors)); err != nil {
 		return nil, fmt.Errorf("snapshot: encode stations: %w", err)

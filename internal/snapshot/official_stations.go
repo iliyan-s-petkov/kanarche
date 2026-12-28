@@ -22,6 +22,14 @@ type StationReading struct {
 	// Day24Mean is the mean of the last 24 hourly values per dayMeanMetrics metric.
 	// A metric is absent when fewer than minHourlyMeanPoints hours have a value.
 	Day24Mean map[string]float64
+	// Hours are the hourly values per pollutant over stationHoursWindow, oldest first.
+	Hours map[string][]store.Point
+	// Last is the newest hour of each pollutant within stationHistoryWindow and the device that measured it.
+	Last map[string]store.OfficialLast
+	// Faulty marks the metrics whose value comes from a device that is faulty now.
+	Faulty map[string]bool
+	// Near are the closest citizen sensors with a PM10 value, nearest first.
+	Near []NearSensor
 }
 
 // tableMetrics are the metrics an area page tabulates for an official station.
@@ -47,7 +55,7 @@ func stationReadingsFrom(registry, fresh []store.SensorReading) map[string]Stati
 		}
 		r := out[sr.StationCode]
 		if r.Values == nil {
-			r.Values, r.Times = map[string]float64{}, map[string]time.Time{}
+			r.Values, r.Times, r.Faulty = map[string]float64{}, map[string]time.Time{}, map[string]bool{}
 		}
 		for _, m := range stationMetrics {
 			v, ok := sr.Values[m]
@@ -55,6 +63,7 @@ func stationReadingsFrom(registry, fresh []store.SensorReading) map[string]Stati
 				continue
 			}
 			r.Values[m], r.Times[m] = v, sr.LastSeen
+			r.Faulty[m] = slices.Contains(sr.Faulty, m)
 			if slices.Contains(tableMetrics, m) && sr.LastSeen.After(r.LastSeen) {
 				r.LastSeen = sr.LastSeen
 			}

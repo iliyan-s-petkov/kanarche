@@ -108,7 +108,7 @@ func TestSitemapContainsEveryArea(t *testing.T) {
 			t.Errorf("sitemap is missing the English variant %q", want)
 		}
 	}
-	// Seventeen pages in each of the two fixture languages (including the explainers and uncovered vidin).
+	// Eighteen pages in each of the two fixture languages (including the explainers and uncovered vidin).
 	// News entries come from the embedded content/news and are left out of the count.
 	pages := 0
 	for _, u := range doc.URLs {
@@ -116,8 +116,8 @@ func TestSitemapContainsEveryArea(t *testing.T) {
 			pages++
 		}
 	}
-	if pages != 34 {
-		t.Errorf("sitemap has %d non-news <url> entries, want 34", pages)
+	if pages != 36 {
+		t.Errorf("sitemap has %d non-news <url> entries, want 36", pages)
 	}
 }
 

@@ -60,18 +60,9 @@ func (p PageData) scaleHTML(metric string, value float64, needle bool) template.
 	if len(bands) == 0 {
 		return ""
 	}
-	const w = 600.0
-	seg, class := w/float64(len(bands)), bandClass(metric, value)
-	var b, edges, names strings.Builder
-	b.WriteString(`<div class="aq-scale"><svg class="aq-scale__bar" viewBox="0 0 600 24" preserveAspectRatio="none" `)
-	if needle {
-		alt := p.T("metric."+metric) + " " + formatValue(value, p.Lang) + " " + p.SpokenUnit(metric) + ", " + p.T("band."+bandLabel(metric, value))
-		b.WriteString(`role="img" aria-label="` + htmlEscape(alt) + `">`)
-	} else {
-		b.WriteString(`aria-hidden="true" focusable="false">`)
-	}
+	class := bandClass(metric, value)
+	var edges, names strings.Builder
 	for i, band := range bands {
-		fmt.Fprintf(&b, `<rect class="aq-seg" x="%.1f" y="7" width="%.1f" height="10" fill="%s"/>`, float64(i)*seg+2, seg-4, band.Colour)
 		edge := ""
 		if band.Upper != nil {
 			edge = edgeText(*band.Upper)
@@ -83,14 +74,34 @@ func (p PageData) scaleHTML(metric string, value float64, needle bool) template.
 		}
 		names.WriteString(`<li` + on + `>` + htmlEscape(p.T("band."+bandLabelKeys[band.Label])) + `</li>`)
 	}
+	return template.HTML(`<div class="aq-scale">` + p.scaleBar(metric, value, needle) +
+		`<ol class="aq-scale__edges" aria-hidden="true">` + edges.String() +
+		`</ol><ol class="aq-scale__names" aria-hidden="true">` + names.String() + `</ol></div>`)
+}
+
+// scaleBar is the coloured bar of scaleHTML on its own.
+func (p PageData) scaleBar(metric string, value float64, needle bool) string {
+	const w = 600.0
+	bands := eaqiBands(metric)
+	seg := w / float64(len(bands))
+	var b strings.Builder
+	b.WriteString(`<svg class="aq-scale__bar" viewBox="0 0 600 24" preserveAspectRatio="none" `)
+	if needle {
+		alt := p.T("metric."+metric) + " " + formatValue(value, p.Lang) + " " + p.SpokenUnit(metric) + ", " + p.T("band."+bandLabel(metric, value))
+		b.WriteString(`role="img" aria-label="` + htmlEscape(alt) + `">`)
+	} else {
+		b.WriteString(`aria-hidden="true" focusable="false">`)
+	}
+	for i, band := range bands {
+		fmt.Fprintf(&b, `<rect class="aq-seg" x="%.1f" y="7" width="%.1f" height="10" fill="%s"/>`, float64(i)*seg+2, seg-4, band.Colour)
+	}
 	if needle {
 		// Kept 4 units inside, so the needle is whole at both ends.
 		x := clamp(scalePos(bands, value)*w, 4, w-4)
 		fmt.Fprintf(&b, `<path class="aq-needle-halo" d="M%.1f 0V24"/><path class="aq-needle" d="M%.1f 0V24"/>`, x, x)
 	}
-	b.WriteString(`</svg><ol class="aq-scale__edges" aria-hidden="true">` + edges.String() +
-		`</ol><ol class="aq-scale__names" aria-hidden="true">` + names.String() + `</ol></div>`)
-	return template.HTML(b.String())
+	b.WriteString(`</svg>`)
+	return b.String()
 }
 
 // The chart box in SVG units. The strip of band colours is left of dayX0.
@@ -102,6 +113,15 @@ const (
 // daySVG draws the 24 hours before end, with the highest and the lowest value labelled.
 // Points must be in time order. fresh adds the current moment to the axis.
 func (p PageData) daySVG(metric string, pts []store.Point, end time.Time, fresh bool, alt string) template.HTML {
+	endLabel := ""
+	if fresh {
+		endLabel = p.T("map.window.live")
+	}
+	return p.dayChart(metric, pts, end, endLabel, alt)
+}
+
+// dayChart is daySVG with its own word at the end of the axis. An empty one also drops the end point.
+func (p PageData) dayChart(metric string, pts []store.Point, end time.Time, endLabel, alt string) template.HTML {
 	bands := eaqiBands(metric)
 	if len(pts) == 0 || len(bands) == 0 {
 		return ""
@@ -173,7 +193,7 @@ func (p PageData) daySVG(metric string, pts []store.Point, end time.Time, fresh 
 	b.WriteString(`<path class="aq-line" d="` + dayLine(pts, x, y) + `"/>`)
 
 	last := pts[len(pts)-1]
-	if fresh && end.Sub(last.Time) <= staleAfter {
+	if endLabel != "" && end.Sub(last.Time) <= staleAfter {
 		fmt.Fprintf(&b, `<circle class="aq-now-pt" cx="%.1f" cy="%.1f" r="4.5"/>`, x(last.Time), y(last.Value))
 	}
 	p.dayLabel(&b, high, x, y, true)
@@ -193,8 +213,8 @@ func (p PageData) daySVG(metric string, pts []store.Point, end time.Time, fresh 
 		}
 		fmt.Fprintf(&b, `<path class="aq-axis" d="M%.1f %.0fv4"/><text class="aq-tick" x="%.1f" y="112" text-anchor="middle">%d</text>`, tx, dayY1, tx, t.In(loc).Hour())
 	}
-	if fresh {
-		fmt.Fprintf(&b, `<text class="aq-tick aq-tick--now" x="%.0f" y="112" text-anchor="end">%s</text>`, dayX1, htmlEscape(p.T("map.window.live")))
+	if endLabel != "" {
+		fmt.Fprintf(&b, `<text class="aq-tick aq-tick--now" x="%.0f" y="112" text-anchor="end">%s</text>`, dayX1, htmlEscape(endLabel))
 	}
 	b.WriteString(`</svg>`)
 	return template.HTML(b.String())
