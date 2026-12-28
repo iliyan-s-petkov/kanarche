@@ -426,6 +426,10 @@ func buildSensors(snap *Snapshot, h *Holder, sensors, registry []store.SensorRea
 	freshIn := stationCodesByArea(sensors)
 	snap.Stations = officialStationsFrom(registry)
 	snap.StationReadings = stationReadingsFrom(registry, sensors)
+	var err error
+	if snap.OfficialStationsBody, err = encode(stationsPayloadFrom(now, registry, sensors)); err != nil {
+		return nil, fmt.Errorf("snapshot: encode stations: %w", err)
+	}
 	var changed []store.AreaChange
 	// Iterate the known areas, not bySlug, so every existing area gets an
 	// entry — including empty ones. See TestBuildIncludesEmptyAreasInAreaSensors.

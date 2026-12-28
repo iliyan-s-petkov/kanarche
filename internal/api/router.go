@@ -175,6 +175,7 @@ func (d Deps) handlers() map[string]http.HandlerFunc {
 		"GET /api/v1/wind":                d.handleWind,
 		"GET /api/v1/boundaries":          d.handleBoundaries,
 		"GET /api/v1/areas":               d.handleAreas,
+		"GET /api/v1/stations":            d.handleStations,
 		"GET /api/v1/meta":                d.handleMeta,
 		"GET /api/v1/scales":              d.handleScales,
 		"GET /api/v1/visitors":            d.handleVisitors,
