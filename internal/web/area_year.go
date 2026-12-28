@@ -64,6 +64,7 @@ func (p PageData) areaYearProfileHTML(row AreaRow) (template.HTML, bool) {
 	if y.DaysOver == 1 {
 		whoKey = "area.year.who_one"
 	}
+	b.WriteString(p.whoShareHTML(y.DaysOver, y.DaysWithData))
 	b.WriteString(`<p>` + htmlEscape(fill(whoKey,
 		"{days}", strconv.Itoa(y.DaysWithData), "{n}", strconv.Itoa(y.DaysOver), "{who}", strconv.Itoa(whoDay25),
 		"{worst_date}", p.longDate(y.WorstDay), "{max}", formatValue(y.WorstMean, p.Lang))) + `</p>`)

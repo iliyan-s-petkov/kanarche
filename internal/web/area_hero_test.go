@@ -36,9 +36,13 @@ func heroPage(t *testing.T, path string, at time.Time, edit func(*snapshot.AreaM
 	}
 	snap := &snapshot.Snapshot{GeneratedAt: at, KnownSlugs: map[string]snapshot.AreaMeta{"x": m}}
 	body = fetch(t, renderer(t, snap), path).Body.String()
-	start, end := strings.Index(body, `<div class="area-summary">`), strings.Index(body, `class="area-now-block"`)
+	start, end := strings.Index(body, `<div class="area-summary aq-top">`), strings.Index(body, `<div class="aq-side">`)
+	if end < 0 {
+		// No values, no panels: the hero ends at the notice.
+		end = strings.Index(body, `<div class="notice">`)
+	}
 	if start < 0 || end < start {
-		t.Fatalf("no hero before the readings: %d, %d", start, end)
+		t.Fatalf("no hero before the panels: %d, %d", start, end)
 	}
 	return body[start:end], body
 }
@@ -83,10 +87,7 @@ func TestHeroFresh(t *testing.T) {
 		t.Errorf("the lead sentence changed: %s", text)
 	}
 	// Said once: no chip row, no PM2.5 card, no sub-line, no style attribute.
-	wantNone(t, body, "area-chips", "readouts__sub", ` style="`)
-	if n := strings.Count(body, `class="readout card"`); n != 2 {
-		t.Errorf("%d cards, want PM10 and the temperature", n)
-	}
+	wantNone(t, body, "area-chips", "readout", ` style="`)
 	if n := strings.Count(body, "За 14 от 27-те"); n != 1 {
 		t.Errorf("the boundary note shows %d times", n)
 	}

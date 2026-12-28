@@ -9,10 +9,10 @@ import (
 func TestAreaHeadingKeys(t *testing.T) {
 	c := loaded(t)
 	want := map[string][2]string{
-		"area.heading.pollutants": {"Замърсители", "Pollutants"},
-		"area.heading.weather":    {"Времето", "Weather"},
-		"area.heading.history":    {"История", "History"},
-		"area.heading.sensors":    {"Сензори", "Sensors"},
+		"area.heading.gases":   {"Газове", "Gases"},
+		"area.heading.weather": {"Времето", "Weather"},
+		"area.heading.history": {"История", "History"},
+		"area.heading.sensors": {"Сензори", "Sensors"},
 	}
 	for key, langs := range want {
 		for i, lang := range []string{"bg", "en"} {

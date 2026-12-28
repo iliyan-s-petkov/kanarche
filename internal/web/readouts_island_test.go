@@ -11,7 +11,7 @@ import (
 func TestReadoutsIslandCarriesItsLabels(t *testing.T) {
 	rr := renderer(t, rankingSnapshot())
 
-	for _, path := range []string{"/en/", "/en/area/high"} {
+	for _, path := range []string{"/en/"} {
 		tag := islandTag(t, fetch(t, rr, path).Body.String(), "readouts")
 		for _, attr := range []string{
 			"data-metrics", "data-metric-labels", "data-metric",
@@ -30,9 +30,9 @@ func TestReadoutsIslandCarriesItsLabels(t *testing.T) {
 // The server's own cells stay inside the island. Closing the sensor has to put
 // back what was rendered, and it can only do that if it never left the DOM.
 func TestReadoutsIslandWrapsTheServerRenderedStrip(t *testing.T) {
-	rr := renderer(t, cardsSnapshot())
+	rr := renderer(t, rankingSnapshot())
 
-	for _, path := range []string{"/en/", "/en/area/pleven"} {
+	for _, path := range []string{"/en/"} {
 		body := fetch(t, rr, path).Body.String()
 		islandAt := strings.Index(body, `data-island="readouts"`)
 		stripAt := strings.Index(body, `<div class="readouts">`)

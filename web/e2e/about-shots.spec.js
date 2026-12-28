@@ -490,7 +490,7 @@ const SCENES = {
       await page.waitForTimeout(2000)
       shots.push(await page.screenshot())
 
-      // 3. The chart and the readout cards under the map, on a fresh load so no sheet covers them.
+      // 3. The chart and the figures under the map, on a fresh load so no sheet covers them.
       await load()
       await expect(page.locator('#chart .chart-frame')).toBeVisible({ timeout: 20_000 })
       await page.locator('#chart').evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + scrollY - 4))

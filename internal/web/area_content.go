@@ -261,10 +261,8 @@ func (p PageData) areaHeroHTML(row AreaRow) template.HTML {
 		b.WriteString(string(p.areaAQIHTML(row)))
 	}
 	b.WriteString(`</div>`)
-	var source Readout
-	source.officialSource(p, p.DefaultMetric)
-	if line := source.Source + source.Official; line != "" {
-		b.WriteString(`<p class="aq-small">` + htmlEscape(line) + `</p>`)
+	if line := p.officialLine(row, p.DefaultMetric); line != "" {
+		b.WriteString(`<p class="aq-small">` + line + `</p>`)
 	}
 	if scale := p.scaleHTML(p.DefaultMetric, row.Value, fresh); scale != "" {
 		b.WriteString(string(scale) + `<p class="aq-small aq-cap">` + htmlEscape(p.T("map.legend.source")) +
@@ -304,8 +302,13 @@ func (p PageData) areaAQIHTML(row AreaRow) template.HTML {
 	if text := p.areaWHOBadge(row); text != "" {
 		pill = ` <span class="who-pill">` + htmlEscape(text) + `</span>`
 	}
-	return template.HTML(`<p class="area-aqi aq-aqi"><span class="chip"><svg class="chip__dot" viewBox="0 0 14 14" width="14" height="14" aria-hidden="true" focusable="false"><circle cx="7" cy="7" r="6.5" fill="` +
-		eaqiColour(p.areaAQIKey(row)) + `" stroke="currentColor"></circle></svg>` + line + `</span>` + pill + `</p>`)
+	return template.HTML(`<p class="area-aqi aq-aqi"><span class="chip">` + chipDot(eaqiColour(p.areaAQIKey(row))) + line + `</span>` + pill + `</p>`)
+}
+
+// chipDot is the class colour beside a class word.
+func chipDot(colour string) string {
+	return `<svg class="chip__dot" viewBox="0 0 14 14" width="14" height="14" aria-hidden="true" focusable="false"><circle cx="7" cy="7" r="6.5" fill="` +
+		colour + `" stroke="currentColor"></circle></svg>`
 }
 
 // areaAQIKey is the worse of the PM2.5 and PM10 bands, falling back to the default metric's band.
@@ -444,7 +447,8 @@ const (
 	euDay25, euDay10   = 25, 45
 )
 
-// areaCompareHTML renders the 24h mean next to the WHO and EU daily limits on a city page.
+// areaCompareHTML draws the 24h means against the WHO and EU daily limits on a city page.
+// The sentence with the means is the text alternative of the bars.
 // It is empty for other kinds and under the areaDayHTML gate, and when either metric has no 24h mean.
 func (p PageData) areaCompareHTML(row AreaRow) template.HTML {
 	if !cityLike(row.Kind) || p.stale() || !row.Covered || !row.HasValue {
@@ -460,17 +464,24 @@ func (p PageData) areaCompareHTML(row AreaRow) template.HTML {
 		"{who25}", strconv.Itoa(whoDay25), "{who10}", strconv.Itoa(whoDay10),
 		"{eu25}", strconv.Itoa(euDay25), "{eu10}", strconv.Itoa(euDay10),
 	)
+	attrs := `role="img" aria-label="` + htmlEscape(p.spokenText(fill.Replace(p.T("area.compare.day")))) + `"`
 	var b strings.Builder
-	b.WriteString(`<div class="area-compare">`)
-	for _, key := range []string{"area.compare.day", "area.compare.who", "area.compare.eu", "area.compare.note"} {
-		line := fill.Replace(p.T(key))
-		if key == "area.compare.day" {
-			b.WriteString(`<p>` + p.linkPMLabels(line) + `</p>`)
-			continue
-		}
-		b.WriteString(`<p>` + htmlEscape(line) + `</p>`)
+	b.WriteString(`<section class="aq-norms" aria-labelledby="aq-norms-h"><h3 id="aq-norms-h" class="aq-h">` + htmlEscape(p.T("area.norms.heading")) + `</h3><div class="aq-norms__grid">`)
+	for _, n := range []struct {
+		metric  string
+		mean    float64
+		who, eu int
+	}{{"P2", pm25, whoDay25, euDay25}, {"P1", pm10, whoDay10, euDay10}} {
+		b.WriteString(`<div class="aq-norm"><p class="aq-norm__name">` + string(p.PMLink(n.metric)) + ` <b>` + htmlEscape(formatValue(n.mean, p.Lang)) +
+			`</b> <span class="aq-row__unit">` + p.unitMarkup(n.metric) + `</span></p>` + p.normSVG(n.mean, n.who, n.eu, attrs) + `</div>`)
+		// The sentence covers both bars, so it is read once.
+		attrs = svgHidden
 	}
-	b.WriteString(`</div>`)
+	var legal []string
+	for _, key := range []string{"area.compare.who", "area.compare.eu", "area.compare.note"} {
+		legal = append(legal, htmlEscape(fill.Replace(p.T(key))))
+	}
+	b.WriteString(`</div><p class="aq-small">` + strings.Join(legal, " ") + `</p></section>`)
 	return template.HTML(b.String())
 }
 
@@ -507,7 +518,7 @@ func (p PageData) areaWHODaysHTML(row AreaRow) template.HTML {
 		"{worst_date}", date,
 		"{max}", formatValue(d.WorstMean, p.Lang),
 	).Replace(p.T(key))
-	return template.HTML(`<p class="area-who-days">` + htmlEscape(text) + `</p>`)
+	return template.HTML(`<div class="aq-share">` + p.whoShareHTML(d.DaysOver, d.DaysWithData) + `<p class="area-who-days">` + htmlEscape(text) + `</p></div>`)
 }
 
 // healthBandKeys is the catalogue suffix per bandClass index, best first.

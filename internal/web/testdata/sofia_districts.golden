@@ -5,6 +5,7 @@ h1: Качество на въздуха в район Младост
 facts:
 
 За въздуха в район Младост
+
 Район Младост е един от 6 района на София. Обхваща 5,0 км². По площ е на 6-то място, считано от най-големия.
 
 В район Младост има 4 граждански сензора и няма официална станция на ИАОС.
@@ -65,6 +66,7 @@ h1: Air quality in Mladost district, Sofia
 facts:
 
 About the air in Mladost district
+
 Mladost district is one of the 6 districts of Sofia. It covers 5.0 km². It ranks 6th by size, counting from the largest.
 
 Mladost district has 4 citizen sensors and no official station of the Executive Environment Agency.
@@ -125,6 +127,7 @@ h1: Качество на въздуха в район Средец
 facts:
 
 За въздуха в район Средец
+
 Район Средец е един от 6 района на София. Обхваща 11 км². По площ е на 4-то място, считано от най-големия.
 
 В район Средец има 6 граждански сензора и няма официална станция на ИАОС.
@@ -185,6 +188,7 @@ h1: Air quality in Sredets district, Sofia
 facts:
 
 About the air in Sredets district
+
 Sredets district is one of the 6 districts of Sofia. It covers 11 km². It ranks 4th by size, counting from the largest.
 
 Sredets district has 6 citizen sensors and no official station of the Executive Environment Agency.
@@ -245,6 +249,7 @@ h1: Качество на въздуха в район Надежда
 facts:
 
 За въздуха в район Надежда
+
 Район Надежда е един от 6 района на София. Обхваща 20 км². По площ е на 1-во място, считано от най-големия.
 
 В район Надежда има 9 граждански сензора и няма официална станция на ИАОС.
@@ -305,6 +310,7 @@ h1: Air quality in Nadezhda district, Sofia
 facts:
 
 About the air in Nadezhda district
+
 Nadezhda district is one of the 6 districts of Sofia. It covers 20 km². It ranks 1st by size, counting from the largest.
 
 Nadezhda district has 9 citizen sensors and no official station of the Executive Environment Agency.
@@ -371,6 +377,7 @@ facts:
 
 София има 6,2 граждански сензора на 100 км².
 
+През зимата основен източник на ФПЧ е отоплението с дърва и въглища. ФПЧ обикновено са най-високи от късната есен до ранната пролет, когато времето често е студено и тихо. Автомобилният трафик добавя отработени газове и прах от пътя през цялата година. Повече има в Замърсяване на въздуха: причини, ФПЧ и AQI.
 faq visible: Има ли официална станция в София? | В София има 80 граждански сензора и няма официална станция на ИАОС.
 faq visible: Каква територия обхваща страницата за София? | София е областен център в област София-град. Границата на града, по която отнасяме сензорите, обхваща 1 300 км².
 faq visible: Замърсен ли е въздухът в София днес? | Към 27.09.2026, 15:00 ч. медианата на ФПЧ2.5 в София е 9,0 µg/m³, а на ФПЧ10 е 13,5 µg/m³. По Европейския индекс за качество на въздуха това е клас „задоволително“. Можете да се занимавате с обичайните си дейности на открито.
@@ -427,6 +434,7 @@ Sofia has 80 citizen sensors and no official station of the Executive Environmen
 
 Sofia has 6.2 citizen sensors per 100 km².
 
+In winter the main source of particulate matter is home heating with wood and coal. Levels are usually highest from late autumn to early spring, when the weather is often cold and still. Road traffic adds exhaust and road dust all year. More is in Air pollution: causes, PM and AQI.
 faq visible: Is there an official monitoring station in Sofia? | Sofia has 80 citizen sensors and no official station of the Executive Environment Agency.
 faq visible: What area does the page for Sofia cover? | Sofia is a provincial capital in Sofia City Province. The city boundary we use to assign sensors covers 1,300 km².
 faq visible: Is the air in Sofia polluted today? | As of Sep 27, 2026, 15:00 the median PM2.5 in Sofia is 9.0 µg/m³ and PM10 is 13.5 µg/m³. On the European Air Quality Index that is fair. Enjoy your usual outdoor activities.

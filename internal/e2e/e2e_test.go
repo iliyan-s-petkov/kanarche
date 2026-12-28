@@ -302,8 +302,8 @@ func seedFixtures(t *testing.T, st *store.Store) {
 	seedReading(t, st, 104, "P1", 12, "ok", now)
 	seedReading(t, st, 104, "P2", 300, "stuck", now)
 
-	// Wide weather figures: readout-overflow.spec.js needs a "1013,0 hPa" card
-	// to prove no readout pushes the phone page sideways. Three sensors, the
+	// Wide weather figures: readout-overflow.spec.js needs a "1013,0 hPa" figure
+	// to prove no figure pushes the phone page sideways. Three sensors, the
 	// fewest that give an area value.
 	for _, id := range []int64{101, 102, 103} {
 		seedReading(t, st, id, "pressure", 1013.04, "ok", now)
@@ -320,7 +320,7 @@ func seedFixtures(t *testing.T, st *store.Store) {
 	station := seedStation(t, st, lon, lat, "BG0050A", "София Дружба")
 	seedReading(t, st, station, "P1", 18, "ok", now)
 	seedReading(t, st, station, "O3", 40, "ok", now)
-	// A 6-glyph ring figure ("2190,0"), for readout-overflow.spec.js.
+	// A 6-glyph figure ("2190,0"), for readout-overflow.spec.js.
 	seedReading(t, st, station, "CO", 2190.04, "ok", now)
 
 	// One bathing site east of the sensors, for sea.spec.js.

@@ -38,9 +38,13 @@ var compareEN = []string{
 func TestCityPageRendersLimitComparison(t *testing.T) {
 	rr := renderer(t, compareFixture(t, time.Now()))
 	for path, want := range map[string][]string{"/area/plovdiv": compareBG, "/en/area/plovdiv": compareEN} {
-		// Tags are stripped because the PM labels in the first sentence are links.
-		body := tagRe.ReplaceAllString(fetch(t, rr, path).Body.String(), "")
-		for _, s := range want {
+		body := fetch(t, rr, path).Body.String()
+		// The first sentence is the text alternative of the bars, with the unit in words.
+		unit := map[string]string{"/area/plovdiv": "микрограма на кубичен метър", "/en/area/plovdiv": "micrograms per cubic metre"}[path]
+		if label := `role="img" aria-label="` + strings.ReplaceAll(want[0], "µg/m³", unit) + `"`; strings.Count(body, label) != 1 {
+			t.Errorf("%s: want one %s", path, label)
+		}
+		for _, s := range want[1:] {
 			if !strings.Contains(body, s) {
 				t.Errorf("%s: missing %q", path, s)
 			}
@@ -82,7 +86,7 @@ func TestComparisonNeedsFreshCoveredMean(t *testing.T) {
 	}
 	for _, c := range cases {
 		body := c.rr()
-		if strings.Contains(body, "area-compare") {
+		if strings.Contains(body, "aq-norms") {
 			t.Errorf("%s: renders the comparison block", c.name)
 		}
 		if !strings.Contains(body, "area-season") {
