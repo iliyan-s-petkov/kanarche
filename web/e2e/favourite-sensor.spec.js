@@ -3,8 +3,8 @@ import { test, expect, mapSettled } from './fixtures.js'
 // OpenProject #683: star a sensor so the home map opens on it.
 // The helpers below are the ones sidedock.spec.js uses.
 const KEY = 'kanarche:favourite-sensor'
-const WIDE = { width: 1440, height: 900 }
-const PHONE = { width: 390, height: 844, isMobile: true, hasTouch: true }
+const WIDE = { viewport: { width: 1440, height: 900 } }
+const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }
 const shot = (page, name) => process.env.E2E_SHOT_DIR && page.screenshot({ path: `${process.env.E2E_SHOT_DIR}/${name}.png` })
 
 async function prepareMap(page, path = '/en/') {
