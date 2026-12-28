@@ -337,7 +337,8 @@ func TestSiteOnlyTokensFollowTheTheme(t *testing.T) {
 	}
 	for _, name := range order {
 		// The warning levels are fixed colours by definition, and lie on the map or beside text in the page's own ink.
-		if strings.HasPrefix(name, "--weather-") {
+		// The flames lie on the map only, which is light in both themes.
+		if strings.HasPrefix(name, "--weather-") || strings.HasPrefix(name, "--fire") {
 			continue
 		}
 		if found := cssColour.FindAllString(last[name], -1); len(found) != 0 {

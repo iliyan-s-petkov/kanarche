@@ -51,6 +51,7 @@
      data-pollen-layer="true"
      data-uv-layer="true"
      data-warnings-layer="true"
+     data-fires-layer="true"
      data-uv-href="{{.Path "/uv"}}"
      data-pollen-href="{{.Path "/pollen"}}"
      data-zoom="{{.DefaultZoom}}" data-lon="{{.DefaultLon}}" data-lat="{{.DefaultLat}}"
@@ -153,6 +154,7 @@
      data-t-uv-info-note="{{.T "uv.note"}}"
      data-t-uv-info-link="{{.T "uv.block.link"}}"
      {{template "warning-texts" .}}
+     {{template "fire-texts" .}}
      data-t-sea-toggle="{{.T "sea.toggle"}}"
      data-t-sea-legend="{{.T "sea.legend"}}"
      data-t-sea-class-excellent="{{.T "sea.class.excellent"}}"

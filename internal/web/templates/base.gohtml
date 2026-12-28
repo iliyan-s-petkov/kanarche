@@ -461,5 +461,21 @@
      data-t-warnings-province="{{.T "seo.oblast.label"}}"
      data-t-warnings-province-sofia-grad-oblast="{{.T "seo.oblast.label.sofia-grad-oblast"}}"
      data-t-warnings-province-sofiyska-oblast="{{.T "seo.oblast.label.sofiyska-oblast"}}"{{end}}
+
+{{/* The texts of the fires layer (web/src/lib/firetexts.js). */}}
+{{define "fire-texts"}}data-t-view-fires="{{.T "map.view.fires"}}"
+     data-t-fires-note="{{.T "map.fires.note"}}"
+     data-t-fires-none="{{.T "map.fires.none"}}"
+     data-t-fires-unavailable="{{.T "map.fires.unavailable"}}"
+     data-t-fires-title="{{.T "map.fires.title"}}"
+     data-t-fires-detected="{{.T "map.fires.detected"}}"
+     data-t-fires-satellite="{{.T "map.fires.satellite"}}"
+     data-t-fires-confidence="{{.T "map.fires.confidence"}}"
+     data-t-fires-confidence-nominal="{{.T "map.fires.confidence.nominal"}}"
+     data-t-fires-confidence-high="{{.T "map.fires.confidence.high"}}"
+     data-t-fires-power="{{.T "map.fires.power"}}"
+     data-t-fires-not-confirmed="{{.T "map.fires.not_confirmed"}}"
+     data-t-fires-static="{{.T "map.fires.static"}}"
+     data-t-fires-source="{{.T "map.fires.source"}}"{{end}}
 {{/* The trail as an ordered list. The separators are CSS (app.css .breadcrumb li + li::before), so they stay out of the accessibility tree. */}}
 {{define "breadcrumb"}}<nav class="breadcrumb" aria-label="{{.T "area.breadcrumb.label"}}"><ol>{{range .Crumbs}}<li>{{if .Current}}<span aria-current="page">{{.Name}}</span>{{else}}<a class="link" href="{{.URL}}">{{.Name}}</a>{{end}}</li>{{end}}</ol></nav>{{end}}
