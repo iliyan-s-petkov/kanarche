@@ -983,3 +983,36 @@ func TestCommittedUVSettings(t *testing.T) {
 		t.Errorf("uv = %+v", c)
 	}
 }
+
+func TestFiresValidationRejectsBadSettings(t *testing.T) {
+	for name, mutate := range map[string]func(*Config){
+		"http url":              func(c *Config) { c.Fires.URLs = map[string]string{"NOAA-20": "http://example.invalid/f.csv"} },
+		"empty host":            func(c *Config) { c.Fires.URLs = map[string]string{"NOAA-20": "https:///f.csv"} },
+		"no urls":               func(c *Config) { c.Fires.URLs = map[string]string{} },
+		"zero poll_interval":    func(c *Config) { c.Fires.PollInterval = 0 },
+		"zero retry_interval":   func(c *Config) { c.Fires.RetryInterval = 0 },
+		"zero stale_after":      func(c *Config) { c.Fires.StaleAfter = 0 },
+		"zero max_age":          func(c *Config) { c.Fires.MaxAge = 0 },
+		"zero timeout":          func(c *Config) { c.Fires.RequestTimeout = 0 },
+		"zero payload":          func(c *Config) { c.Fires.MaxPayloadBytes = 0 },
+		"poll not before stale": func(c *Config) { c.Fires.PollInterval = c.Fires.StaleAfter },
+	} {
+		cfg := good(t)
+		mutate(&cfg)
+		if err := cfg.Validate(); err == nil || !strings.Contains(err.Error(), "fires.") {
+			t.Errorf("%s: Validate() = %v, want a fires. error", name, err)
+		}
+	}
+}
+
+func TestCommittedFiresSettings(t *testing.T) {
+	c := good(t).Fires
+	const base = "https://firms.modaps.eosdis.nasa.gov/data/active_fire/"
+	if !c.Enabled || len(c.URLs) != 2 ||
+		c.URLs["NOAA-20"] != base+"noaa-20-viirs-c2/csv/J1_VIIRS_C2_Europe_24h.csv" ||
+		c.URLs["NOAA-21"] != base+"noaa-21-viirs-c2/csv/J2_VIIRS_C2_Europe_24h.csv" ||
+		c.PollInterval != 30*time.Minute || c.StaleAfter != 24*time.Hour || c.MaxAge != 5*time.Minute ||
+		c.UserAgent != CollectorUserAgent(good(t).Listen.BaseURL) {
+		t.Errorf("fires = %+v", c)
+	}
+}

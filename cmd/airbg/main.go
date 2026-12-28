@@ -19,6 +19,7 @@ import (
 	"kanarche.eu/internal/backfill"
 	"kanarche.eu/internal/config"
 	"kanarche.eu/internal/db"
+	"kanarche.eu/internal/fires"
 	"kanarche.eu/internal/i18n"
 	"kanarche.eu/internal/ingest"
 	"kanarche.eu/internal/meteoalarm"
@@ -397,6 +398,7 @@ func runServe(ctx context.Context, cfg config.Config, apiPool, collectorPool *pg
 	// In memory only, so just serve fills it.
 	uvCache := uv.NewCache(cfg.UV.StaleAfter)
 	warningsCache := meteoalarm.NewCache(cfg.MeteoAlarm.StaleAfter)
+	firesCache := fires.NewCache(cfg.Fires.StaleAfter)
 
 	cat, err := i18n.LoadWithOverrides(cfg.I18n.Dir)
 	if err != nil {
@@ -444,6 +446,7 @@ func runServe(ctx context.Context, cfg config.Config, apiPool, collectorPool *pg
 		SeaSupplement: seaSupplementMeta(sup),
 		UV:            uvCache,
 		Warnings:      warningsCache,
+		Fires:         firesCache,
 		Logger:        log,
 	}
 	// Assigned only with a key: a nil *push.Sender in the interface is not nil.
@@ -546,6 +549,18 @@ func runServe(ctx context.Context, cfg config.Config, apiPool, collectorPool *pg
 		close(uvDone)
 	}
 
+	// Satellite heat detections, kept in memory.
+	firesDone := make(chan struct{})
+	if cfg.Fires.Enabled {
+		fc := fires.NewCollector(cfg.Fires, firesCache)
+		go func() {
+			defer close(firesDone)
+			fc.Loop(pollCtx)
+		}()
+	} else {
+		close(firesDone)
+	}
+
 	// Weather warnings, kept in memory.
 	warningsDone := make(chan struct{})
 	if cfg.MeteoAlarm.Enabled {
@@ -640,6 +655,7 @@ func runServe(ctx context.Context, cfg config.Config, apiPool, collectorPool *pg
 	<-pollenDone
 	<-uvDone
 	<-warningsDone
+	<-firesDone
 	<-retryDone
 	<-eeaDone
 	<-cfDone
