@@ -228,6 +228,8 @@ test.describe('gauge with no reading', () => {
               return out
             }, [words, `${width} ${where}`]))
           }
+          // From 1024px the dock loads after the card opens and takes the gauges from it.
+          if (width >= 1024) await expect(page.locator('.map-dock .gauge__value').first()).toBeAttached({ timeout: 15000 })
           await check('page')
           if (width >= 1024) {
             await page.evaluate(() => document.querySelector('.map-shell').scrollIntoView({ block: 'start', behavior: 'instant' }))
