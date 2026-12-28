@@ -255,6 +255,7 @@ func Build(ctx context.Context, s *store.Store, h *Holder, now time.Time) (*Snap
 	if err := s.SaveAreaChanges(ctx, changed); err != nil {
 		slog.Warn("snapshot: area change times not saved", "error", err)
 	}
+	buildStationHistory(ctx, s, h.Load(), snap, now)
 
 	// The animation history extends the snapshot currently being served, which
 	// is what h holds until this build replaces it. On the first build after a
