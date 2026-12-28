@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"kanarche.eu/internal/news"
+	"kanarche.eu/internal/snapshot"
 	"kanarche.eu/internal/web"
 )
 
@@ -24,6 +25,11 @@ func newsFile(title, date, extra, status, body string) *fstest.MapFile {
 // Bulgarian one edited later), one English only, one Bulgarian only, one draft
 // and one dated after newsClock.
 func newsRenderer(t *testing.T) *web.Renderer {
+	t.Helper()
+	return newsRendererOn(t, fixture(t))
+}
+
+func newsRendererOn(t *testing.T, snap *snapshot.Snapshot) *web.Renderer {
 	t.Helper()
 	fsys := fstest.MapFS{
 		"2026-09-sofia.bg.md": newsFile("Въздухът в София", "2026-09-30", "updated: 2026-10-02\nareas: [sofia]\n", "published", "Текст на поста.\n\n## Подзаглавие\n\nОще текст."),
@@ -41,7 +47,7 @@ func newsRenderer(t *testing.T) *web.Renderer {
 	if err != nil {
 		t.Fatalf("news.Load: %v", err)
 	}
-	rr := renderer(t, fixture(t))
+	rr := renderer(t, snap)
 	rr.SetNews(set, newsClock)
 	return rr
 }

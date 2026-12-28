@@ -46,21 +46,21 @@ func TestAreaPageUsesItsOwnCard(t *testing.T) {
 	}
 }
 
-// TestAreaPageWithoutCardFallsBack: a slug with no card file keeps the shared
-// preview and its 1280x640 size.
+// TestAreaPageWithoutCardFallsBack: a slug with no card file gets the home
+// card of its language.
 func TestAreaPageWithoutCardFallsBack(t *testing.T) {
 	snap := areaPageFixture(t)
 	snap.KnownSlugs["no-card-yet"] = snapshot.AreaMeta{Slug: "no-card-yet", Kind: "city", NameBG: "Тест", NameEN: "Test",
 		CentroidLon: 24, CentroidLat: 42, DefaultZoom: 11, Covered: true, SensorCount: 1}
 	rr := renderer(t, snap)
-	for _, path := range []string{"/area/no-card-yet", "/en/area/no-card-yet"} {
+	for path, lang := range map[string]string{"/area/no-card-yet": "bg", "/en/area/no-card-yet": "en"} {
 		body := fetch(t, rr, path).Body.String()
-		if got := cardImage(t, path, body); !strings.HasPrefix(got, "https://airbg.org/static/social-preview.png") {
-			t.Errorf("%s: og:image = %q, want the social-preview fallback", path, got)
+		if got := cardImage(t, path, body); !strings.HasPrefix(got, "https://airbg.org/static/og/"+lang+"/page-home.png?") {
+			t.Errorf("%s: og:image = %q, want the home card", path, got)
 		}
-		if !hasMarker(body, `<meta property="og:image:width" content="1280">`) ||
-			!hasMarker(body, `<meta property="og:image:height" content="640">`) {
-			t.Errorf("%s: fallback size is not 1280x640", path)
+		if !hasMarker(body, `<meta property="og:image:width" content="1200">`) ||
+			!hasMarker(body, `<meta property="og:image:height" content="630">`) {
+			t.Errorf("%s: size is not 1200x630", path)
 		}
 	}
 }
