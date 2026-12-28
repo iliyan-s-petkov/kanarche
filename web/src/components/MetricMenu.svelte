@@ -14,11 +14,12 @@
   // Tab stop with arrow-key roving and the chosen metric announced as selected
   // rather than as one pressed button in a row.
   import { closeOnEscape, closeOnOutside } from '../lib/menu.js'
+  import { groupOptions } from '../lib/metricgroups.js'
 
   // `id` because a page may carry two of these — the area page has its own
   // switcher — and aria-controls has to point at ONE panel.
   // compact: the button shows the metric alone and the legend moves to aria-label.
-  let { options, selected, onselect, legend, name = 'metric', id = 'metric-menu', compact = false } = $props()
+  let { options, selected, onselect, legend, name = 'metric', id = 'metric-menu', compact = false, groups = null } = $props()
 
   let open = $state(false)
   let menuEl = $state()
@@ -49,6 +50,19 @@
   }
 </script>
 
+{#snippet opt(option)}
+  <label class="colmenu__opt">
+    <input
+      type="radio"
+      {name}
+      value={option.metric}
+      checked={option.metric === selected}
+      onchange={() => pick(option.metric)}
+    >
+    <span>{option.label}</span>
+  </label>
+{/snippet}
+
 <!-- svelte:window has to sit at the top level of the component, so it cannot
      live beside the menu it serves. -->
 <svelte:window onkeydown={closeOnEscape(() => open, close)} />
@@ -69,18 +83,21 @@
   <div class="colmenu__panel" id="{id}-panel" hidden={!open}>
     <fieldset>
       <legend>{legend}</legend>
-      {#each options as option (option.metric)}
-        <label class="colmenu__opt">
-          <input
-            type="radio"
-            {name}
-            value={option.metric}
-            checked={option.metric === selected}
-            onchange={() => pick(option.metric)}
-          >
-          <span>{option.label}</span>
-        </label>
-      {/each}
+      {#if groups}
+        <!-- Nested fieldsets name each group; the shared radio name keeps one Tab stop across them. -->
+        {#each groupOptions(options) as group (group.id)}
+          <fieldset>
+            <legend>{groups[group.id]}</legend>
+            {#each group.options as option (option.metric)}
+              {@render opt(option)}
+            {/each}
+          </fieldset>
+        {/each}
+      {:else}
+        {#each options as option (option.metric)}
+          {@render opt(option)}
+        {/each}
+      {/if}
     </fieldset>
   </div>
 </div>

@@ -177,3 +177,25 @@ describe('MetricMenu.svelte', () => {
     expect(button(target).textContent.trim()).toBe('Metric: Temperature')
   })
 })
+
+describe('MetricMenu.svelte with groups', () => {
+  const metrics = ['C6H6', 'NO2', 'P1', 'P2', 'mystery', 'temperature']
+  const grouped = { options: metrics.map((metric) => ({ metric, label: metric })), groups: { pm: 'PM', gases: 'Gases', other: 'Other' } }
+  const read = (t) => [...panel(t).querySelectorAll('fieldset fieldset')].map((g) => [
+    g.querySelector('legend').textContent, radios(g).map((r) => r.value)])
+
+  it('lists PM, gases and the rest, keeping an unknown metric under Other', () => {
+    const t = render({ ...grouped, selected: 'NO2', onselect: () => {} })
+    expect(read(t)).toEqual([
+      ['PM', ['P2', 'P1']], ['Gases', ['NO2', 'C6H6']], ['Other', ['temperature', 'mystery']],
+    ])
+  })
+
+  it('stays one radio set across the groups and picks as before', () => {
+    const onselect = vi.fn()
+    const t = render({ ...grouped, selected: 'NO2', onselect })
+    expect(new Set(radios(t).map((r) => r.name)).size).toBe(1)
+    radios(t).find((r) => r.value === 'temperature').click()
+    expect(onselect).toHaveBeenCalledWith('temperature')
+  })
+})

@@ -16,6 +16,7 @@ export function mount(el) {
       options: zipLabels(metrics, parseMetricList(d.metricLabels)),
       legend: d.tLegend,
       compact: 'compact' in d,
+      groups: { pm: d.tGroupPm, gases: d.tGroupGases, other: d.tGroupOther },
       get selected() { return vs.metric },
       onselect: (m) => vs.setMetric(m),
     },

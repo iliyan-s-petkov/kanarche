@@ -73,7 +73,8 @@
      data-metrics="{{.MetricsAttr}}"
      data-metric-labels="{{.MetricLabelsAttr}}"
      data-metric="{{.DefaultMetric}}"
-     data-t-legend="{{.T "metric.legend"}}"></div>
+     data-t-legend="{{.T "metric.legend"}}"
+     {{template "metricGroupLabels" .}}></div>
 {{if .Area.Covered}}
 <div data-island="sensorbar"
        data-metrics="{{.MetricsAttr}}"
