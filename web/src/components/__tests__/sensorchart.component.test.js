@@ -464,3 +464,16 @@ describe('SensorChart comparing sensors', () => {
     expect(target.querySelector('.compare-start')).toBeNull()
   })
 })
+
+describe('a station that does not measure the chosen metric', () => {
+  const opts = (...ms) => ms.map((metric) => ({ metric, label: metric }))
+  const shown = (options) => render({ options, initialMetric: 'SO2' }).target.querySelector('input[name="panel-metric"]:checked').value
+
+  it('opens on PM2.5, then PM10, then the first in menu order', () => {
+    expect(shown(opts('C6H6', 'P1', 'P2'))).toBe('P2')
+    unmount(component)
+    expect(shown(opts('C6H6', 'P1'))).toBe('P1')
+    unmount(component)
+    expect(shown(opts('C6H6', 'NO2', 'humidity'))).toBe('NO2')
+  })
+})

@@ -121,7 +121,7 @@ export function mount(el) {
     if (id === chartId) return chartSnippet
     chartId = id
     link = createPanelLink()
-    chartProps = id === null ? null : sensorChartProps(sensor, options, d, link, canStar ? compare : null)
+    chartProps = id === null ? null : sensorChartProps(sensor, options, { ...d, metric: vs.metric }, link, canStar ? compare : null)
     chartSnippet = chartProps === null ? null : buildChartSnippet(chartProps)
     return chartSnippet
   }
@@ -314,13 +314,9 @@ function mountFavourites({ home, t }, { favourite, vs, d }) {
 // valid inside .svelte files), but SensorPanel.svelte's `chart` prop is a
 // snippet, not a component reference.
 //
-// The metric and period the chart OPENS on come from data-metric/data-period
-// on the panel's own container, not from vs.metric: the panel lists every
-// metric a sensor reports regardless of which metric the map is currently
-// coloured by (see lib/sensorview.js), so tying the embedded chart to the
-// map's live metric would make the panel disagree with itself the moment a
-// visitor switches metric while it is open. After that the reader owns both,
-// inside SensorChart.
+// The chart OPENS on the map's metric at that moment (vs.metric) and on the
+// panel container's data-period. It does not follow later map switches: after
+// opening, the reader owns both inside SensorChart.
 //
 // The metric list offered is this station's, not the map's whole set: the switcher
 // must not offer a metric whose only possible answer is an empty plot.
