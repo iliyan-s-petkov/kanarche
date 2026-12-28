@@ -56,6 +56,8 @@ for (const size of sizes) {
 
     await page.locator('.map__layers .colmenu__btn').click()
     await expect(page.locator('.map-layers__wind')).toBeVisible()
+    // The panel is capped at 46vh and scrolls, so the note at its foot can start past the edge.
+    await page.locator('.map-layers__wind').evaluate((el) => el.scrollIntoView({ block: 'nearest', behavior: 'instant' }))
     const note = await page.evaluate(unobscured, '.map-layers__wind')
     expect(note.bottom).toBeLessThanOrEqual(note.vh)
     expect(note.right).toBeLessThanOrEqual(note.vw)
