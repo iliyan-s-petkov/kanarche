@@ -42,6 +42,7 @@ import { seaLayout, seaPaint, setSea } from './mapsea.js'
 import { SEA_IMAGE_ID, SEA_LAYER_ID, SEA_SOURCE_ID } from './sea.js'
 import { setPollen } from './mappollen.js'
 import { setUV } from './mapuv.js'
+import { createFiresLazy } from './mapfires-lazy.js'
 import { addWarningLayers, createWarningsLazy } from './mapwarnings-lazy.js'
 import { createGasNoteLazy } from './mapgas-lazy.js'
 import {
@@ -463,6 +464,16 @@ export function installMapLoad({ map, state, cfg, chrome, vs, windState, boundar
       apply: deferFirstOn(afterFirstPaint, warnings.set),
     }] : []
 
+    // Off until asked for.
+    const fires = cfg.firesLayer ? createFiresLazy(map, state, cfg, chrome) : null
+    subs.stopFires = () => fires?.set(false)
+    const fireViews = fires ? [{
+      id: 'fires',
+      label: cfg.t.fires.layer,
+      defaultOff: true,
+      apply: deferFirstOn(afterFirstPaint, fires.set),
+    }] : []
+
     // Here and not in mountChrome: the options are the style's own groups, and
     // map.getStyle() has no layers to report until the style has loaded. A menu
     // built any earlier is a menu of nothing, which is why it stays hidden
@@ -470,7 +481,7 @@ export function installMapLoad({ map, state, cfg, chrome, vs, windState, boundar
     installLayers(map, chrome.layersUI, {
       labels: cfg.t.layers,
       caption: cfg.t.layersCaption,
-      views: [...chrome.layerViews, ...sourceViews, chrome.inactiveView, faultyView, windView, seaView, ...pollenViews, ...uvViews, ...warningViews, boundaryView],
+      views: [...chrome.layerViews, ...sourceViews, chrome.inactiveView, faultyView, windView, seaView, ...pollenViews, ...uvViews, ...fireViews, ...warningViews, boundaryView],
     })
 
     setSourceViewAvailability(chrome, cfg.metric, cfg.t, state.coverage, state.communityDownSince)
