@@ -7,6 +7,13 @@ around it or goose splits it on the semicolons inside.
 The reasoning behind a migration lives here, not in the file. Numbers below are
 the ones documented so far.
 
+## 00025 — `air_forecast`
+
+Every run's daily PM10 and dust means for today, +1 and +2 (Europe/Sofia days),
+kept without retention so forecasts can be compared with measurements later.
+`hours` is how many hourly values each mean covers. No foreign key to `area`,
+so a boundary import cannot delete the history.
+
 ## 00022 — raw retention
 
 Sets the retention of `reading` to 32 days. 00003 was edited from 30 to 32 days

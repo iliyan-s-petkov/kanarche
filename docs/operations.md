@@ -273,6 +273,9 @@ hourly rollup) retains 2 years and is a plain hypertable, deliberately not a
 continuous aggregate — the rollup is written by the ingest daemon itself, not
 computed by TimescaleDB.
 
+`air_forecast` has no retention policy: the pollen collector adds up to three
+rows per area on each run (about 200,000 small rows a year).
+
 The rollup advances a transactional watermark and drains its backlog, alerting
 at ERROR long before the 30-day raw retention could delete unaggregated rows.
 
