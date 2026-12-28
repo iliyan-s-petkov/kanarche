@@ -26,6 +26,7 @@
 <meta name="twitter:title" content="{{.OGTitle}}">
 <meta name="twitter:description" content="{{.MetaDescription}}">
 <meta name="twitter:image" content="{{.OGImageURL}}">
+<meta name="twitter:image:alt" content="{{.OGImageAlt}}">
 {{with .JSONLD}}<script type="application/ld+json">{{.}}</script>
 {{end}}{{end}}{{/* First, so it runs once fetched instead of waiting on the stylesheets below. */}}
 {{with .FeedURL}}<link rel="alternate" type="application/atom+xml" href="{{.}}" title="{{$.T "news.feed_title"}}">

@@ -909,30 +909,28 @@ func (p PageData) BaseHost() string {
 // BaseURL rather than hard-coded, so it agrees with whatever host the
 // deployment is actually configured for.
 func (p PageData) OGImageURL() string {
-	if name := p.areaCard(); name != "" {
+	if name, _ := p.shareCard(); name != "" {
 		return p.BaseURL + p.Static(name)
 	}
 	return p.BaseURL + p.Static("social-preview.png")
 }
 
-// OGImageAlt describes whichever image OGImageURL picks: an area card names its area.
+// OGImageAlt describes whichever image OGImageURL picks.
 func (p PageData) OGImageAlt() string {
-	if p.areaCard() != "" {
-		return strings.ReplaceAll(p.T("seo.card_alt"), "{name}", p.Area.Name)
-	}
-	return p.T("seo.image_alt")
+	_, alt := p.shareCard()
+	return alt
 }
 
 // OGImageWidth and OGImageHeight are the pixel size of whichever image OGImageURL picks.
 func (p PageData) OGImageWidth() int {
-	if p.areaCard() != "" {
+	if name, _ := p.shareCard(); name != "" {
 		return ogCardWidth
 	}
 	return ogFallbackWidth
 }
 
 func (p PageData) OGImageHeight() int {
-	if p.areaCard() != "" {
+	if name, _ := p.shareCard(); name != "" {
 		return ogCardHeight
 	}
 	return ogFallbackHeight
@@ -955,15 +953,34 @@ var ogCards = func() map[string]bool {
 	return set
 }()
 
-// areaCard is the static name of this area page's own card, or "" when the page has none.
-func (p PageData) areaCard() string {
-	if p.Area == nil {
-		return ""
+// pageCards are the non-area pages with a card of their own: its file name and
+// the catalogue key of the heading drawn on it. Mirrored in tools/ogcards.
+var pageCards = map[string]struct{ name, heading string }{
+	"/pm25":           {"pm25", "pm25.h1"},
+	"/pm10":           {"pm10", "pm10.h1"},
+	"/air-pollution":  {"air", "air_pollution.h1"},
+	rankingPath:       {"ranking", "ranking.h1"},
+	uvPath:            {"uv", "uv.h1"},
+	pollenPath:        {"pollen", "pollen_page.h1"},
+	"/bathing-water":  {"bathing", "bathing.h1"},
+	"/build-a-sensor": {"build", "build.h1"},
+}
+
+// shareCard is the static name and alt of this page's card: the area's own, the
+// page's own, else the home card. The name is "" for a language with no cards.
+func (p PageData) shareCard() (name, alt string) {
+	dir := "og/" + p.Lang + "/"
+	if p.Area != nil {
+		if n := dir + p.Area.Slug + ".png"; ogCards[n] {
+			return n, strings.ReplaceAll(p.T("seo.card_alt"), "{name}", p.Area.Name)
+		}
+	} else if c, ok := pageCards[p.RequestPath]; ok && ogCards[dir+"page-"+c.name+".png"] {
+		return dir + "page-" + c.name + ".png", strings.ReplaceAll(p.T("seo.page_card_alt"), "{name}", p.T(c.heading))
 	}
-	if name := "og/" + p.Lang + "/" + p.Area.Slug + ".png"; ogCards[name] {
-		return name
+	if n := dir + "page-home.png"; ogCards[n] {
+		return n, p.T("seo.image_alt")
 	}
-	return ""
+	return "", p.T("seo.image_alt")
 }
 
 // OGLocale is this page's og:locale, in the seo.locale key's og-style form

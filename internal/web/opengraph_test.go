@@ -46,11 +46,8 @@ func TestOpenGraphTagsOnIndexablePages(t *testing.T) {
 		}
 
 		ogImage := tagAttr(t, body, `<meta property="og:image" content="`)
-		// Area pages carry their own 1200x630 card, every other page the shared preview.
-		wantImage, wantW, wantH := "https://airbg.org/static/social-preview.png", "1280", "640"
-		if strings.Contains(path, "/area/") {
-			wantImage, wantW, wantH = "https://airbg.org/static/og/", "1200", "630"
-		}
+		// Every page carries a 1200x630 card, its own or the home one.
+		wantImage, wantW, wantH := "https://airbg.org/static/og/", "1200", "630"
 		if !strings.HasPrefix(ogImage, wantImage) {
 			t.Errorf("%s: og:image = %q, want an absolute %s URL", path, ogImage, wantImage)
 		}
