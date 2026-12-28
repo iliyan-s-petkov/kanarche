@@ -53,7 +53,7 @@ function page() {
 }
 
 // Two ticks: one for the panel to render, one for the sheet's own tick().then(sync).
-const settle = async () => { await tick(); await tick(); await Promise.resolve() }
+const settle = async () => { await tick(); await vi.dynamicImportSettled(); await tick(); await tick(); await Promise.resolve() }
 const press = (key) => document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))
 
 describe('the fullscreen sensor sheet', () => {
@@ -124,6 +124,8 @@ describe('the fullscreen sensor sheet', () => {
     ctx.vs.openSensor(101)
     await settle()
     ctx.full.click()
+    // The first fullscreen on a narrow screen fetches the sheet's chunk.
+    await settle()
     expect(ctx.el.querySelector('.map-sensor-sheet .gauges')).toBeTruthy()
   })
 

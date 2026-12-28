@@ -75,7 +75,7 @@ function page({ embed = false, alerts = false } = {}) {
   return { shell, el, host, vs, chrome, stop: () => { stop(); stopSheet() }, full: el.querySelector('.map__full') }
 }
 
-const settle = async () => { await tick(); await tick(); await Promise.resolve() }
+const settle = async () => { await tick(); await vi.dynamicImportSettled(); await tick(); await tick(); await Promise.resolve() }
 const stars = () => document.querySelectorAll('button.panel-star')
 
 describe('the favourite star', () => {

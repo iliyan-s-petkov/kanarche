@@ -15,8 +15,7 @@ import { mountPlayer } from './timelapse.js'
 import { RASTER_LAYER_ID } from './mapids.js'
 import { LEGEND_FOLD_KEY } from './mapconfig.js'
 import { setCellValues } from './mappaint.js'
-import { createSensorSheet } from './sensorsheet.svelte.js'
-import { createSideDock } from './sidedock.svelte.js'
+import { createSensorFramesLazy } from './sensorframes-lazy.js'
 import { getFavourite } from './favourite.svelte.js'
 
 // hintController owns the ONE rule about the hint banner: an error outranks the
@@ -248,13 +247,12 @@ export function mountChrome(el, cfg) {
       node.before(home)
       return { node, home }
     })
-  const sheet = createSensorSheet(el, {
+  // Wide screens open the same card as a panel along the map's bottom instead; it stands down in fullscreen.
+  const { sheet, dock } = createSensorFramesLazy(el, {
     closeLabel: cfg.t.close,
     historyLabel: cfg.t.sheetHistory,
     exitFull: () => { if (fullButton?.getAttribute('aria-pressed') === 'true') fullButton.click() },
-  })
-  // Wide screens open the same card as a panel along the map's bottom instead; it stands down in fullscreen.
-  const dock = createSideDock(el, {
+  }, {
     closeLabel: cfg.t.close,
     moreLabel: cfg.t.panelHistory,
     moreShortLabel: cfg.t.panelHistoryShort,

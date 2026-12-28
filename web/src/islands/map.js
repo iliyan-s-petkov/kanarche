@@ -41,7 +41,7 @@ import { bandsFor } from '../lib/mappaint.js'
 import { describeReading } from '../lib/nearbylist.js'
 import { createHexTip } from '../lib/hextip.js'
 import { installNearbyList } from '../lib/mapnearby.svelte.js'
-import { installAreaSensors } from '../lib/mapareasensors.js'
+import { installAreaSensorsLazy } from '../lib/mapareasensors-lazy.js'
 import { watchViewedCategory } from '../lib/announce.js'
 import { getFreshness } from '../lib/freshness.svelte.js'
 
@@ -363,7 +363,7 @@ export function mount(el) {
     : () => {}
   const sensorsEl = cfg.slug ? document.querySelector('[data-area-sensors]') : null
   const stopAreaSensors = sensorsEl
-    ? installAreaSensors({ map, el: sensorsEl, cfg, onopen: openCellSensor })
+    ? installAreaSensorsLazy({ map, el: sensorsEl, cfg, onopen: openCellSensor })
     : () => {}
   const stopCategoryWatch = watchViewedCategory({ fresh: getFreshness(), vs, cfg })
 
