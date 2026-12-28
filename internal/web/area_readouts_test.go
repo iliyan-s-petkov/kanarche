@@ -135,26 +135,6 @@ func TestAreaReadoutsCarryNoTierLine(t *testing.T) {
 	}
 }
 
-// What the figures cover, said once. A province page reports a province and a
-// city page a city, and "province median" over Пловдив-град would be false.
-func TestAreaReadoutsSubLineNamesTierAndSensorCount(t *testing.T) {
-	cases := []struct {
-		lang, kind string
-		sensors    int
-		want       string
-	}{
-		{"en", "oblast", 4, "province median · 4 sensors"},
-		{"en", "city", 1, "city median · 1 sensor"},
-		{"bg", "oblast", 10, "медиана за областта · 10 сензора"},
-	}
-	for _, c := range cases {
-		p := areaPage(t, c.lang, area(c.kind, c.sensors, map[string]float64{"P2": 3.2}))
-		if got := p.AreaReadoutsSub(); got != c.want {
-			t.Errorf("%s %s sub-line = %q, want %q", c.lang, c.kind, got, c.want)
-		}
-	}
-}
-
 // An area below the coverage floor publishes no average, so it gets no strip —
 // the page already states the absence in its own words. Four cells of nothing
 // would contradict that notice.

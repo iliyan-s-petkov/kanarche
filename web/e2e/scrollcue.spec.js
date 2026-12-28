@@ -11,7 +11,7 @@ const VIEWPORTS = [
 
 const PAGES = ['/', '/area/sofia']
 
-// sofia is a city (boundary note, pollen chip); sofia-oblast has no note; mladost has the longest h1.
+// sofia is a city with a pollen chip, sofia-oblast is a province, mladost has the longest h1.
 const FOLD_PAGES = ['/', '/area/sofia', '/area/sofia-oblast', '/area/mladost']
 const FOLD_VIEWPORTS = [
   { name: '393x873', width: 393, height: 873 },
@@ -145,7 +145,7 @@ test('the full 64x44 tap target is hit-testable, not just the visual tab', async
 
 for (const vp of FOLD_VIEWPORTS) {
   for (const path of FOLD_PAGES) {
-    test(`${vp.name} ${path}: the pull tab's bottom stays in the first viewport`, async ({ browser }) => {
+    test(`${vp.name} ${path}: the map, its toolbar and the pull tab fit one screen`, async ({ browser }) => {
       const ctx = await phoneCtx(browser, vp)
       const page = await ctx.newPage()
       await page.goto(path)
@@ -154,49 +154,19 @@ for (const vp of FOLD_VIEWPORTS) {
       await expect(cue).toBeVisible()
       // Polled: the chrome around the map reflows as islands hydrate, so one
       // measurement can catch the page mid-layout.
-      await expect.poll(async () => {
-        const box = await cue.boundingBox()
-        return box.y + box.height <= vp.height
-      }).toBe(true)
-      // The area summary sits below the map on touch phones.
+      // An area page starts with its hero, so there the screen is counted from the toolbar.
+      await expect.poll(() => page.evaluate(() => {
+        const top = document.querySelector('.toolbar--map')?.getBoundingClientRect().top ?? 0
+        return document.querySelector('a.scroll-cue').getBoundingClientRect().bottom - top <= innerHeight
+      })).toBe(true)
       if (path.includes('/area/')) {
-        await expect.poll(async () => {
-          const box = await cue.boundingBox()
-          const summary = await page.locator('.area-summary').boundingBox()
-          return summary.y > box.y
-        }).toBe(true)
-      }
-      const portrait = vp.height > vp.width
-      // Portrait: only breadcrumb, h1, chips and toolbar above the map; the scope note follows the map.
-      if (path.includes('/area/') && portrait) {
         await expect.poll(() => page.evaluate(() => {
-          const cue = document.querySelector('a.scroll-cue').getBoundingClientRect()
-          const map = document.querySelector('.map--wide').getBoundingClientRect()
-          const note = document.querySelector('.notice-inline')
-          const above = ['.breadcrumb', '.page-head h1', '.toolbar--map']
-            .every((s) => document.querySelector(s).getBoundingClientRect().bottom <= map.top + 1)
-          return above && (!note || note.getBoundingClientRect().top >= cue.bottom)
+          const order = ['.page-head h1', '.area-summary', '.toolbar--map', '.map--wide']
+            .map((sel) => document.querySelector(sel).getBoundingClientRect())
+          return order.every((box, i) => i === 0 || box.top >= order[i - 1].bottom - 1)
         })).toBe(true)
-        // The map fills the screen: under the tab, at most the line a one-line h1 leaves spare.
-        await expect.poll(() => page.evaluate(() => {
-          const h1 = document.querySelector('.page-head h1')
-          const lh = parseFloat(getComputedStyle(h1).lineHeight)
-          const spare = Math.round(h1.getBoundingClientRect().height / lh) >= 2 ? 0 : lh
-          const unused = innerHeight - document.querySelector('a.scroll-cue').getBoundingClientRect().bottom
-          return unused >= 0 && unused <= spare + 16
-        })).toBe(true)
-        // Same without the pollen line: the fixture area has pollen, prod areas mostly do not.
-        const unused = await page.evaluate(() => {
-          document.querySelector('.toolbar--map .pollen-chip')?.remove()
-          const h1 = document.querySelector('.page-head h1')
-          const lh = parseFloat(getComputedStyle(h1).lineHeight)
-          const spare = Math.round(h1.getBoundingClientRect().height / lh) >= 2 ? 0 : lh
-          return [innerHeight - document.querySelector('a.scroll-cue').getBoundingClientRect().bottom, spare]
-        })
-        expect(unused[0]).toBeGreaterThanOrEqual(0)
-        expect(unused[0]).toBeLessThanOrEqual(unused[1] + 16)
       }
-      // Worst case on the fixture: a two-line h1, the pollen line, no sensor bar, a no-coverage notice.
+      // Worst case on the fixture: the pollen line, no sensor bar, a no-coverage notice.
       if (path.includes('/area/')) {
         const { cueBottom, noticeTop, mapBottom, mapH } = await page.evaluate(() => {
           document.querySelector('[data-island="sensorbar"]')?.remove()
@@ -208,21 +178,18 @@ for (const vp of FOLD_VIEWPORTS) {
             chip.textContent = 'Pollen'
             toolbar.append(chip)
           }
-          const h1 = document.querySelector('.page-head h1')
-          const lh = parseFloat(getComputedStyle(h1).lineHeight)
-          while (h1.getBoundingClientRect().height < 1.5 * lh) h1.textContent += ' Long'
           const notice = document.createElement('div')
           notice.className = 'notice'
           notice.innerHTML = '<p><strong>No coverage</strong></p><p>Two lines of detail.</p>'
           toolbar.before(notice)
           const map = document.querySelector('.map--wide').getBoundingClientRect()
           return {
-            cueBottom: document.querySelector('a.scroll-cue').getBoundingClientRect().bottom,
+            cueBottom: document.querySelector('a.scroll-cue').getBoundingClientRect().bottom - toolbar.getBoundingClientRect().top,
             noticeTop: notice.getBoundingClientRect().top, mapBottom: map.bottom, mapH: map.height,
           }
         })
         expect(cueBottom).toBeLessThanOrEqual(vp.height)
-        expect(mapH).toBeGreaterThanOrEqual(portrait ? 240 : 190)
+        expect(mapH).toBeGreaterThanOrEqual(vp.height > vp.width ? 240 : 190)
         // The notice moves below the map on touch phones rather than pushing it down.
         expect(noticeTop).toBeGreaterThanOrEqual(mapBottom)
       }

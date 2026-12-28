@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-func TestAreaWHOBadge(t *testing.T) {
+func TestAreaWHODaySentence(t *testing.T) {
 	rr := acRenderer(t)
 	t0 := time.Date(2026, 9, 27, 12, 0, 0, 0, time.UTC)
 	row := func(metric string, mean float64) AreaRow {
@@ -29,7 +29,7 @@ func TestAreaWHOBadge(t *testing.T) {
 		p.DefaultMetric = c.metric
 		r := row(c.metric, c.mean)
 		p.Area = &r
-		if got := p.AreaWHOBadge(); got != c.badge {
+		if got := p.areaWHOBadge(r); got != c.badge {
 			t.Errorf("%s %s %v: badge = %q, want %q", c.lang, c.metric, c.mean, got, c.badge)
 		}
 		got := stripSpoken(string(p.areaWHODayHTML(r)))
@@ -45,14 +45,14 @@ func TestAreaWHOBadge(t *testing.T) {
 	p := acPageData(rr, "en", t0, t0.Add(48*time.Hour))
 	r := row("P2", 30)
 	p.DefaultMetric, p.Area = "P2", &r
-	if got := p.AreaWHOBadge(); got != "" {
-		t.Errorf("stale badge = %q", got)
+	if got := string(p.areaWHODayHTML(r)) + p.areaWHOBadge(r); got != "" {
+		t.Errorf("stale text = %q", got)
 	}
 	p = acPageData(rr, "en", t0, t0)
 	r.Day24Mean = nil
 	p.DefaultMetric, p.Area = "P2", &r
-	if got := p.AreaWHOBadge(); got != "" || strings.Contains(string(p.areaWHODayHTML(r)), "WHO") {
-		t.Errorf("badge without a 24h mean = %q", got)
+	if got := string(p.areaWHODayHTML(r)) + p.areaWHOBadge(r); got != "" {
+		t.Errorf("text without a 24h mean = %q", got)
 	}
 }
 

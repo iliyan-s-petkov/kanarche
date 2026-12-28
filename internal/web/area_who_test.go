@@ -15,8 +15,7 @@ func TestAreaPageWHOBadge(t *testing.T) {
 	rr := renderer(t, compareFixture(t, time.Now()))
 
 	body := fetch(t, rr, "/en/area/mladost").Body.String()
-	pill := strings.Index(body, whoPill)
-	chip := strings.Index(body, `<span class="chip">`)
+	pill, chip := strings.Index(body, whoPill), strings.Index(body, `<span class="chip">`)
 	if pill < 0 || chip < 0 || pill < chip {
 		t.Fatalf("pill at %d, chip at %d", pill, chip)
 	}

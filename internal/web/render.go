@@ -639,7 +639,8 @@ var weatherMetrics = map[string]bool{"temperature": true, "humidity": true, "pre
 // would claim the site looked and found the air unmeasurable when no sensor
 // there carries that instrument. The cards follow the site's canonical metric
 // order so the page is byte-identical between two requests, with the default
-// metric first. No tier line per card: AreaReadoutsSub says it once.
+// metric first. The hero states the default metric when it has a value, so it
+// gets no card then.
 //
 // Nil for an uncovered area. It publishes no average at all, and the page
 // already says so in a sentence; cards beside that notice would contradict it.
@@ -673,7 +674,9 @@ func (p PageData) AreaReadouts() []Readout {
 	// The default metric leads, then the rest in canonical order. Canonical
 	// order is alphabetical, which would put PM10 in the first card while the
 	// chart, the map and the province list on the same site show PM2.5.
-	cell(p.DefaultMetric)
+	if !p.Area.HasValue {
+		cell(p.DefaultMetric)
+	}
 	for _, m := range p.Metrics {
 		if m != p.DefaultMetric {
 			cell(m)
@@ -709,41 +712,6 @@ func (c *Readout) officialSource(p PageData, m string) {
 	if v, ok := p.Area.BySource["eea"].Values[m]; ok && p.Area.headlineSourceOf(m) == "community" {
 		c.Official = name + ": " + formatValue(v, p.Lang) + " " + p.T("unit."+m)
 	}
-}
-
-// AreaChip is the header's value and band chip for the default metric, or nil
-// when the area is uncovered, stale or reports no such value. A chip with no
-// band keeps the figure and drops the word.
-func (p PageData) AreaChip() *Readout {
-	if p.Area == nil || !p.Area.Covered || p.stale() {
-		return nil
-	}
-	v, ok := p.Area.Values[p.DefaultMetric]
-	if !ok {
-		return nil
-	}
-	c := Readout{
-		Label:      p.T("metric." + p.DefaultMetric),
-		Value:      formatValue(v, p.Lang),
-		Unit:       p.T("unit." + p.DefaultMetric),
-		UnitSpoken: p.readoutUnitSpoken(p.DefaultMetric),
-	}
-	c.band(p, p.DefaultMetric, v)
-	return &c
-}
-
-// AreaReadoutsSub is the one line under the section heading that says what every
-// card covers and how many sensors it comes from.
-func (p PageData) AreaReadoutsSub() string {
-	if p.Area == nil {
-		return ""
-	}
-	count := p.Area.MedianCount(p.Area.HeadlineSource)
-	if p.Area.Official > 0 && (p.Area.Citizens() == 0 || p.Area.HeadlineSource == "eea") {
-		// The headline fell back to the official median, so name the stations, not citizen sensors.
-		return p.AreaTier() + " · " + p.countText("area.facts.net.stations", count)
-	}
-	return p.AreaTier() + " · " + p.sensorsText(count)
 }
 
 // Citizens is the sensor count behind the citizen median.

@@ -114,7 +114,7 @@ func TestHandWrittenStaticIsImmutableOnlyWhenStamped(t *testing.T) {
 // The per-network breakdown this test used to cover was removed along with
 // areaSourceGroups; these two assertions describe behaviour that is still
 // current and isn't covered elsewhere against the full rendered body:
-//   - the blended headline figure, still the area page's PM2.5 readout
+//   - the blended headline figure, in the hero sentence
 //   - data-t-source-row-one, emitted unconditionally by the shared
 //     readouts-island partial, which still renders on the area page
 func TestAreaPageRendersTheBlendedHeadlineAndSourceRowAttribute(t *testing.T) {
@@ -140,7 +140,7 @@ func TestAreaPageRendersTheBlendedHeadlineAndSourceRowAttribute(t *testing.T) {
 	}
 	body := rec.Body.String()
 
-	if !strings.Contains(body, `<span class="readout__value">25.0 `) {
+	if !strings.Contains(body, `PM2.5 25.0 `) {
 		t.Error("rendered page does not contain the blended headline figure 25.0")
 	}
 	if !strings.Contains(body, `data-t-source-row-one="`) {

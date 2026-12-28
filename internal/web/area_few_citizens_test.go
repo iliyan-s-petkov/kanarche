@@ -28,22 +28,19 @@ func fewCitizens() *snapshot.Snapshot {
 
 func TestAreaPageWithoutPM25FromOneCitizenSensor(t *testing.T) {
 	rr := renderer(t, fewCitizens())
-	for path, want := range map[string]struct{ none, sub, wrong, value string }{
+	for path, want := range map[string]struct{ none, wrong, value string }{
 		"/area/shumen": {
 			"В момента в Шумен няма достатъчно сензори с данни за обща стойност. Показваме стойност, когато поне три места подават измервания.",
-			"медиана за града · 1 официална станция на ИАОС", "нито един не измерва", "77,7"},
+			"нито един не измерва", "77,7"},
 		"/en/area/shumen": {
 			"There are not enough sensors with data in Shumen for an overall value right now. We show a value when at least three places report measurements.",
-			"city median · 1 official station of the Executive Environment Agency", "none of them measuring", "77.7"},
+			"none of them measuring", "77.7"},
 	} {
 		body := fetch(t, rr, path).Body.String()
 		if !strings.Contains(body, `<p class="area-now">`+want.none+`</p>`) {
 			t.Errorf("%s: now sentence is not %q", path, want.none)
 		}
-		if !strings.Contains(body, want.sub) {
-			t.Errorf("%s: no sub-line %q", path, want.sub)
-		}
-		for _, bad := range []string{want.wrong, want.value, `class="area-chips"`, `class="area-aqi"`, "NaN", "&lt;nil&gt;", ": null"} {
+		for _, bad := range []string{want.wrong, want.value, `class="aq-aqi"`, `class="chip"`, `class="aq-needle"`, "NaN", "&lt;nil&gt;", ": null"} {
 			if strings.Contains(body, bad) {
 				t.Errorf("%s: page contains %q", path, bad)
 			}
@@ -93,7 +90,7 @@ func TestAreaPageCoveredWithoutAnyValue(t *testing.T) {
 	if !strings.Contains(body, `<p class="area-now">There are not enough sensors with data in Shumen`) {
 		t.Error("no no-value sentence")
 	}
-	for _, bad := range []string{"77.7", `class="area-chips"`, "NaN", "&lt;nil&gt;", ": null"} {
+	for _, bad := range []string{"77.7", `class="aq-needle"`, "NaN", "&lt;nil&gt;", ": null"} {
 		if strings.Contains(body, bad) {
 			t.Errorf("page contains %q", bad)
 		}

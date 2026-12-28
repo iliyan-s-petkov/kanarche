@@ -244,36 +244,84 @@ func (p PageData) clockOrYesterday(t, ref time.Time) string {
 // snapshot's GeneratedAt — see staleAfter.
 func (p PageData) stale() bool { return p.Now.Sub(p.GeneratedAt) > staleAfter }
 
+// areaHeroHTML is the lead of an area page: the sentence, the index chip and the
+// scale. A stale page keeps the bare scale. An area without a value has the sentence alone.
+func (p PageData) areaHeroHTML(row AreaRow) template.HTML {
+	now := string(p.areaNowHTML(row))
+	if !row.Covered || !row.HasValue {
+		return template.HTML(now)
+	}
+	fresh := !p.stale()
+	var b strings.Builder
+	if colour := eaqiColour(p.areaAQIKey(row)); fresh && colour != "" {
+		b.WriteString(`<svg class="aq-hero__bar" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="1" height="1" fill="` + colour + `"></rect></svg>`)
+	}
+	b.WriteString(`<div class="aq-head">` + now)
+	if fresh {
+		b.WriteString(string(p.areaAQIHTML(row)))
+	}
+	b.WriteString(`</div>`)
+	var source Readout
+	source.officialSource(p, p.DefaultMetric)
+	if line := source.Source + source.Official; line != "" {
+		b.WriteString(`<p class="aq-small">` + htmlEscape(line) + `</p>`)
+	}
+	if scale := p.scaleHTML(p.DefaultMetric, row.Value, fresh); scale != "" {
+		b.WriteString(string(scale) + `<p class="aq-small aq-cap">` + htmlEscape(p.T("map.legend.source")) +
+			` <a class="link" href="` + htmlEscape(p.Path("/air-pollution")) + `">` + htmlEscape(p.T("map.legend.about")) + `</a></p>`)
+	}
+	return template.HTML(b.String())
+}
+
 // areaNowHTML renders the air-now sentence — the four-state table in §1 of
 // the SEO6 plan, evaluated in this order: stale first (it overrides
 // covered/few/none because a stale reading needs different wording however
 // many sensors last reported), then covered-with-a-value, then no sensors at
 // all, then everything else as "few". A covered area with no value for the
 // page's default metric gets area.now_no_metric.
+// A current value is set large, with the words before and after it as small print.
 func (p PageData) areaNowHTML(row AreaRow) template.HTML {
-	return template.HTML(`<p class="area-now">` + p.areaNowText(row) + `</p>`)
+	text := p.areaNowText(row)
+	if row.Covered && row.HasValue && !p.stale() {
+		value, unit := htmlEscape(formatValue(row.Value, p.Lang)), p.unitMarkup(p.DefaultMetric)
+		lead, rest, ok := strings.Cut(text, value+" "+unit)
+		if meta, dot := strings.CutPrefix(rest, ". "); ok && dot {
+			return template.HTML(`<p class="area-now aq-now"><span class="aq-now__lead">` + lead +
+				`</span><span class="aq-now__val">` + value + ` <span class="aq-now__unit">` + unit +
+				`</span></span><span class="visually-hidden">. </span><span class="aq-now__meta">` + meta + `</span></p>`)
+		}
+	}
+	return template.HTML(`<p class="area-now">` + text + `</p>`)
 }
 
-// areaAQIHTML is the short "AQI (ЕС): level" line after the air-now sentence.
-// The level is the worse of the PM2.5 and PM10 bands, falling back to the
-// default metric's band; empty when the area has no value to rate.
+// areaAQIHTML is the "AQI (ЕС): level" chip and the WHO pill, empty when the area has no value to rate.
 func (p PageData) areaAQIHTML(row AreaRow) template.HTML {
 	line := p.areaAQIText(row)
 	if line == "" {
 		return ""
 	}
-	return template.HTML(`<p class="area-aqi">` + line + `</p>`)
+	pill := ""
+	if text := p.areaWHOBadge(row); text != "" {
+		pill = ` <span class="who-pill">` + htmlEscape(text) + `</span>`
+	}
+	return template.HTML(`<p class="area-aqi aq-aqi"><span class="chip"><svg class="chip__dot" viewBox="0 0 14 14" width="14" height="14" aria-hidden="true" focusable="false"><circle cx="7" cy="7" r="6.5" fill="` +
+		eaqiColour(p.areaAQIKey(row)) + `" stroke="currentColor"></circle></svg>` + line + `</span>` + pill + `</p>`)
+}
+
+// areaAQIKey is the worse of the PM2.5 and PM10 bands, falling back to the default metric's band.
+func (p PageData) areaAQIKey(row AreaRow) string {
+	if !row.Covered || !row.HasValue {
+		return ""
+	}
+	if key := eaqiComposite(row.Values); key != "" {
+		return key
+	}
+	return bandLabel(p.DefaultMetric, row.Value)
 }
 
 // areaAQIText is the line without its wrapper, shared with the home summary.
 func (p PageData) areaAQIText(row AreaRow) string {
-	if !row.Covered || !row.HasValue {
-		return ""
-	}
-	key := eaqiComposite(row.Values)
-	if key == "" {
-		key = bandLabel(p.DefaultMetric, row.Value)
-	}
+	key := p.areaAQIKey(row)
 	if key == "" {
 		return ""
 	}
@@ -328,24 +376,29 @@ func (p PageData) areaNowText(row AreaRow) string {
 	return text
 }
 
-// areaDayHTML renders the 24h min/max sentence, or "" when the state does not
-// call for one: stale, uncovered, no value, or no DayRange (either the area
-// has under six hours of coverage-gated buckets, or buildDayRange never ran
-// for it).
+// areaDayHTML renders the last 24 hours as a chart whose text alternative is the
+// min/max sentence. Without a series it is the sentence. It is "" for an uncovered
+// area, one without a value or a DayRange, and for a stale one without a series.
 func (p PageData) areaDayHTML(row AreaRow) template.HTML {
-	if p.stale() || !row.Covered || !row.HasValue || row.Day == nil {
+	if !row.Covered || !row.HasValue || row.Day == nil {
 		return ""
 	}
-	unit := p.unitMarkup(p.DefaultMetric)
-	text := p.T("area.day")
-	text = strings.NewReplacer(
-		"{min}", htmlEscape(formatValue(row.Day.Min, p.Lang)),
-		"{max}", htmlEscape(formatValue(row.Day.Max, p.Lang)),
-		"{unit}", unit,
-		"{min_at}", htmlEscape(p.clockOrYesterday(row.Day.MinAt, p.GeneratedAt)),
-		"{max_at}", htmlEscape(p.clockOrYesterday(row.Day.MaxAt, p.GeneratedAt)),
-	).Replace(text)
-	return template.HTML(`<p class="area-day">` + text + `</p>`)
+	sentence := func(unit string) string {
+		return strings.NewReplacer(
+			"{min}", formatValue(row.Day.Min, p.Lang),
+			"{max}", formatValue(row.Day.Max, p.Lang),
+			"{unit}", unit,
+			"{min_at}", p.clockOrYesterday(row.Day.MinAt, p.GeneratedAt),
+			"{max_at}", p.clockOrYesterday(row.Day.MaxAt, p.GeneratedAt),
+		).Replace(p.T("area.day"))
+	}
+	if svg := p.daySVG(p.DefaultMetric, row.Day.Points, p.GeneratedAt, !p.stale(), sentence(p.SpokenUnit(p.DefaultMetric))); svg != "" {
+		return svg
+	}
+	if p.stale() {
+		return ""
+	}
+	return template.HTML(`<p class="area-day">` + strings.ReplaceAll(htmlEscape(sentence("{unit}")), "{unit}", p.unitMarkup(p.DefaultMetric)) + `</p>`)
 }
 
 // whoOver is the hero metric's 24h mean and its WHO guideline, reported only when the
@@ -360,19 +413,16 @@ func (p PageData) whoOver(row AreaRow) (mean float64, limit int, ratio float64, 
 	return mean, limit, ratio, ratio > 1
 }
 
-// AreaWHOBadge is the hero pill's text, or "" when there is none.
-func (p PageData) AreaWHOBadge() string {
-	if p.AreaChip() == nil {
-		return ""
-	}
-	_, _, ratio, ok := p.whoOver(*p.Area)
+// areaWHOBadge is the hero pill's text, or "" when the mean is not over the guideline.
+func (p PageData) areaWHOBadge(row AreaRow) string {
+	_, _, ratio, ok := p.whoOver(row)
 	if !ok {
 		return ""
 	}
 	return strings.ReplaceAll(p.T("who.badge"), "{ratio}", formatValue(ratio, p.Lang))
 }
 
-// areaWHODayHTML is the sentence that goes with the pill.
+// areaWHODayHTML states the 24h mean over the WHO guideline, or "" when it is not over.
 func (p PageData) areaWHODayHTML(row AreaRow) template.HTML {
 	mean, limit, _, ok := p.whoOver(row)
 	if !ok {
@@ -483,11 +533,17 @@ func (p PageData) areaHealthHTML(row AreaRow) template.HTML {
 	}
 	band := "health." + healthBandKeys[i]
 	var b strings.Builder
-	b.WriteString(`<section class="area-health" aria-labelledby="area-health-h">`)
-	b.WriteString(`<h2 id="area-health-h">` + htmlEscape(p.T("health.heading")) + `</h2><dl>`)
-	b.WriteString(`<dt>` + htmlEscape(p.T("health.general")) + `</dt><dd>` + htmlEscape(p.T(band+".general")) + `</dd>`)
-	b.WriteString(`<dt>` + htmlEscape(p.T("health.sensitive")) + `</dt><dd>` + htmlEscape(p.T(band+".sensitive")) + `</dd>`)
-	b.WriteString(`</dl><p class="area-health__source">` + htmlEscape(p.T("health.source")) + ` <a href="` + eaqiGuidanceURL + `" rel="noopener noreferrer">` + htmlEscape(p.T("health.link")) + `</a></p></section>`)
+	general, sensitive := htmlEscape(p.T(band+".general")), htmlEscape(p.T(band+".sensitive"))
+	forAll, forSensitive := `<dt>`+htmlEscape(p.T("health.general"))+`</dt>`, `<dt>`+htmlEscape(p.T("health.sensitive"))+`</dt>`
+	b.WriteString(`<section class="aq-advice" aria-labelledby="area-health-h"><h2 id="area-health-h" class="aq-h">` + htmlEscape(p.T("health.heading")) + `</h2>`)
+	if general == sensitive {
+		// One message for both groups. The style sheet shows it above them.
+		b.WriteString(`<dl class="aq-advice__dl aq-advice__dl--one">` + forAll + forSensitive + `<dd class="aq-advice__msg">` + general + `</dd></dl>`)
+	} else {
+		b.WriteString(`<dl class="aq-advice__dl">` + forAll + `<dd class="aq-advice__msg">` + general + `</dd>` + forSensitive + `<dd>` + sensitive + `</dd></dl>`)
+	}
+	b.WriteString(`<details class="aq-more"><summary>` + htmlEscape(p.T("licences.source")) + `</summary><p class="aq-small">` + htmlEscape(p.T("health.source")) +
+		` <a href="` + eaqiGuidanceURL + `" rel="noopener noreferrer">` + htmlEscape(p.T("health.link")) + `</a></p></details></section>`)
 	return template.HTML(b.String())
 }
 

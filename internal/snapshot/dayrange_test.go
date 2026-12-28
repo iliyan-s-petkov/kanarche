@@ -42,6 +42,9 @@ func TestBuildDayRange(t *testing.T) {
 	if day.Buckets != 80 {
 		t.Errorf("Buckets = %d, want 80", day.Buckets)
 	}
+	if len(day.Points) != 80 || day.Points[40] != points[40] {
+		t.Errorf("Points = %d, want the 80 points behind the range", len(day.Points))
+	}
 }
 
 // A single one-sensor bucket at 3 a.m. must not set the day's extreme on an

@@ -109,7 +109,7 @@ func TestAreaSummaryShowsIndicativeHint(t *testing.T) {
 		if start < 0 {
 			t.Fatalf("%s has no area summary", path)
 		}
-		end := strings.Index(body[start:], "</div>")
+		end := strings.Index(body[start:], `class="area-now-block"`)
 		if end < 0 || !strings.Contains(body[start:start+end], want) {
 			t.Errorf("%s area summary lacks %q", path, want)
 		}

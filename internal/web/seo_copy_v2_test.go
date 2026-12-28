@@ -133,6 +133,7 @@ func TestSEOCopyWordingRules(t *testing.T) {
 // reads PM2.5 good and PM10 moderate, so a PM2.5-only level would say "good".
 func TestAreaHeroNamesTheWorseParticulateAQILevel(t *testing.T) {
 	snap := seoFixture(t)
+	snap.GeneratedAt = time.Now() // a stale page names no level
 	plovdiv := snap.KnownSlugs["plovdiv"]
 	plovdiv.Values = map[string]float64{"P2": 4, "P1": 60}
 	snap.KnownSlugs["plovdiv"] = plovdiv

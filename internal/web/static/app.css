@@ -156,24 +156,19 @@ strong, b { font-weight: var(--weight-emphasis); }
 .breadcrumb ol { list-style: none; margin: 0; padding: 0; }
 .breadcrumb li { display: inline; }
 .breadcrumb li + li::before { content: "›"; content: "›" / ""; color: var(--muted); padding-inline: var(--space-1); }
-/* The air-now and 24h sentences sit under the h1, above the readouts. */
 .area-now, .area-day, .area-aqi { margin-block: var(--space-2) 0; }
 .panel-aqi { margin-block: var(--space-1) var(--space-2); }
-/* Touch phones: summary and no-coverage notice after the map, before the sections (reordered in the .frame grid). */
+/* Touch phones: the no-coverage notice after the map, before the sections (reordered in the .frame grid). */
 @media (hover: none) {
-  .frame > .area-summary { order: 1; }
-  .frame > .notice, .frame > .page-head > .notice-inline { order: 2; }
+  .frame > .notice { order: 2; }
   .frame > .area-now-block, .frame > .area-rest { order: 3; }
 }
 .area-day { color: var(--fg-2); }
 /* City limit comparison and season paragraph, below the chart. */
 .area-compare p, .area-season, .area-who-days { margin-block: var(--space-2) 0; }
 .area-compare p:last-child { font-size: var(--text-compact); color: var(--fg-2); }
-/* The area page title and its value chip row. */
+/* The area page title. */
 .frame:has(> .area-summary) > .page-head:not(.page-head--compact) h1 { font-size: var(--text-h1); font-weight: var(--weight-display); line-height: 1.19; }
-.area-chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-block-start: var(--space-2); }
-.area-chips__value { font-size: var(--text-value); font-weight: var(--weight-display); line-height: 1.1; font-variant-numeric: tabular-nums; }
-.area-chips__metric, .area-chips__unit { font-size: var(--text-compact); color: var(--fg-2); }
 .chip { display: inline-flex; align-items: center; gap: var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-pill); padding: 2px var(--space-3) 2px var(--space-2); background: var(--bg); font-size: var(--text-compact); font-weight: var(--weight-emphasis); }
 .chip__dot { inline-size: 14px; block-size: 14px; flex: none; }
 /* Times over the WHO 24h guideline. Neutral on purpose, no status colour. */
@@ -1390,7 +1385,6 @@ strong, b { font-weight: var(--weight-emphasis); }
 [data-island="readouts"] > div:not([hidden]) + .readouts { margin-top: var(--space-3); }
 .readouts__heading { margin: var(--space-4) 0 var(--space-2); font-size: var(--text-h3); font-weight: var(--weight-emphasis); line-height: 1.3; }
 .readouts__title { margin: 0 0 var(--space-2); font-size: var(--text-h2); font-weight: var(--weight-body); line-height: 1.25; }
-.readouts__sub { margin: 0; color: var(--fg-2); font-size: var(--text-compact); letter-spacing: var(--track-compact); }
 .readout.card {
   display: flex; flex-direction: column; align-items: flex-start; text-align: start; position: relative; overflow: hidden;
   gap: var(--space-1); padding: var(--space-3) var(--space-4); min-inline-size: 0;
@@ -1468,17 +1462,78 @@ html:has(> body.embed) { block-size: 100%; }
 .embed__attribution a, .embed__reference a { color: inherit; text-decoration: none; }
 .embed__attribution a:hover, .embed__reference a:hover { text-decoration: underline; }
 .embed__attribution a:focus-visible, .embed__reference a:focus-visible { box-shadow: var(--focus-ring); }
-.area-summary__note { margin: 0; font-size: var(--text-compact); color: var(--fg-2); }
-.area-health { margin-block: var(--section-gap); }
-.area-health dl, .area-health__source { max-inline-size: var(--prose-measure); }
+/* Area page hero. The sentence itself is the display. */
+.aq-panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: var(--space-4); min-inline-size: 0; }
+.aq-hero { margin-block: var(--space-4); overflow: hidden; padding-block-start: calc(var(--space-4) + 6px); position: relative; }
+.aq-hero__bar { block-size: 6px; display: block; inline-size: 100%; inset: 0 0 auto 0; position: absolute; }
+.aq-hero > .area-now { margin: 0; }
+.aq-h { align-items: baseline; color: var(--fg); display: flex; flex-wrap: wrap; font-size: var(--text-compact); font-weight: 600; gap: 4px 8px; line-height: 1.3; margin: 0 0 var(--space-2); }
+.aq-tag { color: var(--muted); font-size: var(--text-caption); font-weight: 400; }
+.aq-small { color: var(--fg-2); font-size: var(--text-compact); line-height: 1.45; margin: var(--space-2) 0 0; max-inline-size: var(--prose-measure); }
+.aq-cap { color: var(--muted); font-size: var(--text-caption); }
+.aq-head { display: grid; gap: var(--space-2); }
+.aq-now { display: grid; gap: 2px; margin: 0; }
+.aq-now__lead { color: var(--fg-2); font-size: var(--text-compact); font-weight: 600; }
+.aq-now__val { font-size: clamp(3rem, 13vw, 4.25rem); font-variant-numeric: tabular-nums; font-weight: 700; letter-spacing: -.02em; line-height: 1; }
+.aq-now__unit { color: var(--muted); font-size: 1rem; font-weight: 400; letter-spacing: 0; }
+.aq-now__meta { color: var(--muted); font-size: var(--text-caption); }
+.aq-aqi { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0; }
+.aq-aqi .chip { font-weight: 600; }
+@media (min-width: 560px) {
+  .aq-hero { padding: calc(var(--space-6) + 6px) var(--space-6) var(--space-6); }
+  .aq-head > * { grid-area: 1 / 1; }
+  .aq-aqi { align-self: center; justify-self: end; flex-direction: column; align-items: flex-end; }
+}
+/* Index scale: equal segments, numbers on their edges. */
+.aq-scale { margin-block: var(--space-4) 0; }
+.aq-scale__bar { block-size: 24px; display: block; inline-size: 100%; }
+.aq-seg { stroke: var(--fg); stroke-opacity: .45; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.aq-needle, .aq-needle-halo { fill: none; vector-effect: non-scaling-stroke; }
+.aq-needle { stroke: var(--fg); stroke-width: 3; }
+.aq-needle-halo { stroke: var(--surface); stroke-width: 7; }
+.aq-scale__edges, .aq-scale__names { color: var(--muted); display: grid; font-size: .6875rem; font-variant-numeric: tabular-nums; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; list-style: none; margin: 0; padding: 0; }
+.aq-scale__edges li { display: flex; justify-content: flex-end; }
+.aq-scale__edges span { transform: translateX(50%); }
+.aq-scale__names { margin-block-start: 2px; }
+.aq-scale__names li { line-height: 1.2; padding-inline: 2px; text-align: center; text-wrap: balance; }
+.aq-scale__names .is-on { color: var(--fg); font-weight: 700; }
+@media (max-width: 719px) { .aq-scale__names { display: none; } }
+.aq-hero__cols { border-block-start: 1px solid var(--border-soft); display: grid; gap: var(--space-4); margin-block-start: var(--space-4); padding-block-start: var(--space-4); }
+.aq-hero__cols > * { min-inline-size: 0; }
+@media (min-width: 720px) {
+  .aq-hero__cols { gap: var(--space-6); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .aq-hero__cols > :only-child { grid-column: 1 / -1; }
+}
+/* 24 hour chart. The halo keeps the two values readable over the line. */
+.aq-day__svg { block-size: auto; display: block; inline-size: 100%; max-inline-size: 440px; overflow: visible; }
+.aq-tick { fill: var(--muted); font-size: 10.5px; }
+.aq-tick--now { fill: var(--fg); font-weight: 700; }
+.aq-val { fill: var(--fg); font-size: 11.5px; font-variant-numeric: tabular-nums; font-weight: 700; paint-order: stroke; stroke: var(--surface); stroke-linejoin: round; stroke-width: 3px; }
+.aq-when { fill: var(--muted); font-weight: 400; }
+.aq-grid { stroke: var(--border-soft); stroke-width: 1; }
+.aq-axis { fill: none; stroke: var(--border); stroke-width: 1; }
+.aq-line { fill: none; stroke: var(--accent); stroke-linecap: round; stroke-linejoin: round; stroke-width: 2; }
+.aq-pt { fill: var(--surface); stroke: var(--accent); stroke-width: 2; }
+.aq-now-pt { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
+/* Advice and disclosures. */
+.aq-advice__dl { margin: 0; }
+.aq-advice__dl dt { color: var(--muted); font-size: var(--text-caption); font-weight: 400; line-height: 1.35; }
+.aq-advice__dl dd { margin: 2px 0 0; }
+.aq-advice__dl dd + dt { margin-block-start: var(--space-3); }
+.aq-advice__dl .aq-advice__msg { font-size: 1rem; line-height: 1.4; margin-block-end: var(--space-2); }
+.aq-advice__dl--one { display: flex; flex-direction: column; }
+.aq-advice__dl--one .aq-advice__msg { margin-block-start: 0; order: -1; }
+.aq-more { margin-block-start: var(--space-2); }
+.aq-more > summary { align-items: center; color: var(--fg-2); cursor: pointer; display: flex; font-size: var(--text-compact); gap: 6px; list-style: none; min-block-size: 44px; }
+.aq-more > summary::before { content: "+"; font-weight: 700; inline-size: 1ch; }
+.aq-more[open] > summary::before { content: "−"; }
+.aq-more > summary::-webkit-details-marker { display: none; }
+.aq-caveat { border-block-start: 1px solid var(--border-soft); margin-block-start: var(--space-4); }
+.aq-caveat .aq-small:first-of-type { margin-block-start: 0; }
 .area-year { margin-block: var(--section-gap); }
 .area-year h2 { margin-block: 0 var(--space-2); font-size: var(--text-h2); font-weight: var(--weight-body); }
 .area-year p { max-inline-size: var(--prose-measure); margin-block: var(--space-2) 0; }
 .area-year__table { margin-block-start: var(--space-3); max-inline-size: 32rem; }
-.area-health h2 { margin-block: 0 var(--space-2); font-size: var(--text-h2); font-weight: var(--weight-body); }
-.area-health dt { font-size: var(--text-compact); color: var(--fg-2); margin-block-start: var(--space-2); }
-.area-health dd { margin: 0; }
-.area-health__source { margin: var(--space-2) 0 0; font-size: var(--text-compact); color: var(--fg-2); }
 /* Geolocation is denied by Permissions-Policy and a cross-origin frame needs
    its own allow= besides, so the button could only ever fail here. */
 .embed .map-locate { display: none; }
@@ -1728,14 +1783,10 @@ body:has(.map:fullscreen, .map--faux-full, .map-sensor-sheet) .back-to-top { dis
   }
   .map--wide { block-size: calc(100svh - 15rem); min-block-size: 18rem; }
   /* Portrait touch phones: the area map fills the first screen down to the 28px pull tab.
-     --phone-chrome-area is everything above the map; the chip row and pollen line add to it. */
+     --phone-chrome-area is everything above the map; the pollen line adds to it. */
   @media (hover: none) and (orientation: portrait) {
     .map--wide { block-size: calc(100svh - var(--phone-chrome-area) - 28px); min-block-size: var(--phone-map-min); }
-    .frame:has(.area-chips) .map--wide { block-size: calc(100svh - var(--phone-chrome-area) - var(--phone-chips-h) - 28px); }
     .frame:has(.pollen-chip) .map--wide { block-size: calc(100svh - var(--phone-chrome-area) - var(--control-height) - var(--space-2) - 28px); }
-    .frame:has(.area-chips):has(.pollen-chip) .map--wide {
-      block-size: calc(100svh - var(--phone-chrome-area) - var(--phone-chips-h) - var(--control-height) - var(--space-2) - 28px);
-    }
     /* Six 44px controls stacked need a map 369px tall to clear the bottom pills and the attribution (i).
      Shorter phones (the pollen line costs the map 56px) lay the zoom pair side by side and tighten
      the gap: the rail drops from 297px to 236px and keeps every control. */
@@ -1744,13 +1795,10 @@ body:has(.map:fullscreen, .map--faux-full, .map-sensor-sheet) .back-to-top { dis
     .map-rail { gap: var(--space-1); align-items: flex-end; }
     .map-rail > .map-zoom { grid-auto-flow: column; }
   }
-  /* Header children join the grid so the scope note can follow the map. */
     .frame:has(> .area-summary) > .page-head:not(.page-head--compact) { display: contents; }
-    .frame:has(> .area-summary) > .page-head > h1 { margin-block-start: var(--space-2); }
-    .frame:has(> .area-summary) > .page-head > :is(h1, .area-chips):not(:has(+ .area-chips)) { margin-block-end: var(--space-1); }
-    .frame:has(> .area-summary) > .page-head > .notice-inline { margin-block: var(--space-2) 0; }
+    .frame:has(> .area-summary) > .page-head > h1 { margin-block: var(--space-2) var(--space-1); }
   }
-  /* Portrait touch phones: a one-column grid so .area-summary can move below the map. */
+  /* Portrait touch phones: a one-column grid so the sections can move below the map. */
   @media (hover: none) {
     .frame:has(> .area-summary) { display: grid; grid-template-columns: minmax(0, 1fr); }
     /* The kit's margin-inline:auto makes a grid item shrink-to-fit the canvas; fill the track. */
@@ -1981,6 +2029,9 @@ body:has(.map:fullscreen, .map--faux-full, .map-sensor-sheet) .back-to-top { dis
   .frame:has(> .page-head:not(.page-head--compact)) > nav { grid-row: 1; grid-column: 1; margin-block-start: 0; min-inline-size: 0; }
   .frame:has(> .page-head:not(.page-head--compact)) > .page-head:not(.page-head--compact) { grid-row: 1; grid-column: 2; }
   .frame:has(> .page-head:not(.page-head--compact)) > .toolbar { grid-row: 1; grid-column: 3 / 5; min-block-size: 0; padding-block-end: 0; }
+  /* The hero is between the title and the map, so the toolbar leaves the title row and stays with the map. */
+  .frame:has(> .area-summary ~ .toolbar) > .page-head:not(.page-head--compact) { grid-column: 2 / -1; }
+  .frame:has(> .area-summary) > .toolbar.toolbar--map { grid-row: auto; grid-column: 1 / -1; }
   /* The phone rule wraps the map toolbar (specificity 0,2,0) and stacked it over the masthead.
      One nowrap row; the pollen chip leaves the flow, the pollen table below the map carries it. */
   .toolbar.toolbar--map { flex-wrap: nowrap; min-block-size: 0; }
@@ -2050,17 +2101,11 @@ body:has(.map:fullscreen, .map--faux-full, .map-sensor-sheet) .back-to-top { dis
   .frame:has(> .page-head:not(.page-head--compact)) > .area-summary { grid-column: 1 / -1; }
   .page-head:not(.page-head--compact) { padding-block: 0; }
   .page-head:not(.page-head--compact) h1 { font-size: var(--text-body); margin: 0; }
-  /* The city boundary note is a sentence, not a header-row label; it does not
-     fit the one-row header and is not part of the §4.2 wireframe. */
+  /* A sentence does not fit the one-row header. */
   .page-head:not(.page-head--compact) p { display: none; }
   /* The area h1 rule (specificity 0,4,1) beats the line above, so the title kept its
-     24-32px size and overflowed the 48px row. Same selector here, body size, and the
-     chip row leaves the flow (the summary under the map carries the value). */
+     24-32px size and overflowed the 48px row. Same selector here, body size. */
   .frame:has(> .area-summary) > .page-head:not(.page-head--compact) h1 { font-size: var(--text-body); line-height: 1.25; }
-  .frame:has(> .area-summary) > .page-head > .area-chips {
-    position: absolute; inline-size: 1px; block-size: 1px; margin: -1px;
-    overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
-  }
 
   /* Cards four across, same as the phone F1 shot; the 672px block's 2-column
      override does not apply here (this query is height-, not width-gated). */

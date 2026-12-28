@@ -70,14 +70,23 @@ func TestParseRejectsWhatIsNotTheCSV(t *testing.T) {
 // 0.01 degrees of latitude is 1.11 km.
 func TestStaticSiteRadius(t *testing.T) {
 	const lat, lon = 42.72, 24.17
+	all := staticSites
+	defer func() { staticSites = all }()
+	staticSites = [][2]float64{{lat, lon}}
 	if !isStatic(lat+1.4/111.195, lon) {
 		t.Error("1.4 km from a site is not static")
 	}
 	if isStatic(lat+1.6/111.195, lon) {
 		t.Error("1.6 km from a site is static")
 	}
-	if len(staticSites) != 5 {
-		t.Errorf("%d static sites, want 5", len(staticSites))
+}
+
+// The first list was Bulgaria only. A regenerated list must keep these covered.
+func TestKnownSitesStayStatic(t *testing.T) {
+	for _, s := range [][2]float64{{42.72, 24.17}, {43.23, 27.59}, {42.59, 23.10}, {43.09, 24.17}, {43.28, 23.46}} {
+		if !isStatic(s[0], s[1]) {
+			t.Errorf("%v is not static", s)
+		}
 	}
 }
 
