@@ -174,6 +174,21 @@ func TestHourProfileMissingHour(t *testing.T) {
 	wantWindow(t, p, 15)
 }
 
+// A low hour measured on nine days only cannot be part of the window; on ten it can.
+func TestHourProfileWindowHourNeedsTenDays(t *testing.T) {
+	low := dip(24, 12, 13, 14, 15)
+	with := func(n int) *HourProfile {
+		return summariseHourProfile(hourSeries(hourNow, 14, func(d, h int) (float64, bool) {
+			v, _ := low(d, h)
+			return v, h != 14 || d <= n
+		}), hourNow)
+	}
+	if p := with(9); p == nil || !p.HasHour[14] || (p.HasWindow && p.WindowStart <= 14 && p.WindowEnd > 14) {
+		t.Fatalf("nine days: profile = %+v, want hour 14 kept and outside the window", p)
+	}
+	wantWindow(t, with(10), 13)
+}
+
 // An hour missing only on the polluted days must not look clean.
 func TestHourProfileGapOnPollutedDaysIsNotClean(t *testing.T) {
 	p := summariseHourProfile(hourSeries(hourNow, 14, func(d, h int) (float64, bool) {

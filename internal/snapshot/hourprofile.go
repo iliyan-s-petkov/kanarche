@@ -12,7 +12,7 @@ import (
 const (
 	// hourProfileDays is how many full Sofia days the profile covers, ending yesterday.
 	hourProfileDays = 14
-	// minHourProfileDays is the fewest days that make a profile.
+	// minHourProfileDays is the fewest days that make a profile, and the fewest each hour of the window needs.
 	minHourProfileDays = 10
 	// minHoursPerDay is the fewest hours with data a day needs to count.
 	minHoursPerDay = 18
@@ -113,7 +113,8 @@ func summariseHourProfile(points []store.Point, now time.Time) *HourProfile {
 	}
 	best := maxWindowShare + 2*shareEpsilon
 	for h := windowFrom; h+windowHours <= windowTo; h++ {
-		if !out.HasHour[h] || !out.HasHour[h+1] || !out.HasHour[h+2] {
+		// An hour seen on only a few days says little about the usual day.
+		if min(shares[h].n, shares[h+1].n, shares[h+2].n) < minHourProfileDays {
 			continue
 		}
 		// Lower by more than rounding, so the earlier of equal windows stays.
