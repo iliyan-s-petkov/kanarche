@@ -263,6 +263,9 @@ type Snapshot struct {
 	// Stations is every official station that has a position, by EoI code.
 	Stations map[string]OfficialStation
 
+	// OfficialStationsBody is GET /api/v1/stations.
+	OfficialStationsBody Body
+
 	// StationReadings is the latest values and last time of each official station, by EoI code.
 	StationReadings map[string]StationReading
 

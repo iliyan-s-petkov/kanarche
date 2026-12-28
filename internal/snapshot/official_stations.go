@@ -1,25 +1,34 @@
 package snapshot
 
 import (
+	"maps"
+	"slices"
 	"sort"
 	"time"
 
 	"kanarche.eu/internal/store"
+	"kanarche.eu/internal/upstream/eea"
 )
 
-// StationReading is the latest PM2.5, PM10, NO2 and O3 of one official station and when it last reported.
-// A station with no fresh reading has no Values and no time: the registry's last_seen is the ingest stamp, not a measurement.
+// StationReading is the latest value of each pollutant of one official station, each with its measurement time.
+// A station with no fresh reading has no Values and no times.
 type StationReading struct {
-	Values   map[string]float64
+	Values map[string]float64
+	Times  map[string]time.Time
+	// LastSeen is the newest measurement time among tableMetrics, what the area table prints.
 	LastSeen time.Time
 }
 
-// stationMetrics are the metrics an area page tabulates for an official station.
-var stationMetrics = []string{"P2", "P1", "NO2", "O3"}
+// tableMetrics are the metrics an area page tabulates for an official station.
+var tableMetrics = []string{"P2", "P1", "NO2", "O3"}
+
+// stationMetrics are every pollutant GET /api/v1/stations publishes.
+var stationMetrics = append(slices.Clone(tableMetrics), "SO2", "CO", "C6H6", "NOX")
 
 // stationReadingsFrom keys every registry station by its EoI code, then fills it from the fresh readings.
 // The registry only names the station: its LastSeen is not used, so a station with no fresh reading has a zero time.
-// A station can have several devices: a metric comes from the first device that has it, the time is the newest.
+// An official device is one sampling point, so one pollutant: its LastSeen is that value's measurement time.
+// A station has several devices: a metric comes from the one that measured it last.
 func stationReadingsFrom(registry, fresh []store.SensorReading) map[string]StationReading {
 	out := map[string]StationReading{}
 	for _, sr := range registry {
@@ -33,19 +42,61 @@ func stationReadingsFrom(registry, fresh []store.SensorReading) map[string]Stati
 		}
 		r := out[sr.StationCode]
 		if r.Values == nil {
-			r.Values = map[string]float64{}
+			r.Values, r.Times = map[string]float64{}, map[string]time.Time{}
 		}
 		for _, m := range stationMetrics {
-			if v, ok := sr.Values[m]; ok {
-				if _, has := r.Values[m]; !has {
-					r.Values[m] = v
-				}
+			v, ok := sr.Values[m]
+			if !ok || !sr.LastSeen.After(r.Times[m]) {
+				continue
+			}
+			r.Values[m], r.Times[m] = v, sr.LastSeen
+			if slices.Contains(tableMetrics, m) && sr.LastSeen.After(r.LastSeen) {
+				r.LastSeen = sr.LastSeen
 			}
 		}
-		if sr.LastSeen.After(r.LastSeen) {
-			r.LastSeen = sr.LastSeen
-		}
 		out[sr.StationCode] = r
+	}
+	return out
+}
+
+type stationsPayload struct {
+	GeneratedAt time.Time      `json:"generated_at"`
+	Stations    []stationEntry `json:"stations"`
+}
+
+func (p stationsPayload) withoutGeneratedAt() any {
+	p.GeneratedAt = time.Time{}
+	return p
+}
+
+var _ canonicalisable = stationsPayload{}
+
+type stationEntry struct {
+	Code   string                  `json:"code"`
+	Name   string                  `json:"name"`
+	Lat    float64                 `json:"lat"`
+	Lon    float64                 `json:"lon"`
+	Values map[string]stationValue `json:"values"`
+}
+
+type stationValue struct {
+	Value float64   `json:"value"`
+	Time  time.Time `json:"time"`
+}
+
+// stationsPayloadFrom lists every registry station by code, fresh or not. Faulty metrics are left out,
+// as they are from the hexagons.
+func stationsPayloadFrom(now time.Time, registry, fresh []store.SensorReading) stationsPayload {
+	positions := officialStationsFrom(registry)
+	readings := stationReadingsFrom(registry, withoutFaulty(fresh))
+	out := stationsPayload{GeneratedAt: now, Stations: make([]stationEntry, 0, len(positions))}
+	for _, code := range slices.Sorted(maps.Keys(positions)) {
+		info, _ := eea.LookupStationInfo(code)
+		e := stationEntry{Code: code, Name: info.Name, Lat: positions[code].Lat, Lon: positions[code].Lon, Values: map[string]stationValue{}}
+		for m, v := range readings[code].Values {
+			e.Values[m] = stationValue{Value: v, Time: readings[code].Times[m].UTC()}
+		}
+		out.Stations = append(out.Stations, e)
 	}
 	return out
 }

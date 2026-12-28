@@ -174,11 +174,12 @@ func fixture(t *testing.T) *snapshot.Snapshot {
 		return snapshot.Body{JSON: []byte(s), Gzip: []byte("gzipped-" + s), ETag: `"` + s + `"`}
 	}
 	return &snapshot.Snapshot{
-		GeneratedAt:  time.Unix(1_800_000_000, 0).UTC(),
-		Overview:     body(`{"areas":[{"slug":"sofia"}]}`),
-		OverviewCity: body(`{"areas":[{"slug":"sofia-center"}]}`),
-		Areas:        body(`{"areas":[{"slug":"sofia"}]}`),
-		Hexes:        body(`{"hexes":[{"lon":23.3,"lat":42.7,"n":2}]}`),
+		GeneratedAt:          time.Unix(1_800_000_000, 0).UTC(),
+		Overview:             body(`{"areas":[{"slug":"sofia"}]}`),
+		OfficialStationsBody: body(`{"stations":[]}`),
+		OverviewCity:         body(`{"areas":[{"slug":"sofia-center"}]}`),
+		Areas:                body(`{"areas":[{"slug":"sofia"}]}`),
+		Hexes:                body(`{"hexes":[{"lon":23.3,"lat":42.7,"n":2}]}`),
 		AreaSensors: map[string]snapshot.Body{
 			"sofia": body(`{"sensors":{"id":[1]}}`),
 		},
