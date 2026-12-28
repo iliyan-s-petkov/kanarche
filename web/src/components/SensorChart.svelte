@@ -9,6 +9,7 @@
   import ResetButton from './ResetButton.svelte'
   import PanelMoreMenu from './PanelMoreMenu.svelte'
   import { createPanelLink } from '../lib/panellink.svelte.js'
+  import { inMenuOrder } from '../lib/metricgroups.js'
   import { unitFor } from '../lib/metrics.js'
   import { getJSON } from '../lib/api.js'
   import { dayMean, hasWhoDay } from '../lib/whobadge.js'
@@ -50,10 +51,10 @@
   } = $props()
 
   // Seeded from the server's defaults, owned here afterwards. The default
-  // metric is the map's, and a station that does not measure it (a climate box
-  // beside no particulate box) falls back to the first metric it does.
+  // metric is the map's, and a station that does not measure it falls back to the
+  // first it does in menu order: PM2.5, then PM10, then the gases.
   const seedMetric = untrack(() =>
-    (options.some((o) => o.metric === initialMetric) ? initialMetric : options[0]?.metric) ?? null)
+    (options.some((o) => o.metric === initialMetric) ? initialMetric : inMenuOrder(options)[0]?.metric) ?? null)
 
   // The metric selection lives in `link` so the panel's gauges can drive it.
   untrack(() => { if (link.metrics.length === 0 && seedMetric) link.metrics = [seedMetric] })

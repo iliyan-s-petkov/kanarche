@@ -321,6 +321,21 @@ strong, b { font-weight: var(--weight-emphasis); }
 }
 .map-bar__note[hidden] { display: none; }
 .map-bar > .map-hint { position: static; transform: none; order: -2; max-inline-size: min(100%, 40rem); color: var(--fg); pointer-events: none; }
+/* The gas note sits under the metric pill, clear of the rail, and below every open menu. */
+.map-gas-note {
+  position: absolute; z-index: 2;
+  inset-block-start: calc(var(--space-2) * 2 + 48px); inset-inline-start: var(--space-2);
+  max-inline-size: min(22rem, 100% - var(--space-2) * 3 - 44px); box-sizing: border-box;
+  display: flex; align-items: flex-start; padding-inline-start: var(--space-3);
+  border-radius: var(--radius); box-shadow: var(--elev-raised); background: var(--bg); color: var(--fg);
+  font-size: var(--text-caption); letter-spacing: var(--track-caption); text-align: start;
+}
+.map-gas-note[hidden] { display: none; }
+.map-gas-note p { margin: 0; padding-block: var(--space-2); }
+.map-gas-note__close {
+  flex: none; inline-size: 44px; block-size: 44px; padding: 0; border: 0; border-radius: var(--radius);
+  background: none; color: inherit; font: inherit; font-size: var(--text-body, 1rem); cursor: pointer;
+}
 /* The forecast disclosure sits at the foot of the layers panel. */
 .map-layers__wind, .map-layers__warnings {
   margin: var(--space-2) 0 0; max-inline-size: 18rem;
