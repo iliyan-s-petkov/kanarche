@@ -21,8 +21,22 @@ const (
 	minLon, maxLon = 21.5, 29.5
 )
 
-// A detection this close to a repeating source is flagged as static.
-const staticRadiusKM = 1.5
+// StaticRadiusKM is how close to a repeating source a detection is flagged as static.
+// cmd/fires-sites clusters with the same distance.
+const StaticRadiusKM = 1.5
+
+// InArea reports whether a detection is inside the kept box.
+func InArea(lat, lon float64) bool {
+	return lat >= minLat && lat <= maxLat && lon >= minLon && lon <= maxLon
+}
+
+// DistanceKM is the haversine distance.
+func DistanceKM(lat1, lon1, lat2, lon2 float64) float64 {
+	const rad = math.Pi / 180
+	h := math.Pow(math.Sin((lat2-lat1)*rad/2), 2) +
+		math.Cos(lat1*rad)*math.Cos(lat2*rad)*math.Pow(math.Sin((lon2-lon1)*rad/2), 2)
+	return 2 * 6371 * math.Asin(math.Sqrt(h))
+}
 
 //go:embed static_sites.csv
 var staticCSV string
@@ -40,13 +54,10 @@ var staticSites = func() (out [][2]float64) {
 	return out
 }()
 
-// isStatic is the haversine distance to the nearest static site.
+// isStatic reports whether a static site is within StaticRadiusKM.
 func isStatic(lat, lon float64) bool {
-	const rad = math.Pi / 180
 	for _, s := range staticSites {
-		h := math.Pow(math.Sin((s[0]-lat)*rad/2), 2) +
-			math.Cos(lat*rad)*math.Cos(s[0]*rad)*math.Pow(math.Sin((s[1]-lon)*rad/2), 2)
-		if 2*6371*math.Asin(math.Sqrt(h)) <= staticRadiusKM {
+		if DistanceKM(lat, lon, s[0], s[1]) <= StaticRadiusKM {
 			return true
 		}
 	}
@@ -129,7 +140,7 @@ func parse(body []byte, satellite string) ([]Fire, error) {
 			continue
 		}
 		valid++
-		if confidence == "low" || !(lat >= minLat && lat <= maxLat && lon >= minLon && lon <= maxLon) {
+		if confidence == "low" || !InArea(lat, lon) {
 			continue
 		}
 		out = append(out, Fire{Lat: lat, Lon: lon, Detected: detected, Satellite: satellite,
