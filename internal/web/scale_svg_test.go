@@ -121,6 +121,15 @@ func TestDaySVGLabelsHighestAndLowest(t *testing.T) {
 	}
 }
 
+// The strip of band colours is left of the axis start at 38, so no label may start there.
+func TestDaySVGFirstPointLabelClearsTheStrip(t *testing.T) {
+	pts := dayPoints(6, 9, 12)
+	pts[0].Time = dayEnd.Add(-24 * time.Hour)
+	if got := string(scalePage(t, "bg").daySVG("P2", pts, dayEnd, true, "x")); !strings.Contains(got, `<text class="aq-val" x="40.0"`) {
+		t.Errorf("first label is not at x=40: %s", got)
+	}
+}
+
 func TestDaySVGBreaksAtAGap(t *testing.T) {
 	p := scalePage(t, "bg")
 	pts := dayPoints(10, 11, 12, 13, 14, 15, 16)

@@ -161,7 +161,7 @@ for (const vp of FOLD_VIEWPORTS) {
       })).toBe(true)
       if (path.includes('/area/')) {
         await expect.poll(() => page.evaluate(() => {
-          const order = ['.breadcrumb', '.page-head h1', '.area-summary', '.toolbar--map', '.map--wide']
+          const order = ['.page-head h1', '.area-summary', '.toolbar--map', '.map--wide']
             .map((sel) => document.querySelector(sel).getBoundingClientRect())
           return order.every((box, i) => i === 0 || box.top >= order[i - 1].bottom - 1)
         })).toBe(true)

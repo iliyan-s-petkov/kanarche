@@ -553,18 +553,19 @@ test.describe('landscape phone keeps the map', () => {
     await page.close()
   })
 
-  test('/en/area/sofia#sensor=101 rotating to 844x390 keeps the header row and map tall', async ({ mobileCtx }) => {
+  test('/en/area/sofia#sensor=101 rotating to 844x390 keeps the toolbar row and map tall', async ({ mobileCtx }) => {
     const page = await mobileCtx.newPage()
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/en/area/sofia#sensor=101')
     await page.setViewportSize({ width: 844, height: 390 })
     const map = await page.locator('#area-map').boundingBox()
-    expect(map.y).toBeLessThan(100)
     expect(map.height).toBeGreaterThanOrEqual(250)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(844)
 
-    // Sensor bar: stays inside the header row, clear of the map below it.
+    // The hero is above both, so the toolbar row sits right over the map.
     const toolbar = await page.locator('.toolbar').boundingBox()
+    expect(map.y - toolbar.y).toBeLessThan(60)
+    // Sensor bar: stays inside the toolbar row, clear of the map below it.
     const sensorbar = await page.locator('[data-island="sensorbar"]').boundingBox()
     expect(sensorbar.y).toBeGreaterThanOrEqual(toolbar.y)
     expect(sensorbar.y + sensorbar.height).toBeLessThanOrEqual(map.y)

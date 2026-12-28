@@ -233,7 +233,7 @@ func (p PageData) dayLabel(b *strings.Builder, pt store.Point, x func(time.Time)
 	case px > dayX1-46:
 		tx, anchor = px+4, "end"
 	case px < dayX0+46:
-		tx, anchor = px-6, "start"
+		tx, anchor = math.Max(px-6, dayX0+2), "start"
 	}
 	ty := py - 7
 	if !above && py+14 <= dayY1-3 {

@@ -48,10 +48,10 @@ for (const lang of ['bg', 'en']) {
   }
 }
 
-// Phone landscape: the h1 sits in a narrow column of the header row, which must grow for a 3-line name.
+// Phone landscape: the h1 sits beside the breadcrumb in the header row, which must grow for a long name.
 const LANDSCAPE = [[844, 390], [667, 375]]
-// h1 top measured on master with the fixed 48px row (row at 40..88, h1 centred): the row must not move these.
-const PINNED_TOP = { sofia: 54, 'varna-oblast': 44 }
+// h1 top of names that fit one line, centred in the 48px row at 40..88. The toolbar is not in this row.
+const PINNED_TOP = { sofia: 54, 'varna-oblast': 54 }
 const TOL = 0.5
 
 // Puts each text into the real h1 and returns the names whose h1 box leaves the first grid row
@@ -101,7 +101,7 @@ for (const lang of ['bg', 'en']) {
 }
 
 for (const [w, h] of LANDSCAPE) {
-  test(`en ${w}x${h} landscape: 1- and 2-line h1 keep their top`, async ({ browser }) => {
+  test(`en ${w}x${h} landscape: a one-line h1 keeps its top`, async ({ browser }) => {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true })
     try {
       const page = await ctx.newPage()

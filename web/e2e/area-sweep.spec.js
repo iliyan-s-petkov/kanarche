@@ -18,15 +18,16 @@ const headerBoxes = () => {
   // The nav is centred in the 48px row, so the row spans its midpoint plus or minus 24px.
   const rowTop = (nav.top + nav.bottom) / 2 - 24
   const overlap = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top
-  const inRow = (r) => r.top >= Math.max(rowTop, mast.bottom) - 0.5 && r.bottom <= rowTop + 48 + 0.5
   const tb = box('.frame > .toolbar')
-  // Every visible toolbar child (picker, sensor bar) sits in the row, not above it or over the map.
+  // Every visible toolbar child (picker, sensor bar) sits in one row below the hero and right over the map.
+  const map = box('.map--wide')
+  const inRow = (r) => r.top >= box('.area-summary').bottom && r.bottom <= map.top + 0.5 && r.top >= map.top - 60
   const tbKids = [...document.querySelectorAll('.frame > .toolbar > *')].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 2 && r.height > 2)
   return {
     belowMasthead: h1.top >= mast.bottom - 0.5,
     inRow: h1.top >= rowTop - 0.5 && h1.bottom <= rowTop + 48 + 0.5,
     apart: !overlap(crumb, h1),
-    toolbarInRow: tbKids.length >= 2 && tbKids.every(inRow),
+    toolbarOverMap: tbKids.length >= 2 && tbKids.every(inRow),
     // No picker or pill is cut off inside its own box or pushed past the toolbar's end.
     toolbarFits: [...document.querySelectorAll('.frame > .toolbar > *')].filter((e) => e.getBoundingClientRect().width > 2).every((e) => e.scrollWidth <= e.clientWidth + 1 && e.getBoundingClientRect().right <= tb.right + 0.5),
     toolbarApart: !overlap(tb, h1) && !overlap(tb, crumb),
@@ -46,12 +47,12 @@ const wrapTitle = () => {
 for (const lang of ['bg', 'en']) {
   for (const area of AREAS) {
     for (const [w, h] of LANDSCAPE) {
-      test(`${lang} ${w}x${h} /area/${area}: the header row items stay inside the row, clear of each other`, async ({ browser }) => {
+      test(`${lang} ${w}x${h} /area/${area}: the title stays in the header row and the toolbar over the map`, async ({ browser }) => {
         const ctx = await phoneCtx(browser, w, h)
         const page = await ctx.newPage()
         await page.goto(lang === 'en' ? `/en/area/${area}` : `/area/${area}`)
         await mapSettled(page)
-        const ok = { belowMasthead: true, inRow: true, apart: true, toolbarInRow: true, toolbarFits: true, toolbarApart: true, noOverflow: true, crumbEllipsis: true }
+        const ok = { belowMasthead: true, inRow: true, apart: true, toolbarOverMap: true, toolbarFits: true, toolbarApart: true, noOverflow: true, crumbEllipsis: true }
         await expect.poll(() => page.evaluate(headerBoxes)).toEqual(ok)
         // The same page with the title forced onto two lines.
         if (process.env.KANARCHE_SHOT_DIR && lang === 'bg' && area === 'sofia') await page.screenshot({ path: `${process.env.KANARCHE_SHOT_DIR}/after-land-sofia-${w}.png` })
