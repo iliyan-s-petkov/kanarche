@@ -57,6 +57,11 @@ func Attributions(rzi bool) []Attribution {
 			URL:    "https://www.meteoalarm.org",
 		},
 		{
+			Source: "firms",
+			Text:   "We acknowledge the use of data from NASA's Fire Information for Resource Management System (FIRMS), part of NASA's ESDIS.",
+			URL:    "https://www.earthdata.nasa.gov/data/tools/firms",
+		},
+		{
 			Source: "eea-bathing",
 			Text:   "Bathing water quality: European Environment Agency (EEA), WISE Bathing Water Directive data, CC BY 4.0",
 			URL:    "https://www.eea.europa.eu/en/topics/in-depth/water/bathing-water",
