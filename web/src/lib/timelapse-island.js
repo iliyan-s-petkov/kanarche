@@ -49,6 +49,13 @@ export function installTimelapse(map, state, cfg, chrome, fetchJSON = getJSON) {
   // NOT by pause, which leaves the scrubber on screen. A zoom before this is
   // true is the live grid's business, not the replay's.
   let open = false
+  const setOpen = (yes) => {
+    open = yes
+    state.replayOpen = yes
+    getFreshness().setReplay(yes)
+    // The fires layer hides during a replay.
+    state.onReplay?.()
+  }
 
   const clock = new Intl.DateTimeFormat(cfg.lang || 'bg', {
     weekday: 'short', hour: '2-digit', minute: '2-digit',
@@ -303,9 +310,7 @@ export function installTimelapse(map, state, cfg, chrome, fetchJSON = getJSON) {
       return
     }
     if (!open) {
-      open = true
-      state.replayOpen = true
-      getFreshness().setReplay(true)
+      setOpen(true)
       map.on('zoom', onZoom)
     }
     head.playing = true
@@ -337,9 +342,7 @@ export function installTimelapse(map, state, cfg, chrome, fetchJSON = getJSON) {
   // held body stays, so the next press of play repaints without a refetch.
   ui.onexit(async () => {
     generation++
-    open = false
-    state.replayOpen = false
-    getFreshness().setReplay(false)
+    setOpen(false)
     ui.show(0)
     ui.say('')
     await stop()
@@ -349,9 +352,7 @@ export function installTimelapse(map, state, cfg, chrome, fetchJSON = getJSON) {
   return {
     async reset() {
       generation++
-      open = false
-      state.replayOpen = false
-      getFreshness().setReplay(false)
+      setOpen(false)
       body = null
       loaded = ''
       head.count = 0

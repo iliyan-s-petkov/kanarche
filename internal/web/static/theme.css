@@ -157,6 +157,8 @@
   --weather-orange: #f59e0b;
   --weather-red: #e02020;
   --weather-ink: #1f2328;
+  --fire: #e8420c;
+  --fire-static: #9ca3af;
 }
 
 /* High-contrast preference: muted text, borders, the focus ring and the map overlays move to the foreground end of the palette.
