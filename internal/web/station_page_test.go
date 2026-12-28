@@ -462,7 +462,7 @@ func TestStationPagesAreLinked(t *testing.T) {
 			t.Errorf("the area table lacks %s", want)
 		}
 	}
-	for path, want := range map[string]string{"/": `<a href="/stations">Всички официални станции</a>`, "/en/about": `<a href="/en/stations">All official stations</a>`} {
+	for path, want := range map[string]string{"/": `<a href="/stations">Станции</a>`, "/en/about": `<a href="/en/stations">Stations</a>`} {
 		if foot := footerOf(t, fetch(t, rr, path).Body.String()); !strings.Contains(foot, want) {
 			t.Errorf("%s: footer lacks %s", path, want)
 		}

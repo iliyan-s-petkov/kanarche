@@ -1,14 +1,14 @@
 {{/* /station/{slug}: one official station. Copy is owner-approved. */}}
 {{define "chipDot"}}<svg class="chip__dot" viewBox="0 0 14 14" width="14" height="14" aria-hidden="true" focusable="false"><circle cx="7" cy="7" r="6.5" fill="{{.}}" stroke="currentColor"></circle></svg>{{end}}
 
-{{define "stationRow"}}<li class="aq-row{{if .Plain}} aq-row--plain{{end}}"><span class="aq-row__name">{{.Name}}</span> <span class="aq-row__val">{{.Value}}{{with .Unit}} <span class="aq-row__unit">{{.}}</span>{{end}}</span>
+{{define "stationRow"}}<li class="aq-row{{if not .Unit}} aq-row--none{{end}}"><span class="aq-row__name">{{.Name}}</span> <span class="aq-row__val">{{.Value}}{{with .Unit}} <span class="aq-row__unit">{{.}}</span>{{end}}</span>
 {{if .Scale}}<div class="aq-row__viz"><div class="aq-scale aq-scale--mini">{{.Scale}}</div><span class="aq-row__band">{{template "chipDot" .Colour}}{{.Band}}</span></div>{{end}}
 {{with .Spark}}<div class="aq-row__spark">{{.}}</div>{{end}}
 {{if .Note}}<span class="aq-row__none">{{.Note}}</span>{{end}}
 {{with .Time}}<span class="aq-row__none">{{.}}</span>{{end}}</li>{{end}}
 
 {{define "main"}}{{with .Station}}
-<div class="station-page">
+<div class="frame"><div class="station-page">
 {{template "breadcrumb" $}}
 <div class="page-head">
   <h1 class="t-title">{{.H1}}</h1>
@@ -78,7 +78,7 @@
        data-t-unavailable="{{$.T "map.error.unavailable"}}"></div>
 </section>{{end}}
 
-{{with .Near}}<section aria-labelledby="near-h">
+{{with .Near}}<section>
 <h2 class="readouts__title" id="near-h">{{$.T "station.near"}}</h2>
 <p>{{$.T "station.near_note"}}</p>
 <div class="area-sensors__scroll" tabindex="0" role="region" aria-labelledby="near-h"><table class="table">
@@ -89,7 +89,7 @@
 </table></div>
 </section>{{end}}
 
-{{with .Siblings}}<section aria-labelledby="siblings-h">
+{{with .Siblings}}<section>
 <h2 class="readouts__title" id="siblings-h">{{$.Station.SiblingsTitle}}</h2>
 <div class="area-sensors__scroll" tabindex="0" role="region" aria-labelledby="siblings-h"><table class="table">
   <thead><tr><th scope="col">{{$.T "station.col.station"}}</th><th scope="col">{{$.T "station.col.type"}}</th><th scope="col" class="num">{{$.T "station.col.distance"}}</th></tr></thead>
@@ -109,6 +109,6 @@
   <dt>{{$.T "station.col.type"}}</dt><dd>{{.Kind}}</dd>
   {{with .Measures}}<dt>{{$.T "station.measures"}}</dt><dd>{{.}}</dd>{{end}}
 </dl>
-<p class="area-summary__note">{{$.T "station.source"}}</p>
-</div>
+<p class="aq-small station-page__source">{{$.T "station.source"}}</p>
+</div></div>
 {{end}}{{end}}

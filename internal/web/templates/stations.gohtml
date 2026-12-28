@@ -1,6 +1,6 @@
 {{/* /stations: every official station by city. Copy is owner-approved. */}}
 {{define "main"}}
-<div class="station-page">
+<div class="frame"><div class="station-page">
 {{template "breadcrumb" .}}
 <div class="page-head">
   <h1 class="t-title">{{.T "stations.h1"}}</h1>
@@ -14,6 +14,6 @@
     </ul>
   </section>{{end}}
 </div>
-<p class="area-summary__note">{{.T "station.source"}}</p>
-</div>
+<p class="aq-small station-page__source">{{.T "station.source"}}</p>
+</div></div>
 {{end}}
