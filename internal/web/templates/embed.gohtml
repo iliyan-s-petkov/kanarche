@@ -30,7 +30,8 @@
      data-metrics="{{.MetricsAttr}}"
      data-metric-labels="{{.MetricLabelsAttr}}"
      data-metric="{{.DefaultMetric}}"
-     data-t-legend="{{.T "metric.legend"}}"></div>
+     data-t-legend="{{.T "metric.legend"}}"
+     {{template "metricGroupLabels" .}}></div>
 
 <div id="map" data-island="map" class="data-frame map map--hero"
      role="region" aria-label="{{.T "map.label"}}"

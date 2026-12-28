@@ -43,6 +43,7 @@ import { SEA_IMAGE_ID, SEA_LAYER_ID, SEA_SOURCE_ID } from './sea.js'
 import { setPollen } from './mappollen.js'
 import { setUV } from './mapuv.js'
 import { addWarningLayers, createWarningsLazy } from './mapwarnings-lazy.js'
+import { createGasNoteLazy } from './mapgas-lazy.js'
 import {
   UV_FILL_LAYER_ID, UV_LINE_LAYER_ID, UV_NUMBER_LAYER_ID, UV_SOURCE_ID, UV_NUMBER_SOURCE_ID, uvNumberLayout,
 } from './uv.js'
@@ -474,6 +475,10 @@ export function installMapLoad({ map, state, cfg, chrome, vs, windState, boundar
 
     setSourceViewAvailability(chrome, cfg.metric, cfg.t, state.coverage, state.communityDownSince)
 
+    // A dismissed note is remembered; refreshHexes reports the coverage after each metric, window or view change.
+    const gasNote = createGasNoteLazy(map, cfg)
+    state.onCoverage = () => gasNote(state.coverage, cfg.metric)
+
     // Wired here rather than in mount(), for the reason the layers menu is: a
     // pick reloads every data layer, and there is nothing to reload until the
     // sources exist. The grid comes along because it is the same readings under
@@ -608,7 +613,7 @@ export function installMapLoad({ map, state, cfg, chrome, vs, windState, boundar
       }
     }, () => refreshHexes(map, state, cfg, getJSON, { defer: true }))
 
-    noteMissingSensor(vs, cfg, chrome)
+    noteMissingSensor(state, vs, cfg, chrome)
     markDataPainted()
     getFreshness().noteSnapshot(snapshotTime(state.hexBody, state.sensorBody))
 

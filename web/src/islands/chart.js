@@ -4,7 +4,7 @@
 // lib/viewstate.svelte.js) and only the page's top switcher and the map drive it.
 import { mount as mountComponent } from 'svelte'
 import ChartPanel from '../components/ChartPanel.svelte'
-import { parseMetricList, zipLabels } from '../lib/metrics.js'
+import { parseMetricList, parseSensorMap, zipLabels } from '../lib/metrics.js'
 import { getViewState } from '../lib/viewstate.svelte.js'
 import { getFreshness } from '../lib/freshness.svelte.js'
 import { findSensor } from '../lib/sensors.svelte.js'
@@ -15,7 +15,9 @@ const list = (s) => (s ? s.split(',') : [])
 
 export function mount(el) {
   const d = el.dataset
-  if (!d.slug) return // nothing to draw; leave the server-rendered aggregate
+  // Set on a station page, where each metric is stored under its own sensor.
+  const sensorMap = parseSensorMap(d.sensorMap)
+  if (!d.slug && !sensorMap) return // nothing to draw; leave the server-rendered aggregate
   // The site's whole metric vocabulary, only so this island's call to
   // getViewState validates a metric the same way the switcher and map
   // islands do, whichever of the three constructs the shared store first —
@@ -40,7 +42,12 @@ export function mount(el) {
       get selected() { return findSensor(vs.sensorId) !== null },
       get metric() { return vs.metric },
       get stamp() { return getFreshness().at },
-      metricOptions: areaMetricOptions,
+      metricOptions: sensorMap
+        ? areaMetricOptions.filter((o) => Object.hasOwn(sensorMap, o.metric))
+        : areaMetricOptions,
+      sensorMap,
+      metricLegend: d.tMetricLegend || '',
+      onmetric: (m) => vs.setMetric(m),
       // Positional against areaMetrics, read by ChartPanel to re-resolve the
       // y-axis unit whenever the metric changes.
       metricUnits: Object.fromEntries(areaMetrics.map((m, i) => [m, areaMetricUnits[i] || ''])),

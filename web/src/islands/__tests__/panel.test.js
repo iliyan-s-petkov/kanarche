@@ -735,6 +735,36 @@ describe('the island hands the chart both line colours', () => {
   })
 })
 
+describe('the metric the sensor panel opens on', () => {
+  beforeEach(() => {
+    resetViewStateForTests()
+    setSensors(null)
+    vi.spyOn(globalThis, 'fetch').mockImplementation(() => Promise.resolve(
+      new Response(JSON.stringify({ t: [], v: [] }), { status: 200 }),
+    ))
+  })
+  afterEach(() => {
+    clearCache()
+    resetViewStateForTests()
+    setSensors(null)
+    vi.restoreAllMocks()
+  })
+
+  // A station with no PM2.5 used to open on the first name (benzene) while the map showed NO2.
+  it('is the one the map shows, not the server default', async () => {
+    history.replaceState(null, '', '/#metric=NO2&sensor=42')
+    const el = fillFixtures(islandFrom('panel'))
+    el.dataset.metrics = 'C6H6,NO2,P2'
+    el.dataset.metricLabels = 'Benzene,NO2,PM2.5'
+    document.body.append(el)
+    mount(el)
+    setSensors({ sensors: { id: [42], quality: ['ok'], C6H6: [1], NO2: [12] } })
+
+    await vi.waitFor(() => expect(el.querySelector('input[name="panel-metric"]:checked')?.value).toBe('NO2'))
+    el.remove()
+  })
+})
+
 describe('the WHO badge on the open sensor card', () => {
   beforeEach(() => {
     resetViewStateForTests()

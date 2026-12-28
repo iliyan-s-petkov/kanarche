@@ -6,7 +6,11 @@
   "address": "Девня, в двора на ДКЦ 1",
   "type": "градска",
   "area": "фонова",
-  "govCode": "77"
+  "govCode": "77",
+  "slug": "devnya-izvorite",
+  "short_bg": "Изворите",
+  "short_en": "Izvorite",
+  "city": ""
  },
  {
   "eoi": "BG0018A",
@@ -15,7 +19,11 @@
   "address": "Кърджали, ж.к. \"Студен кладенец\", ул. Здравец",
   "type": "градска",
   "area": "фонова",
-  "govCode": "50"
+  "govCode": "50",
+  "slug": "kardzhali-studen-kladenets",
+  "short_bg": "Студен кладенец",
+  "short_en": "Studen Kladenets",
+  "city": "kardzhali"
  },
  {
   "eoi": "BG0026A",
@@ -24,7 +32,11 @@
   "address": "Гълъбово, в двора на читалище \"Просвета\"",
   "type": "градска",
   "area": "промишлена",
-  "govCode": "36"
+  "govCode": "36",
+  "slug": "galabovo",
+  "short_bg": "Гълъбово",
+  "short_en": "Galabovo",
+  "city": ""
  },
  {
   "eoi": "BG0038A",
@@ -33,7 +45,11 @@
   "address": "Шумен, в двора на СУ “Йоан Екзарх Български\" ",
   "type": "градска",
   "area": "фонова",
-  "govCode": "81"
+  "govCode": "81",
+  "slug": "shumen",
+  "short_bg": "Шумен",
+  "short_en": "Shumen",
+  "city": "shumen"
  },
  {
   "eoi": "BG0040A",
@@ -42,7 +58,11 @@
   "address": "София, ул.\"Република\", до 137 ОДЗ \"Калина Малина\"",
   "type": "градска",
   "area": "фонова",
-  "govCode": "03"
+  "govCode": "03",
+  "slug": "sofia-nadezhda",
+  "short_bg": "Надежда",
+  "short_en": "Nadezhda",
+  "city": "sofia"
  },
  {
   "eoi": "BG0041A",
@@ -51,7 +71,11 @@
   "address": "Димитровград, ул. \"Св. Климент Охридски\", до ПМГ \"Ив.Вазов\"",
   "type": "градска",
   "area": "фонова",
-  "govCode": "46"
+  "govCode": "46",
+  "slug": "dimitrovgrad-rakovski",
+  "short_bg": "Раковски",
+  "short_en": "Rakovski",
+  "city": ""
  },
  {
   "eoi": "BG0043A",
@@ -60,7 +84,11 @@
   "address": "Враца, ж.п. гара, ул. \"Никола Войводов\"",
   "type": "градска",
   "area": "фонова",
-  "govCode": "106"
+  "govCode": "106",
+  "slug": "vratsa-railway-station",
+  "short_bg": "Жп гара",
+  "short_en": "Railway station",
+  "city": "vratsa"
  },
  {
   "eoi": "BG0044A",
@@ -69,7 +97,11 @@
   "address": "Бургас, кв. \"Долно Езерово\", в двора на ОУ \"Хр.Ботев\"",
   "type": "градска",
   "area": "промишлен ",
-  "govCode": "92"
+  "govCode": "92",
+  "slug": "burgas-dolno-ezerovo",
+  "short_bg": "Долно Езерово",
+  "short_en": "Dolno Ezerovo",
+  "city": "burgas"
  },
  {
   "eoi": "BG0045A",
@@ -78,7 +110,11 @@
   "address": "Русе, ул.Ниш 1, до руското консулство",
   "type": "градска",
   "area": "фонова",
-  "govCode": "63"
+  "govCode": "63",
+  "slug": "ruse-vazrazhdane",
+  "short_bg": "Възраждане",
+  "short_en": "Vazrazhdane",
+  "city": "ruse"
  },
  {
   "eoi": "BG0050A",
@@ -87,7 +123,11 @@
   "address": "София, ж.к. \"Хиподрума\", до 134 ДГ \"Любопитко\", зад ритуалната зала",
   "type": "градска",
   "area": "фонова",
-  "govCode": "04"
+  "govCode": "04",
+  "slug": "sofia-hipodruma",
+  "short_bg": "Хиподрума",
+  "short_en": "Hipodruma",
+  "city": "sofia"
  },
  {
   "eoi": "BG0051A",
@@ -96,7 +136,11 @@
   "address": "Пловдив, парк Каменица",
   "type": "градска",
   "area": "фонова",
-  "govCode": "16"
+  "govCode": "16",
+  "slug": "plovdiv-kamenitsa",
+  "short_bg": "Каменица",
+  "short_en": "Kamenitsa",
+  "city": "plovdiv"
  },
  {
   "eoi": "BG0052A",
@@ -105,7 +149,11 @@
   "address": "София, ж.к. Дружба, до сградата на СО - район \"Искър\"",
   "type": "градска",
   "area": "фонова",
-  "govCode": "01"
+  "govCode": "01",
+  "slug": "sofia-druzhba",
+  "short_bg": "Дружба",
+  "short_en": "Druzhba",
+  "city": "sofia"
  },
  {
   "eoi": "BG0053R",
@@ -114,7 +162,11 @@
   "address": "Връх Рожен",
   "type": "отдалечена",
   "area": "фонова",
-  "govCode": "06"
+  "govCode": "06",
+  "slug": "rozhen",
+  "short_bg": "Рожен",
+  "short_en": "Rozhen",
+  "city": ""
  },
  {
   "eoi": "BG0055A",
@@ -123,7 +175,11 @@
   "address": "Стара Загора, кръстовището на ул. \"Димитър Подвързачов\" и ул. \"Иван Вазов\"",
   "type": "градска",
   "area": "транспортна",
-  "govCode": "31"
+  "govCode": "31",
+  "slug": "stara-zagora-zelen-klin",
+  "short_bg": "Зелен клин",
+  "short_en": "Zelen Klin",
+  "city": "stara-zagora"
  },
  {
   "eoi": "BG0056A",
@@ -132,7 +188,11 @@
   "address": "Бургас, ж.к. \"Меден Рудник\",  в двора на СУ \"Константин Петканов\"",
   "type": "градска",
   "area": "фонова",
-  "govCode": "93"
+  "govCode": "93",
+  "slug": "burgas-meden-rudnik",
+  "short_bg": "Меден рудник",
+  "short_en": "Meden Rudnik",
+  "city": "burgas"
  },
  {
   "eoi": "BG0057A",
@@ -141,7 +201,11 @@
   "address": "Горна Оряховица, кръстовището на ул.\"Иван Вазов\" с ул.\"19-ти февруари\"",
   "type": "градска",
   "area": "фонова",
-  "govCode": "30"
+  "govCode": "30",
+  "slug": "gorna-oryahovitsa",
+  "short_bg": "Горна Оряховица",
+  "short_en": "Gorna Oryahovitsa",
+  "city": ""
  },
  {
   "eoi": "BG0058A",
@@ -150,7 +214,11 @@
   "address": "Благоевград, ул. \"Борис Ангелушев\", в двора на НИМХ-БАН",
   "type": "градска",
   "area": "фонова",
-  "govCode": "09"
+  "govCode": "09",
+  "slug": "blagoevgrad",
+  "short_bg": "Благоевград",
+  "short_en": "Blagoevgrad",
+  "city": "blagoevgrad"
  },
  {
   "eoi": "BG0063A",
@@ -159,7 +227,11 @@
   "address": "Бургас, ж.к. \"Лазур\", ул. “Перущица\" № 6",
   "type": "градска",
   "area": "фонова",
-  "govCode": "95"
+  "govCode": "95",
+  "slug": "burgas-riosv",
+  "short_bg": "РИОСВ",
+  "short_en": "RIOSV",
+  "city": "burgas"
  },
  {
   "eoi": "BG0066A",
@@ -168,7 +240,11 @@
   "address": "Ловеч, ул. \"Цачо Шишков\", в двора на ОУ \"Васил Левски\"",
   "type": "градска",
   "area": "фонова",
-  "govCode": "27"
+  "govCode": "27",
+  "slug": "lovech",
+  "short_bg": "Ловеч",
+  "short_en": "Lovech",
+  "city": "lovech"
  },
  {
   "eoi": "BG0069A",
@@ -177,7 +253,11 @@
   "address": "Сливен, кръстовището на бул. \"Бургаско шосе\" и бул. \"Илинденско въстание\"",
   "type": "градска",
   "area": "фонова",
-  "govCode": "34"
+  "govCode": "34",
+  "slug": "sliven",
+  "short_bg": "Сливен",
+  "short_en": "Sliven",
+  "city": "sliven"
  },
  {
   "eoi": "BG0070A",
@@ -186,7 +266,11 @@
   "address": "София, Копитото, в двора на кулата",
   "type": "извънградска - близо до града",
   "area": "фонова",
-  "govCode": "12"
+  "govCode": "12",
+  "slug": "sofia-kopitoto",
+  "short_bg": "Копитото",
+  "short_en": "Kopitoto",
+  "city": "sofia"
  },
  {
   "eoi": "BG0071A",
@@ -195,7 +279,11 @@
   "address": "Несебър, ул. \"Иван Вазов\", до СУ \"Любен Каравелов\"",
   "type": "градска",
   "area": "фонова",
-  "govCode": "99"
+  "govCode": "99",
+  "slug": "nesebar",
+  "short_bg": "Несебър",
+  "short_en": "Nesebar",
+  "city": ""
  },
  {
   "eoi": "BG0073A",
@@ -204,7 +292,11 @@
   "address": "София, бул.”Цар Борис ІІІ” № 136, ст. 714",
   "type": "градска",
   "area": "транспортна",
-  "govCode": "10"
+  "govCode": "10",
+  "slug": "sofia-pavlovo",
+  "short_bg": "Павлово",
+  "short_en": "Pavlovo",
+  "city": "sofia"
  },
  {
   "eoi": "BG0075A",
@@ -213,7 +305,11 @@
   "address": "Варна, ж.к. \"Левски“, ул.\"Роза\" № 23 ",
   "type": "градска",
   "area": "фонова",
-  "govCode": "176"
+  "govCode": "176",
+  "slug": "varna-angel-kanchev",
+  "short_bg": "Ангел Кънчев",
+  "short_en": "Angel Kanchev",
+  "city": "varna"
  },
  {
   "eoi": "BG0076A",
@@ -222,7 +318,11 @@
   "address": "Добрич, ул. \"Добротица\", в двора на ОУ \"Хан Аспарух\" ",
   "type": "градска",
   "area": "фонова",
-  "govCode": "189"
+  "govCode": "189",
+  "slug": "dobrich-han-asparuh",
+  "short_bg": "Хан Аспарух",
+  "short_en": "Han Asparuh",
+  "city": "dobrich"
  },
  {
   "eoi": "BG0077A",
@@ -231,7 +331,11 @@
   "address": "Смолян, в двора на регионална библиотека \"Николай Вранчев\"",
   "type": "градска",
   "area": "фонова",
-  "govCode": "117"
+  "govCode": "117",
+  "slug": "smolyan-library",
+  "short_bg": "Библиотеката",
+  "short_en": "Library",
+  "city": "smolyan"
  },
  {
   "eoi": "BG0078A",
@@ -240,7 +344,11 @@
   "address": "Пловдив, ж.к \"Тракия\", кръстовището на бул.\"Освобождение\" и ул. \"Съединение\"",
   "type": "градска",
   "area": "транспортна",
-  "govCode": "115"
+  "govCode": "115",
+  "slug": "plovdiv-trakia",
+  "short_bg": "Тракия",
+  "short_en": "Trakia",
+  "city": "plovdiv"
  },
  {
   "eoi": "BG0079A",
@@ -249,7 +357,11 @@
   "address": "София, двора на НИМХ-БАН, бул.”Цариградско шосе” №66",
   "type": "градска",
   "area": "транспортна",
-  "govCode": "102"
+  "govCode": "102",
+  "slug": "sofia-mladost",
+  "short_bg": "Младост",
+  "short_en": "Mladost",
+  "city": "sofia"
  },
  {
   "eoi": "BG0080A",
@@ -258,7 +370,11 @@
   "address": "Перник, кръстовището на ул.\"Радомир\" и ул.\"Ихтиман\"",
   "type": "градска",
   "area": "фонова",
-  "govCode": "105"
+  "govCode": "105",
+  "slug": "pernik-center",
+  "short_bg": "Център",
+  "short_en": "Center",
+  "city": "pernik"
  },
  {
   "eoi": "BG0081A",
@@ -267,7 +383,11 @@
   "address": "Видин, ж.к. \"Вида\", до бл. 12",
   "type": "градска",
   "area": "фонова",
-  "govCode": "152"
+  "govCode": "152",
+  "slug": "vidin",
+  "short_bg": "Видин",
+  "short_en": "Vidin",
+  "city": "vidin"
  },
  {
   "eoi": "BG0083A",
@@ -276,7 +396,11 @@
   "address": "Варна,  ж.к. \"Чайка\" № 98",
   "type": "градска",
   "area": "фонова",
-  "govCode": "325"
+  "govCode": "325",
+  "slug": "varna-chayka",
+  "short_bg": "Чайка",
+  "short_en": "Chayka",
+  "city": "varna"
  },
  {
   "eoi": "BG0084A",
@@ -285,6 +409,10 @@
   "address": "Плевен, ул. \"Патриарх Евтимий\" №3, в двора на училището",
   "type": "градска",
   "area": "фонова",
-  "govCode": "126"
+  "govCode": "126",
+  "slug": "pleven-patriarh-evtimiy",
+  "short_bg": "Патриарх Евтимий",
+  "short_en": "Patriarh Evtimiy",
+  "city": "pleven"
  }
 ]

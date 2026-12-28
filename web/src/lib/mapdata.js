@@ -341,7 +341,7 @@ export function outageText(t, since, now = new Date(), lang = 'bg') {
 
 // currentHint is the banner text for the map as it stands.
 export function currentHint(state, cfg) {
-  return mapHint(cfg.t, {
+  return state.missingSensor?.() || mapHint(cfg.t, {
     fellBack: state.fellBack,
     sources: getSources(),
     outage: outageText(cfg.t, state.communityDownSince, new Date(), cfg.lang || 'bg'),
@@ -456,6 +456,7 @@ export async function refreshHexes(map, state, cfg, fetchJSON = getJSON, { defer
   // data for the selected metric. Read off whichever body was drawn last, so a
   // window or viewport change updates it without a second request.
   state.coverage = state.hexBody?.coverage ?? null
+  state.onCoverage?.()
   // Only on a change: showHint on every pan would erase a message from another control.
   const downSince = state.hexBody?.community_down_since ?? null
   if (downSince !== (state.communityDownSince ?? null)) {

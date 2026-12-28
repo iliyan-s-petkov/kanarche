@@ -243,7 +243,8 @@
      data-metrics="{{.MetricsAttr}}"
      data-metric-labels="{{.MetricLabelsAttr}}"
      data-metric="{{.DefaultMetric}}"
-     data-t-legend="{{.T "metric.legend"}}"></div>
+     data-t-legend="{{.T "metric.legend"}}"
+     {{template "metricGroupLabels" .}}></div>
 <div class="map-controls__find">{{template "finderIsland" .}}</div>
 </div>
 {{/* On the map, not under it: the one refresh control, which also says how old

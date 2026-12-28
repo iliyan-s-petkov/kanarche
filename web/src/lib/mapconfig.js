@@ -156,6 +156,7 @@ export function readConfig(el) {
       legendSource: d.tLegendSource || '',
       disclaimer: d.tDisclaimer || '',
       close: d.tClose || '',
+      gasNote: d.tGasNote || '',
       // Keyed by the tier names tierFor returns, so the lookup in showLegend is
       // a direct index rather than a branch that could drift from tier.js.
       tier: {
