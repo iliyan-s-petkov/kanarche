@@ -23,18 +23,21 @@ beforeEach(() => {
 })
 
 describe('the gas note', () => {
-  it('loads and shows only when no citizen sensor has the metric', async () => {
+  it('loads and shows only for a gas that no citizen sensor has', async () => {
     const { load, update, note } = setup()
     await update(coverage, 'P2')
-    await update(null, 'NO2')
-    // The community network is silent: nothing is known about what it measures.
-    await update({ 'sensor.community': {}, eea: { NO2: 17 } }, 'NO2')
+    // Not a gas: the note's text would be wrong, whatever the coverage says.
+    await update(coverage, 'humidity')
+    await update({ 'sensor.community': { NO2: 1 } }, 'NO2')
     expect(load).not.toHaveBeenCalled()
-    await update(coverage, 'NO2')
-    expect(note().hidden).toBe(false)
-    expect(note().querySelector('[role="status"]').textContent).toBe('Only official stations')
-    await update(coverage, 'P2')
-    expect(note().hidden).toBe(true)
+    // Still true while the community network is silent or the count is missing.
+    for (const c of [coverage, { 'sensor.community': {}, eea: { NO2: 17 } }, null]) {
+      await update(c, 'NO2')
+      expect(note().hidden).toBe(false)
+      expect(note().querySelector('[role="status"]').textContent).toBe('Only official stations')
+      await update(coverage, 'P2')
+      expect(note().hidden).toBe(true)
+    }
   })
 
   it('stays dismissed, for this map and the next visit', async () => {

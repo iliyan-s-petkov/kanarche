@@ -18,3 +18,5 @@ export function groupOptions(options) {
 }
 
 export const inMenuOrder = (options) => groupOptions(options).flatMap((g) => g.options)
+
+export const isGas = (metric) => GROUPS.gases.includes(metric)
