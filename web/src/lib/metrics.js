@@ -52,3 +52,12 @@ export function byMetric(metrics, values) {
 export function zipLabels(metrics, labels) {
   return metrics.map((metric, i) => ({ metric, label: labels[i] || metric }))
 }
+
+// data-sensor-map, JSON of metric to sensor id. Null when absent or nothing in it is usable.
+export function parseSensorMap(raw) {
+  let map
+  try { map = JSON.parse(raw) } catch { return null }
+  if (!map || typeof map !== 'object' || Array.isArray(map)) return null
+  const usable = Object.entries(map).filter(([, id]) => Number.isInteger(id) && id > 0)
+  return usable.length ? Object.fromEntries(usable) : null
+}

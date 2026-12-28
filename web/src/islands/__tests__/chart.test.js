@@ -143,3 +143,32 @@ describe('mount, selected', () => {
     expect(mountCalls[0].opts.props.selected).toBe(false)
   })
 })
+
+// A station page: each metric reads its own sensor, and no area slug is needed.
+describe('mount, sensor map', () => {
+  const AREA = { areaMetrics: 'P2,P1,no2', areaMetricLabels: 'PM2.5,PM10,NO2', tMetricLegend: 'Metric' }
+
+  it('hands over the map and offers only the metrics in it', () => {
+    mount(fakeEl({ ...CFG, ...AREA, slug: undefined, sensorMap: '{"P1":41,"no2":43}' }))
+
+    const props = mountCalls[0].opts.props
+    expect(props.sensorMap).toEqual({ P1: 41, no2: 43 })
+    expect(props.metricOptions.map((o) => o.metric)).toEqual(['P1', 'no2'])
+    expect(props.metricLegend).toBe('Metric')
+  })
+
+  it.each(['', 'nope', '[1,2]', 'null', '7', '{}', '{"P2":"x","P1":-1}'])(
+    'ignores the map %j and keeps the area chart', (sensorMap) => {
+      mount(fakeEl({ ...CFG, ...AREA, sensorMap }))
+
+      const props = mountCalls[0].opts.props
+      expect(props.sensorMap).toBeNull()
+      expect(props.metricOptions).toHaveLength(3)
+    })
+
+  it('mounts nothing when the map is unusable and there is no slug', () => {
+    mount(fakeEl({ ...CFG, slug: undefined, sensorMap: '{oops' }))
+
+    expect(mountCalls).toHaveLength(0)
+  })
+})

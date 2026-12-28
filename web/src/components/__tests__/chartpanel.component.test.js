@@ -503,3 +503,28 @@ describe('ChartPanel.svelte', () => {
     })
   })
 })
+
+describe('ChartPanel.svelte with a sensor map', () => {
+  const radios = (target) => [...target.querySelectorAll('input[name="chart-metric"]')]
+
+  it('asks for the metric\'s own sensor, and follows the picker to another', async () => {
+    const metric = new SvelteMap([['m', 'P2']])
+    const target = render(Object.defineProperties(
+      { sensorMap: { P2: 41, P1: 42 }, metricLegend: 'Metric', onmetric: (m) => metric.set('m', m) },
+      { metric: { get: () => metric.get('m'), enumerable: true } },
+    ))
+    await vi.waitFor(() => expect(urls).toEqual(['/api/v1/sensor/41/series?metric=P2&period=24h']))
+    expect(radios(target).map((r) => r.value)).toEqual(['P2', 'P1'])
+
+    radios(target)[1].click()
+
+    await vi.waitFor(() => expect(urls[1]).toBe('/api/v1/sensor/42/series?metric=P1&period=24h'))
+  })
+
+  // The page-wide metric may be one this station does not measure.
+  it('shows the first mapped metric when the shared one is not mapped', async () => {
+    const target = render({ sensorMap: { P1: 42 }, metricOptions: [{ metric: 'P1', label: 'PM10' }] })
+    await vi.waitFor(() => expect(urls).toEqual(['/api/v1/sensor/42/series?metric=P1&period=24h']))
+    expect(target.querySelector('.chart-caption').textContent).toContain('PM10')
+  })
+})
