@@ -17,6 +17,11 @@ type StationReading struct {
 	Times  map[string]time.Time
 	// LastSeen is the newest measurement time among tableMetrics, what the area table prints.
 	LastSeen time.Time
+	// LastReading is the newest usable reading of any pollutant, up to stationHistoryWindow old. Zero when there is none.
+	LastReading time.Time
+	// Day24Mean is the mean of the last 24 hourly values per dayMeanMetrics metric.
+	// A metric is absent when fewer than minHourlyMeanPoints hours have a value.
+	Day24Mean map[string]float64
 }
 
 // tableMetrics are the metrics an area page tabulates for an official station.
