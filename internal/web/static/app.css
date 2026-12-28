@@ -337,7 +337,7 @@ strong, b { font-weight: var(--weight-emphasis); }
   background: none; color: inherit; font: inherit; font-size: var(--text-body, 1rem); cursor: pointer;
 }
 /* The forecast disclosure sits at the foot of the layers panel. */
-.map-layers__wind, .map-layers__warnings {
+.map-layers__wind, .map-layers__warnings, .map-layers__fires p {
   margin: var(--space-2) 0 0; max-inline-size: 18rem;
   font-size: var(--text-caption); letter-spacing: var(--track-caption); color: var(--fg-2);
 }
@@ -2484,6 +2484,10 @@ li:has(> .combobox__group) + li:has(> .combobox__group) { border-block-start: 1p
   border: 0; border-radius: var(--radius); background: none; color: var(--fg); font: inherit; cursor: pointer;
 }
 .warning-card__close:focus-visible { box-shadow: var(--focus-ring); }
+.fire-card .warning-card__close { inline-size: 44px; block-size: 44px; margin-block: -6px; }
+/* The keyboard's stand-in for a flame drawn on the canvas. The pointer goes through to the map. */
+.fire-pin { inline-size: 44px; block-size: 44px; padding: 0; border: 0; border-radius: var(--radius); background: none; pointer-events: none; }
+.fire-pin:focus-visible { box-shadow: var(--focus-ring); }
 .warning { overflow-wrap: anywhere; }
 .warning p { margin: var(--space-1) 0 0; }
 .warning + .warning { margin-block-start: var(--space-3); }

@@ -111,6 +111,8 @@
   --weather-orange: #f59e0b;
   --weather-red: #e02020;
   --weather-ink: #1f2328;
+  --fire: #e8420c;
+  --fire-static: #9ca3af;
 }
 
 /* Text for an old reading: --warn pulled toward the foreground, so it follows the theme. Stated on :root, the element that
