@@ -157,13 +157,16 @@ export async function showHashSensor(map, state, cfg, chrome, vs, fetchJSON = ge
     return
   }
   await openDeepLinkedSensor(map, state, cfg, chrome, vs, fetchJSON)
-  if (vs.sensorId === id) noteMissingSensor(vs, cfg, chrome)
+  if (vs.sensorId === id) noteMissingSensor(state, vs, cfg, chrome)
 }
 
 // The panel opens only on a loaded sensor, so a link to any other needs a word.
-export function noteMissingSensor({ sensorId }, cfg, chrome) {
-  if (sensorId == null || findSensor(sensorId)) return
-  chrome.showHint(fillSlots(cfg.t.noSensorData, { sensor: sensorId }))
+export function noteMissingSensor(state, vs, cfg, chrome) {
+  const id = vs.sensorId
+  if (id == null || findSensor(id)) return
+  // Kept on state: a refresh that ends later repaints the hint and would wipe the message.
+  state.missingSensor = () => (vs.sensorId === id && !findSensor(id) ? fillSlots(cfg.t.noSensorData, { sensor: id }) : '')
+  chrome.showHint(state.missingSensor())
 }
 
 // locateMe: the precise, user-initiated fix. Stays on this page — it zooms the

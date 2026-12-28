@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import {
   locateVisitor, openDeepLinkedSensor, prefetchPlacement, locateMe, DEEP_LINK_ZOOM, showHashSensor, noteMissingSensor,
 } from '../placement.js'
+import { currentHint } from '../mapdata.js'
 import { clearCache } from '../api.js'
 import { resetViewStateForTests } from '../viewstate.svelte.js'
 import { setSensors, findSensor } from '../sensors.svelte.js'
@@ -143,11 +144,23 @@ describe('showHashSensor', () => {
     expect(c.showHint).not.toHaveBeenCalledWith(expect.stringContaining('9'))
   })
 
+  it('a map refresh keeps the message while the link names that sensor', async () => {
+    const state = {}
+    const vs = { sensorId: 9 }
+    await showHashSensor(map(true), state, cfg, chrome(), vs, vi.fn().mockRejectedValue(new Error('404')))
+    expect(currentHint(state, cfg)).toBe('No data from sensor 9.')
+    vs.sensorId = 7
+    expect(currentHint(state, cfg)).toBe('')
+    vs.sensorId = 9
+    setSensors({ sensors: { id: [9], lon: [23.31], lat: [42.69], quality: ['ok'], type: ['SDS011'], P2: [12] } })
+    expect(currentHint(state, cfg)).toBe('')
+  })
+
   it('the same message serves a page opened on such a link', () => {
     const c = chrome()
-    noteMissingSensor({ sensorId: null }, cfg, c)
+    noteMissingSensor({}, { sensorId: null }, cfg, c)
     expect(c.showHint).not.toHaveBeenCalled()
-    noteMissingSensor({ sensorId: 9 }, cfg, c)
+    noteMissingSensor({}, { sensorId: 9 }, cfg, c)
     expect(c.showHint).toHaveBeenCalledExactlyOnceWith('No data from sensor 9.')
   })
 })
