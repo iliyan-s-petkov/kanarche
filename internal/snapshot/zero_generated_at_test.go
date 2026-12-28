@@ -24,6 +24,9 @@ func TestZeroGeneratedAtCoversEveryPayloadType(t *testing.T) {
 	dataTime := time.Unix(1_700_000_000, 0).UTC()
 
 	cases := map[string]func(now time.Time) canonicalisable{
+		"stationsPayload": func(now time.Time) canonicalisable {
+			return stationsPayload{GeneratedAt: now, Stations: []stationEntry{{Code: "BG0050A"}}}
+		},
 		"areaPayload": func(now time.Time) canonicalisable {
 			return areaPayload{
 				GeneratedAt: now,

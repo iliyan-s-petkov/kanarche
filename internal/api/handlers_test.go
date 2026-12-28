@@ -342,6 +342,7 @@ func TestOverviewIsPubliclyCacheableAndPerEntityIsNot(t *testing.T) {
 		"/api/v1/areas",
 		"/api/v1/meta",
 		"/api/v1/scales",
+		"/api/v1/stations",
 	} {
 		rec := serve(t, d, get(path, "203.0.113.90"))
 		if rec.Code != http.StatusOK {
