@@ -14,18 +14,6 @@ func citizenRow() AreaRow {
 	return a
 }
 
-func TestSubtitleCountsCitizenSensorsOnly(t *testing.T) {
-	cases := map[string]string{
-		"bg": "медиана за града · 7 сензора",
-		"en": "city median · 7 sensors",
-	}
-	for lang, want := range cases {
-		if got := areaPage(t, lang, citizenRow()).AreaReadoutsSub(); got != want {
-			t.Errorf("%s sub-line = %q, want %q", lang, got, want)
-		}
-	}
-}
-
 func TestMedianSentenceCountsCitizenSensorsOnly(t *testing.T) {
 	a := citizenRow()
 	a.HasValue, a.Value = true, 12
@@ -50,13 +38,9 @@ func TestAllOfficialAreaCountsOfficialStations(t *testing.T) {
 	a := area("city", 2, map[string]float64{"P2": 9})
 	a.Official = 2
 	a.HasValue, a.Value = true, 9
-	subs := map[string]string{"en": "city median · 2 official stations of the Executive Environment Agency", "bg": "медиана за града · 2 официални станции на ИАОС"}
 	nows := map[string]string{"en": "Median of 2 sensors", "bg": "Медиана от 2 сензора"}
-	for lang := range subs {
+	for lang := range nows {
 		p := areaPage(t, lang, a)
-		if got := p.AreaReadoutsSub(); got != subs[lang] {
-			t.Errorf("%s sub-line = %q, want %q", lang, got, subs[lang])
-		}
 		if got := p.areaNowText(a); !strings.Contains(got, nows[lang]) {
 			t.Errorf("%s now sentence = %q, want %q", lang, got, nows[lang])
 		}
@@ -110,9 +94,6 @@ func TestOfficialMedianCountsOfficialStations(t *testing.T) {
 	a.Official, a.HeadlineSource = 1, "eea"
 	a.HasValue, a.Value = true, 9
 	p := areaPage(t, "en", a)
-	if got, want := p.AreaReadoutsSub(), "city median · 1 official station of the Executive Environment Agency"; got != want {
-		t.Errorf("sub-line = %q, want %q", got, want)
-	}
 	if got := p.areaNowText(a); !strings.Contains(got, "Median of 1 sensor,") {
 		t.Errorf("now sentence = %q, want Median of 1 sensor", got)
 	}

@@ -274,12 +274,9 @@ func TestEndToEndPageRendersFromTheDatabase(t *testing.T) {
 	// A bare Contains(body, "3") is satisfied by the page's own
 	// data-lon="23.32"/data-lat="42.69" attributes regardless of the actual
 	// sensor count (proven by mutation below), so match the count in the exact
-	// markup that carries it — the last cell of the readouts strip, value and
-	// tier line together, for the (unprefixed, Bulgarian-locale) /area/sofia
-	// route. Any digit from a coordinate, timestamp, or CSS class cannot
-	// satisfy this, and the tier line pins it to the sensor cell rather than to
-	// whichever cell happens to read 3 µg/m³.
-	const wantSensorCount = "<p class=\"readouts__sub\">медиана за областта · 3 сензора</p>"
+	// markup that carries it, the small print of the air-now sentence, for the
+	// (unprefixed, Bulgarian-locale) /area/sofia route.
+	const wantSensorCount = "<span class=\"aq-now__meta\">Медиана от 3 сензора"
 	if !strings.Contains(body, wantSensorCount) {
 		t.Errorf("the area page does not show the sensor count in its own markup: want substring %q, got body:\n%s", wantSensorCount, body)
 	}

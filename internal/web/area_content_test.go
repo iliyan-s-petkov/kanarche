@@ -198,7 +198,7 @@ func TestAreaNowNoDoublePeriodAfterTime(t *testing.T) {
 			if strings.Contains(got, "..") || strings.Contains(got, ".</time>.") {
 				t.Errorf("%s %s: areaNowHTML() = %q has a double period", lang, c.name, got)
 			}
-			if text := strings.NewReplacer("</time>", "", "</p>", "").Replace(got); !strings.HasSuffix(text, ".") {
+			if text := strings.NewReplacer("</time>", "", "</span>", "", "</p>", "").Replace(got); !strings.HasSuffix(text, ".") {
 				t.Errorf("%s %s: areaNowHTML() = %q does not end the sentence", lang, c.name, got)
 			}
 		}

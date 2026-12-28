@@ -226,7 +226,7 @@ func (rr *Renderer) handleArea(w http.ResponseWriter, r *http.Request) {
 	if live, ok := data.cityLiveDescription(row); ok {
 		data.Description = live
 	}
-	data.AreaNowHTML = data.areaNowHTML(row) + data.areaAQIHTML(row)
+	data.AreaNowHTML = data.areaHeroHTML(row)
 	data.AreaDayHTML = data.areaDayHTML(row)
 	data.AreaHealthHTML = data.areaHealthHTML(row)
 	if cityLike(row.Kind) {
@@ -234,7 +234,7 @@ func (rr *Renderer) handleArea(w http.ResponseWriter, r *http.Request) {
 		data.AreaSeasonHTML = data.areaSeasonHTML()
 	}
 	// The city comparison block already states the 24h mean next to the guideline.
-	if data.AreaCompareHTML == "" && data.AreaWHOBadge() != "" {
+	if data.AreaCompareHTML == "" {
 		data.AreaDayHTML += data.areaWHODayHTML(row)
 	}
 	data.AreaWHODaysHTML = data.areaWHODaysHTML(row)

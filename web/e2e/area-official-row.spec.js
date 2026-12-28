@@ -2,7 +2,7 @@ import { test, expect } from './fixtures.js'
 
 // The sofia fixture has citizen P1 and P2 plus one official station reporting
 // P1, O3 and CO (e2e_test.go). So P1 gets the official row under its citizen
-// figure, P2 has no official reading and gets none, and O3 and CO fall back to
+// figure, P2, in the hero, has no official reading and gets none, and O3 and CO fall back to
 // the official median and are labelled with the station name instead.
 const cases = [
   { path: '/en/area/sofia', name: 'ИАОС stations', p1: 'PM10', p2: 'PM2.5', citizen: '15.5', row: /^ИАОС stations: 18\.0 µg\/m³$/ },
@@ -25,10 +25,10 @@ for (const c of cases) {
     const labelled = page.locator('.readout__official', { hasText: new RegExp(`^${c.name}$`) })
     expect(await labelled.count(), 'O3 and CO fall back').toBeGreaterThanOrEqual(2)
 
-    // P2 has no official reading: its card has no official line at all.
-    const p2 = cards.filter({ has: page.locator('.readout__label', { hasText: c.p2 }) })
-    await expect(p2).toHaveCount(1)
-    await expect(p2.locator('.readout__official')).toHaveCount(0)
+    // P2 is in the hero and has no card. With no official reading it names no station there.
+    await expect(cards.filter({ has: page.locator('.readout__label', { hasText: c.p2 }) })).toHaveCount(0)
+    await expect(page.locator('.area-summary .aq-now__lead')).toContainText(c.p2)
+    await expect(page.locator('.area-summary')).not.toContainText(c.name)
   })
 }
 
