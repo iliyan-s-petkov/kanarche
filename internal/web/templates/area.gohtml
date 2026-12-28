@@ -9,41 +9,32 @@
      figures rather than between them. */}}
 <div class="page-head">
 <h1 class="t-title">{{.AreaHeading}}</h1>
-{{with .AreaChip}}<div class="area-chips">
-  <span class="area-chips__metric">{{.Label}}</span>
-  <span class="area-chips__value">{{.Value}}{{with .Unit}} <span class="area-chips__unit"{{if $.AreaChip.UnitSpoken}} aria-hidden="true"{{end}}>{{.}}</span>{{end}}{{with .UnitSpoken}}<span class="visually-hidden"> {{.}}</span>{{end}}</span>
-  {{if .Band}}<span class="chip"><svg class="chip__dot" viewBox="0 0 14 14" width="14" height="14" aria-hidden="true" focusable="false"><circle cx="7" cy="7" r="6.5" fill="{{.BandColour}}" stroke="currentColor"></circle></svg>{{.Band}}</span>{{end}}
-  {{with $.AreaWHOBadge}}<span class="who-pill">{{.}}</span>{{end}}
-</div>
-{{end}}
-{{/* Shown on city pages only, because this is the page where the misreading
-     happens: a reader comparing two cities has no way to know that 14 of the
-     27 are whole municipalities and the rest are the city proper. It is
-     unconditional across cities rather than shown only for the 14, because
-     nothing in the data marks which is which — the split is a property of
-     OpenStreetMap's tagging, recorded in docs/known-limitations.md, not a
-     column. Naming the counts keeps the sentence honest for both halves.
-
-     Above the strip, not below it: it changes how every figure in the strip
-     should be read, and a caveat printed after the numbers arrives too late. */}}
-{{if eq .Area.Kind "city"}}
-<p class="notice-inline">{{.T "area.city_boundary_note"}}
-  <a href="{{.Path "/about-the-data"}}">{{.T "about.title"}}</a></p>
-{{end}}
 </div>
 {{with .WarningProvince}}
 {{/* Filled in the browser, so a cached page never shows an old warning. */}}
 <div class="weather-warnings" data-island="weatherwarnings" data-province="{{.}}" {{template "warning-texts" $}} hidden></div>
 {{end}}
-{{/* The air-now and 24h sentences: first text a reader and a crawler meet,
+{{/* The hero: the air-now sentence is the first text a reader and a crawler meet,
      and what the page's title already promised ("сега"). Server HTML, no
      island — JS never rewrites it, and the sentence's own <time datetime>
-     keeps a page left open honest after the map refreshes underneath it.
-     Touch phones show it below the map (app.css) to keep the pull tab above the fold. */}}
+     keeps a page left open honest after the map refreshes underneath it. */}}
 <div class="area-summary">
+<div class="aq-panel aq-hero">
 {{.AreaNowHTML}}
-<p class="area-summary__note">{{.T "area.indicative"}} <a class="link" href="{{.Path "/about-the-data"}}">{{.T "about.title"}}</a></p>
-{{.AreaDayHTML}}
+{{if or .AreaDayHTML .AreaHealthHTML}}<div class="aq-hero__cols">
+{{with .AreaDayHTML}}<section class="aq-day" aria-labelledby="aq-day-h">
+<h2 id="aq-day-h" class="aq-h">{{$.T "map.window.24h"}} <span class="aq-tag">{{$.T (printf "metric.%s" $.DefaultMetric)}}, {{$.UnitHTML $.DefaultMetric}}</span></h2>
+{{.}}
+</section>{{end}}
+{{.AreaHealthHTML}}
+</div>{{end}}
+{{if .Area.Covered}}<details class="aq-more aq-caveat"><summary>{{.T "area.caveat"}}</summary>
+<p class="aq-small">{{.T "area.caveat_more"}} <a class="link" href="{{.Path "/about-the-data"}}">{{.T "about.title"}}</a></p>
+{{/* Shown on every city page, because the data does not mark which 14 of the 27
+     are whole municipalities (docs/known-limitations.md). */}}
+{{if eq .Area.Kind "city"}}<p class="aq-small">{{.T "area.city_boundary_note"}} <a class="link" href="{{.Path "/about-the-data"}}">{{.T "about.title"}}</a></p>{{end}}
+</details>{{end}}
+</div>
 </div>
 
 {{if not .Area.Covered}}
@@ -53,14 +44,12 @@
   </div>
 {{end}}
 
-{{/* Desktop DOM order: readings and health guidance come before the map. Phones lift the map above them (app.css). */}}
+{{/* Desktop DOM order: readings come before the map. Phones lift the map above them (app.css). */}}
 <div class="area-now-block">
 {{if .AreaReadouts}}<section class="area-now-section" aria-labelledby="area-now-h">
 <h2 id="area-now-h" class="readouts__title">{{.T "period.now"}}</h2>
-<p class="readouts__sub">{{.AreaReadoutsSub}}</p>
 {{template "readouts-island" .}}
 </section>{{else}}{{template "readouts-island" .}}{{end}}
-{{.AreaHealthHTML}}
 </div>
 
 {{/* One toolbar row above the map: metric picker, status filter, count, and the pollen chip last.

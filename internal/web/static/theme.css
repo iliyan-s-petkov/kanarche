@@ -53,10 +53,8 @@
      pixel value: 926:382 is a maximum aspect, so a wider box crops the country
      top and bottom while a taller one is always safe. */
   --map-cap: 78vh;
-  /* Phone chrome above an area page's map (masthead, breadcrumb, two-line h1, one toolbar row); the scope note sits below the map. */
+  /* Phone chrome above an area page's map (masthead, breadcrumb, two-line h1, one toolbar row). */
   --phone-chrome-area: 12.5rem;
-  /* The area value chip row and its gap. */
-  --phone-chips-h: 2.5rem;
   /* Floor for the phone area map on short screens. */
   --phone-map-min: 15rem;
   /* Phone masthead height; app.css drops it to 40px in landscape. */

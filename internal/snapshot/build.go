@@ -482,6 +482,7 @@ func buildDayRange(points []store.Point, counts map[time.Time]int, coverageThres
 			day.Max, day.MaxAt = p.Value, p.Time
 		}
 		day.Buckets++
+		day.Points = append(day.Points, p)
 	}
 	if day.Buckets < floor {
 		return nil

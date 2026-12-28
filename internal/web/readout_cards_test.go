@@ -2,6 +2,7 @@ package web_test
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -27,16 +28,17 @@ func cardsOf(body string) []string {
 func TestAreaCardsAreNumberPlusBandBarWithNoRing(t *testing.T) {
 	body := fetch(t, renderer(t, cardsSnapshot()), "/area/pleven").Body.String()
 	cards := cardsOf(body)
-	if len(cards) != 7 {
-		t.Fatalf("got %d cards, want 7", len(cards))
+	if len(cards) != 6 {
+		t.Fatalf("got %d cards, want 6 (the hero has PM2.5)", len(cards))
 	}
 	if strings.Contains(body, `class="gauge`) || strings.Contains(body, "readout__tier") {
 		t.Error("the area page still draws a ring or a per-card tier line")
 	}
 	// Presentation attributes, not a style attribute: style-src has no unsafe-inline.
 	bar := `<svg class="readout__bar"`
-	if !strings.Contains(cards[0], bar) || !strings.Contains(cards[0], `fill="#f0e641"`) || !strings.Contains(cards[0], `<span class="readout__band">умерено</span>`) {
-		t.Errorf("PM2.5 card lacks its band bar and word:\n%s", cards[0])
+	pm10 := cards[slices.IndexFunc(cards, func(c string) bool { return strings.Contains(c, "ФПЧ10") })]
+	if !strings.Contains(pm10, bar) || !strings.Contains(pm10, `fill="#50ccaa"`) || !strings.Contains(pm10, `<span class="readout__band">задоволително</span>`) {
+		t.Errorf("PM10 card lacks its band bar and word:\n%s", pm10)
 	}
 	for _, c := range cards {
 		if strings.Contains(c, "ФПЧ") {
@@ -52,7 +54,7 @@ func TestAreaCardsSplitUnderTwoH3Groups(t *testing.T) {
 	body := fetch(t, renderer(t, cardsSnapshot()), "/area/pleven").Body.String()
 	poll := strings.Index(body, `<h3 class="readouts__heading">Замърсители</h3>`)
 	weather := strings.Index(body, `<h3 class="readouts__heading">Времето</h3>`)
-	pm := poll + strings.Index(body[poll:], "ФПЧ2.5")
+	pm := poll + strings.Index(body[poll:], "ФПЧ10")
 	temp := weather + strings.Index(body[weather:], "Температура")
 	if poll < 0 || weather < poll {
 		t.Fatalf("headings missing or out of order: pollutants=%d weather=%d", poll, weather)
@@ -62,44 +64,6 @@ func TestAreaCardsSplitUnderTwoH3Groups(t *testing.T) {
 	}
 	if strings.Count(body, `<div class="readouts">`) != 2 {
 		t.Errorf("want one readouts grid per group, got %d", strings.Count(body, `<div class="readouts">`))
-	}
-}
-
-func TestAreaCardsSayTheirTierOnceInTheSubLine(t *testing.T) {
-	body := fetch(t, renderer(t, cardsSnapshot()), "/area/pleven").Body.String()
-	if !strings.Contains(body, `<p class="readouts__sub">медиана за областта · 10 сензора</p>`) {
-		t.Error("no sub-line with the tier and the sensor count")
-	}
-	if strings.Count(body, "readout__tier") != 0 {
-		t.Error("a card still carries its own tier line")
-	}
-}
-
-func TestAreaHeaderChipRowShowsDefaultMetricValueAndBand(t *testing.T) {
-	body := fetch(t, renderer(t, cardsSnapshot()), "/area/pleven").Body.String()
-	head := body[strings.Index(body, `<div class="page-head">`):strings.Index(body, `<div class="area-summary"`)]
-	for _, want := range []string{
-		`<h1 class="t-title">`,
-		`<div class="area-chips">`,
-		`<span class="area-chips__value">19,6 <span class="area-chips__unit" aria-hidden="true">µg/m³</span>`,
-		`<span class="chip"><svg class="chip__dot"`,
-		`fill="#f0e641"`,
-		`умерено</span>`,
-	} {
-		if !strings.Contains(head, want) {
-			t.Errorf("header lacks %q:\n%s", want, head)
-		}
-	}
-}
-
-func TestAreaHeaderChipRowIsAbsentWithoutAValue(t *testing.T) {
-	snap := cardsSnapshot()
-	m := snap.KnownSlugs["pleven"]
-	m.Covered = false
-	snap.KnownSlugs["pleven"] = m
-	body := fetch(t, renderer(t, snap), "/area/pleven").Body.String()
-	if strings.Contains(body, "area-chips") {
-		t.Error("an uncovered area draws a chip row")
 	}
 }
 

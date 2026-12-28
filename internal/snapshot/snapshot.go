@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"kanarche.eu/internal/config"
+	"kanarche.eu/internal/store"
 )
 
 // Body is one fully prepared HTTP response body: the JSON, its gzip encoding,
@@ -158,6 +159,8 @@ type DayRange struct {
 	// caller can refuse to render a range built from a handful of points
 	// spread across a mostly-silent day.
 	Buckets int
+	// Points are those buckets in time order, for the chart.
+	Points []store.Point
 }
 
 type Snapshot struct {

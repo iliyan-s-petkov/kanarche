@@ -60,13 +60,13 @@ func TestReadoutsComeBeforeTheMapAndTheChartComesLast(t *testing.T) {
 	}
 }
 
-// The section order of the redesign: header, Now, health, map, history, sensors,
+// The section order of the redesign: header, health, Now, map, history, sensors,
 // then the rest. Each is found by its heading id so a reordered template fails here.
 func TestAreaSectionsFollowTheDesignOrder(t *testing.T) {
-	rr := renderer(t, rankingSnapshot())
-	body := fetch(t, rr, "/en/area/high").Body.String()
+	rr := renderer(t, cardsSnapshot())
+	body := fetch(t, rr, "/en/area/pleven").Body.String()
 
-	ids := []string{`id="area-now-h"`, `id="area-health-h"`, `id="area-map-h"`, `id="chart"`, `id="sensors-h"`}
+	ids := []string{`id="area-health-h"`, `id="area-now-h"`, `id="area-map-h"`, `id="chart"`, `id="sensors-h"`}
 	prev := -1
 	for _, id := range ids {
 		at := strings.Index(body, id)
@@ -86,8 +86,8 @@ func TestAreaSectionsFollowTheDesignOrder(t *testing.T) {
 // Every section on the page is a labelled section with an H2, and the sensors
 // section holds the two lists as H3 summaries.
 func TestAreaSectionsAreLabelledWithHeadings(t *testing.T) {
-	rr := renderer(t, rankingSnapshot())
-	body := fetch(t, rr, "/en/area/high").Body.String()
+	rr := renderer(t, cardsSnapshot())
+	body := fetch(t, rr, "/en/area/pleven").Body.String()
 
 	for _, want := range []string{
 		`<section class="area-now-section" aria-labelledby="area-now-h">`,
