@@ -67,7 +67,7 @@ func TestRequestURLAsksForTheConfiguredSpeciesAndDomain(t *testing.T) {
 	for key, want := range map[string]string{
 		"latitude":      "42.70,42.00",
 		"longitude":     "23.30,-0.05",
-		"hourly":        "ragweed_pollen,birch_pollen",
+		"hourly":        "ragweed_pollen,birch_pollen,pm10,dust",
 		"domains":       "cams_europe",
 		"timezone":      "UTC",
 		"past_days":     "1",
@@ -173,7 +173,7 @@ func TestFetchBatchesAndSendsTheUserAgent(t *testing.T) {
 	for i := range cells {
 		cells[i] = store.PollenCell{LonC: 2200 + 20*(i%50), LatC: 4100 + 20*(i/50)}
 	}
-	got, err := pollen.New(cfg).Fetch(context.Background(), cells)
+	got, air, err := pollen.New(cfg).Fetch(context.Background(), cells)
 	if err != nil {
 		t.Fatalf("Fetch: %v", err)
 	}
@@ -182,6 +182,9 @@ func TestFetchBatchesAndSendsTheUserAgent(t *testing.T) {
 	}
 	if len(got) != 500 {
 		t.Errorf("rows = %d, want 250 cells x 2 species", len(got))
+	}
+	if air != nil {
+		t.Errorf("air = %d rows from a response without pm10", len(air))
 	}
 	if a, _ := agent.Load().(string); a != cfg.UserAgent {
 		t.Errorf("User-Agent = %q, want %q", a, cfg.UserAgent)
@@ -195,7 +198,7 @@ func TestFetchFailsOnAnErrorStatus(t *testing.T) {
 	t.Cleanup(srv.Close)
 	cfg := testConfig()
 	cfg.URL = srv.URL
-	if _, err := pollen.New(cfg).Fetch(context.Background(), []store.PollenCell{{LonC: 2320, LatC: 4260}}); err == nil {
+	if _, _, err := pollen.New(cfg).Fetch(context.Background(), []store.PollenCell{{LonC: 2320, LatC: 4260}}); err == nil {
 		t.Error("Fetch accepted a 429")
 	}
 }

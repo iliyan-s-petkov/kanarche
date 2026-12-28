@@ -36,7 +36,7 @@ cp "$repo/.zap/rules.tsv" "$repo/tools/zap/hook.py" "$work/wrk/"
 chmod -R a+rwX "$work/wrk"
 
 paths="/ /en/ /about-the-data /en/about-the-data /about /area/sofia /en/area/sofia /areas /build-a-sensor /air-pollution
-/api/v1/meta /api/v1/overview /api/v1/areas /api/v1/area/sofia/sensors /api/v1/visitors /api/v1/scales /api/v1/hexes /api/v1/boundaries
+/api/v1/meta /api/v1/overview /api/v1/areas /api/v1/stations /api/v1/area/sofia/sensors /api/v1/visitors /api/v1/scales /api/v1/hexes /api/v1/boundaries
 /robots.txt /sitemap.xml /nope-does-not-exist"
 
 set +e

@@ -1,11 +1,14 @@
 package snapshot
 
 import (
+	"strconv"
+	"strings"
 	"testing"
 	"time"
 
 	"kanarche.eu/internal/config"
 	"kanarche.eu/internal/store"
+	"kanarche.eu/internal/upstream/eea"
 )
 
 // A fresh station carries its latest values and last time. A stale one has no values and no time: the
@@ -58,7 +61,7 @@ func TestStationReadingsFromRegistryOnlyStationHasNoTime(t *testing.T) {
 	}
 }
 
-// Two devices of one station: the newest time wins and a metric is taken from the first device that has it.
+// Two devices of one station: each metric comes from the device that measured it last, with that time.
 func TestStationReadingsFromMergesDevicesOfOneStation(t *testing.T) {
 	t1 := time.Date(2026, 11, 19, 12, 0, 0, 0, time.UTC)
 	t2 := t1.Add(time.Hour)
@@ -67,7 +70,59 @@ func TestStationReadingsFromMergesDevicesOfOneStation(t *testing.T) {
 	b := officialSensor(2, "BG0050A", 23.3, 42.6)
 	b.Values, b.LastSeen = map[string]float64{"P2": 9, "O3": 70}, t2
 	got := stationReadingsFrom(nil, []store.SensorReading{a, b})["BG0050A"]
-	if got.Values["P2"] != 5 || got.Values["O3"] != 70 || !got.LastSeen.Equal(t2) {
+	if got.Values["P2"] != 9 || got.Values["O3"] != 70 || !got.Times["P2"].Equal(t2) || !got.LastSeen.Equal(t2) {
 		t.Errorf("merged = %+v", got)
+	}
+	got = stationReadingsFrom(nil, []store.SensorReading{b, a})["BG0050A"]
+	if got.Values["P2"] != 9 || !got.Times["P2"].Equal(t2) {
+		t.Errorf("reversed order = %+v", got)
+	}
+}
+
+// A newer gas reading must not move the time of the area table, which has no column for it.
+func TestStationReadingsFromTableTimeIgnoresUntabulatedMetrics(t *testing.T) {
+	t1 := time.Date(2026, 11, 19, 12, 0, 0, 0, time.UTC)
+	a := officialSensor(1, "BG0050A", 23.3, 42.6)
+	a.Values, a.LastSeen = map[string]float64{"P2": 5}, t1
+	b := officialSensor(2, "BG0050A", 23.3, 42.6)
+	b.Values, b.LastSeen = map[string]float64{"SO2": 9}, t1.Add(time.Hour)
+	got := stationReadingsFrom(nil, []store.SensorReading{a, b})["BG0050A"]
+	if !got.LastSeen.Equal(t1) || got.Values["SO2"] != 9 {
+		t.Errorf("got %+v, want LastSeen %v and SO2 9", got, t1)
+	}
+}
+
+// One entry per station, ordered by code: a stale station keeps its entry with no values, a faulty
+// metric is left out, and each value carries its own time.
+func TestStationsPayload(t *testing.T) {
+	now := time.Date(2026, 11, 19, 13, 0, 0, 0, time.UTC)
+	no2At, so2At := now.Add(-time.Hour), now.Add(-3*time.Hour)
+	registry := []store.SensorReading{
+		officialSensor(3, "BG0052A", 23.4, 42.66),
+		officialSensor(1, "BG0050A", 23.31, 42.68),
+		officialSensor(2, "BG0050A", 23.31, 42.68),
+	}
+	no2 := officialSensor(1, "BG0050A", 23.31, 42.68)
+	no2.Values, no2.LastSeen = map[string]float64{"NO2": 31}, no2At
+	so2 := officialSensor(2, "BG0050A", 23.31, 42.68)
+	so2.Values, so2.LastSeen = map[string]float64{"SO2": 5, "CO": 1}, so2At
+	so2.Faulty = []string{"CO"}
+
+	body, err := encode(stationsPayloadFrom(now, registry, []store.SensorReading{no2, so2}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `{"generated_at":"2026-11-19T13:00:00Z","stations":[` +
+		`{"code":"BG0050A","name":"NAME","lat":42.68,"lon":23.31,"values":{` +
+		`"NO2":{"value":31,"time":"2026-11-19T12:00:00Z"},"SO2":{"value":5,"time":"2026-11-19T10:00:00Z"}}},` +
+		`{"code":"BG0052A","name":"NAME2","lat":42.66,"lon":23.4,"values":{}}]}`
+	info, ok := eea.LookupStationInfo("BG0050A")
+	info2, ok2 := eea.LookupStationInfo("BG0052A")
+	if !ok || !ok2 {
+		t.Fatal("test codes are not in the committed station table")
+	}
+	want = strings.Replace(strings.Replace(want, `"NAME"`, strconv.Quote(info.Name), 1), `"NAME2"`, strconv.Quote(info2.Name), 1)
+	if got := string(body.JSON); got != want {
+		t.Errorf("body =\n%s\nwant\n%s", got, want)
 	}
 }
