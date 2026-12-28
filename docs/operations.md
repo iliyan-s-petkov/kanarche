@@ -181,7 +181,7 @@ prefix, e.g. `/en/`.
 | GET | `/api/v1/weather-warnings` | public |
 | GET | `/api/v1/fires` | public |
 | GET | `/api/v1/areas` | public |
-| GET | `/api/v1/stations` (official stations: `code`, `name`, `lat`, `lon`, and `values` per pollutant with its measurement `time`) | public |
+| GET | `/api/v1/stations` (official stations: `code`, `name`, `lat`, `lon`, and `values` per pollutant with its measurement `time` and the `sensor_id` its panel opens by) | public |
 | GET | `/api/v1/meta` | public |
 | GET | `/api/v1/scales` | public |
 | GET | `/api/v1/visitors?days=N` (calendar days, default 30, max 365; each day has `partial`, and the current UTC day adds `fetched_at`) | public |

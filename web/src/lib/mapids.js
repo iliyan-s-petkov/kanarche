@@ -9,6 +9,10 @@ export const OFFICIAL_IMAGE_ID = 'kanarche-diamond'
 export const FAULTY_LAYER_ID = 'kanarche-markers-faulty'
 export const LABEL_LAYER_ID = 'kanarche-marker-labels'
 
+// The official stations as diamonds with their values, drawn in place of the grid for a gas.
+export const GAS_LAYER_ID = 'kanarche-gas'
+export const GAS_LABEL_LAYER_ID = 'kanarche-gas-labels'
+
 // DOM event dispatched on the map container after every data-layer repaint.
 export const PAINT_EVENT = 'kanarche:paint'
 
