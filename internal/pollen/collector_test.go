@@ -55,6 +55,9 @@ type fakeStore struct {
 	country   string
 	stepC     int
 	marginM   float64
+	air       []store.AirHour
+	airRun    store.AirForecastRun
+	airErr    error
 }
 
 func (f *fakeStore) PollenLattice(_ context.Context, country string, stepC int, marginM float64) ([]store.PollenCell, error) {
@@ -65,6 +68,11 @@ func (f *fakeStore) PollenLattice(_ context.Context, country string, stepC int, 
 func (f *fakeStore) WritePollen(_ context.Context, rows []store.PollenForecast, fetchedAt time.Time) (int64, error) {
 	f.written, f.fetchedAt = rows, fetchedAt
 	return int64(len(rows)), nil
+}
+
+func (f *fakeStore) WriteAirForecast(_ context.Context, hours []store.AirHour, run store.AirForecastRun) (int64, error) {
+	f.air, f.airRun = hours, run
+	return int64(len(hours)), f.airErr
 }
 
 func (f *fakeStore) LatestPollenFetch(context.Context) (time.Time, bool, error) {

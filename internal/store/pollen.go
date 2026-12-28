@@ -120,6 +120,28 @@ type AreaPollenDay struct {
 	Hours     int
 }
 
+// areaCellsCTE maps each area to the cells inside it, or to its nearest one
+// within reach. It needs a CTE cells(lon_c, lat_c, g) before it; $1 is the
+// reach in metres and $2 the covered country.
+const areaCellsCTE = `areas AS (
+  SELECT slug, geom FROM area WHERE kind <> 'country' OR country_code = $2
+), inside AS (
+  SELECT a.slug, c.lon_c, c.lat_c FROM areas a JOIN cells c ON ST_Covers(a.geom, c.g)
+), nearest AS (
+  SELECT a.slug, n.lon_c, n.lat_c
+    FROM areas a
+    CROSS JOIN LATERAL (
+      SELECT c.lon_c, c.lat_c FROM cells c
+       WHERE ST_DWithin(a.geom, c.g, $1)
+       ORDER BY ST_Distance(a.geom, c.g)
+       LIMIT 1) n
+   WHERE NOT EXISTS (SELECT 1 FROM inside i WHERE i.slug = a.slug)
+), mapping AS (
+  SELECT slug, lon_c, lat_c FROM inside
+  UNION ALL
+  SELECT slug, lon_c, lat_c FROM nearest
+)`
+
 // AreaPollenDaily aggregates the stored forecast per area and local day: the
 // cells inside an area, or its nearest cell within reach when none is inside.
 func (s *Store) AreaPollenDaily(ctx context.Context, q PollenDailyQuery) ([]AreaPollenDay, error) {
@@ -128,38 +150,21 @@ func (s *Store) AreaPollenDaily(ctx context.Context, q PollenDailyQuery) ([]Area
 		   SELECT DISTINCT lon_c, lat_c,
 		          ST_SetSRID(ST_MakePoint(lon_c / 100.0, lat_c / 100.0), 4326)::geography AS g
 		     FROM pollen_forecast
-		    WHERE valid_at >= $1 AND valid_at < $2
-		 ), areas AS (
-		   SELECT slug, geom FROM area WHERE kind <> 'country' OR country_code = $6
-		 ), inside AS (
-		   SELECT a.slug, c.lon_c, c.lat_c FROM areas a JOIN cells c ON ST_Covers(a.geom, c.g)
-		 ), nearest AS (
-		   SELECT a.slug, n.lon_c, n.lat_c
-		     FROM areas a
-		     CROSS JOIN LATERAL (
-		       SELECT c.lon_c, c.lat_c FROM cells c
-		        WHERE ST_DWithin(a.geom, c.g, $5)
-		        ORDER BY ST_Distance(a.geom, c.g)
-		        LIMIT 1) n
-		    WHERE NOT EXISTS (SELECT 1 FROM inside i WHERE i.slug = a.slug)
-		 ), mapping AS (
-		   SELECT slug, lon_c, lat_c FROM inside
-		   UNION ALL
-		   SELECT slug, lon_c, lat_c FROM nearest
-		 ), daily AS (
-		   SELECT lon_c, lat_c, species, (valid_at AT TIME ZONE $3)::date AS day,
+		    WHERE valid_at >= $3 AND valid_at < $4
+		 ), `+areaCellsCTE+`, daily AS (
+		   SELECT lon_c, lat_c, species, (valid_at AT TIME ZONE $5)::date AS day,
 		          avg(grains) AS mean, max(grains) AS peak, count(*) AS hours
 		     FROM pollen_forecast
-		    WHERE valid_at >= $1 AND valid_at < $2
+		    WHERE valid_at >= $3 AND valid_at < $4
 		    GROUP BY 1, 2, 3, 4
 		 )
 		 SELECT m.slug, d.species, to_char(d.day, 'YYYY-MM-DD'), max(d.mean), max(d.peak), max(d.hours)::int
 		   FROM mapping m
 		   JOIN daily d ON d.lon_c = m.lon_c AND d.lat_c = m.lat_c
-		  WHERE d.hours >= $4
+		  WHERE d.hours >= $6
 		  GROUP BY m.slug, d.species, d.day
 		  ORDER BY m.slug, d.species, d.day`,
-		q.From, q.To, q.Zone, q.MinHours, q.ReachM, q.Country)
+		q.ReachM, q.Country, q.From, q.To, q.Zone, q.MinHours)
 	if err != nil {
 		return nil, err
 	}
