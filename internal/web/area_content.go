@@ -294,14 +294,18 @@ func (p PageData) areaNowHTML(row AreaRow) template.HTML {
 	return template.HTML(`<p class="area-now">` + text + `</p>`)
 }
 
-// areaAQIHTML is the "AQI (ЕС): level" chip, empty when the area has no value to rate.
+// areaAQIHTML is the "AQI (ЕС): level" chip and the WHO pill, empty when the area has no value to rate.
 func (p PageData) areaAQIHTML(row AreaRow) template.HTML {
 	line := p.areaAQIText(row)
 	if line == "" {
 		return ""
 	}
+	pill := ""
+	if text := p.areaWHOBadge(row); text != "" {
+		pill = ` <span class="who-pill">` + htmlEscape(text) + `</span>`
+	}
 	return template.HTML(`<p class="area-aqi aq-aqi"><span class="chip"><svg class="chip__dot" viewBox="0 0 14 14" width="14" height="14" aria-hidden="true" focusable="false"><circle cx="7" cy="7" r="6.5" fill="` +
-		eaqiColour(p.areaAQIKey(row)) + `" stroke="currentColor"></circle></svg>` + line + `</span></p>`)
+		eaqiColour(p.areaAQIKey(row)) + `" stroke="currentColor"></circle></svg>` + line + `</span>` + pill + `</p>`)
 }
 
 // areaAQIKey is the worse of the PM2.5 and PM10 bands, falling back to the default metric's band.
@@ -407,6 +411,15 @@ func (p PageData) whoOver(row AreaRow) (mean float64, limit int, ratio float64, 
 	}
 	ratio = math.Round(mean/float64(limit)*10) / 10
 	return mean, limit, ratio, ratio > 1
+}
+
+// areaWHOBadge is the hero pill's text, or "" when the mean is not over the guideline.
+func (p PageData) areaWHOBadge(row AreaRow) string {
+	_, _, ratio, ok := p.whoOver(row)
+	if !ok {
+		return ""
+	}
+	return strings.ReplaceAll(p.T("who.badge"), "{ratio}", formatValue(ratio, p.Lang))
 }
 
 // areaWHODayHTML states the 24h mean over the WHO guideline, or "" when it is not over.

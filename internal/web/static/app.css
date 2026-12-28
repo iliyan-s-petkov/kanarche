@@ -1477,12 +1477,12 @@ html:has(> body.embed) { block-size: 100%; }
 .aq-now__val { font-size: clamp(3rem, 13vw, 4.25rem); font-variant-numeric: tabular-nums; font-weight: 700; letter-spacing: -.02em; line-height: 1; }
 .aq-now__unit { color: var(--muted); font-size: 1rem; font-weight: 400; letter-spacing: 0; }
 .aq-now__meta { color: var(--muted); font-size: var(--text-caption); }
-.aq-aqi { margin: 0; }
+.aq-aqi { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0; }
 .aq-aqi .chip { font-weight: 600; }
 @media (min-width: 560px) {
   .aq-hero { padding: calc(var(--space-6) + 6px) var(--space-6) var(--space-6); }
   .aq-head > * { grid-area: 1 / 1; }
-  .aq-aqi { align-self: center; justify-self: end; }
+  .aq-aqi { align-self: center; justify-self: end; flex-direction: column; align-items: flex-end; }
 }
 /* Index scale: equal segments, numbers on their edges. */
 .aq-scale { margin-block: var(--space-4) 0; }
