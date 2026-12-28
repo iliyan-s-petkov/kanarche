@@ -245,6 +245,7 @@ func (rr *Renderer) handleArea(w http.ResponseWriter, r *http.Request) {
 		// The profile carries its own WHO sentence, so the older paragraph would repeat it.
 		data.AreaWHODaysHTML = ""
 	}
+	data.AreaOutlook = data.outlookBlock(meta, rr.uvNow())
 	data.AreaPollen = rr.pollenBlock(snap.Pollen(meta.Slug), lang)
 	if meta.Kind != "country" {
 		data.AreaUV = rr.uvBlock(data, meta.Slug)

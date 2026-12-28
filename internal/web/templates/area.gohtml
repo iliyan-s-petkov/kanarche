@@ -45,6 +45,31 @@
   </div>
 {{end}}
 
+{{with .AreaOutlook}}
+<section class="aq-outlook" aria-labelledby="aq-outlook-h">
+<h2 id="aq-outlook-h" class="readouts__title">{{$.T "area.outlook.heading"}}</h2>
+{{with .Dust}}<p class="aq-dust">{{.}}</p>{{end}}
+{{if or .HoursSVG .Directions}}<div class="aq-outlook__grid">
+{{if .HoursSVG}}<section class="aq-panel aq-hours" aria-labelledby="aq-hours-h">
+<h3 id="aq-hours-h" class="aq-h">{{$.T "area.outlook.hours_h"}} <span class="aq-tag">{{$.T "metric.P1"}}</span></h3>
+{{.HoursSVG}}
+<p class="aq-small">{{if not .Directions}}{{.HoursText}} {{end}}{{$.T "area.outlook.hours_note"}}</p>
+</section>{{end}}
+{{if .Directions}}<section class="aq-panel aq-fc" aria-labelledby="aq-fc-h">
+<h3 id="aq-fc-h" class="aq-h">{{$.T "area.outlook.forecast_h"}} <span class="aq-tag">{{$.T "metric.P1"}}</span></h3>
+<ol class="aq-dir">{{range .Directions}}<li{{if .On}} class="is-on" aria-current="true"{{end}}><span aria-hidden="true">{{.Arrow}}</span> {{.Label}}</li>{{end}}</ol>
+<p class="aq-fc__text">{{.Forecast}}</p>
+<details class="aq-more"><summary>{{$.T "area.outlook.accuracy_h"}}</summary>
+<p class="aq-small">{{.Accuracy}}</p>
+<p class="pollen-credit"><a class="link" href="{{$.AttributionURL "open-meteo"}}" rel="noopener noreferrer">{{$.PollenCredit}}</a></p>
+</details>
+</section>{{end}}
+</div>{{end}}
+{{/* Dust without the forecast panel still names its source. */}}
+{{if and .Dust (not .Directions)}}<p class="pollen-credit"><a class="link" href="{{$.AttributionURL "open-meteo"}}" rel="noopener noreferrer">{{$.PollenCredit}}</a></p>{{end}}
+</section>
+{{end}}
+
 {{/* One toolbar row above the map: metric picker, status filter, count, and the pollen chip last.
      The sensor bar is covered areas only: with no recent readings every sensor is silent and the
      filter would offer a choice between everything and nothing. Not server-rendered, the counts

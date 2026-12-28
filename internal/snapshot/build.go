@@ -231,6 +231,7 @@ func Build(ctx context.Context, s *store.Store, h *Holder, now time.Time) (*Snap
 	buildDayMeans(ctx, s, snap, now)
 	buildWHODays(ctx, s, h, snap, now)
 	buildHourProfiles(ctx, s, h, snap, now)
+	buildAirForecast(ctx, s.LatestAirForecast, h.Load(), snap)
 
 	counts, err := s.AllAreaSeriesCounts(ctx, h.metric, now.Add(-h.window), false, h.bucket)
 	if err != nil {
