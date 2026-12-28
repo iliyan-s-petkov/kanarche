@@ -22,6 +22,7 @@ type Config struct {
 	Pollen     Pollen
 	UV         UV
 	MeteoAlarm MeteoAlarm
+	Fires      Fires
 	EEA        EEA
 	Cloudflare Cloudflare
 	Sea        Sea
@@ -187,6 +188,21 @@ type UV struct {
 type MeteoAlarm struct {
 	Enabled bool
 	URL     string
+	// UserAgent is derived from Listen.BaseURL.
+	UserAgent       string
+	PollInterval    time.Duration
+	RetryInterval   time.Duration
+	StaleAfter      time.Duration
+	MaxAge          time.Duration
+	RequestTimeout  time.Duration
+	MaxPayloadBytes int64
+}
+
+// Fires configures the satellite heat detections, kept in memory.
+type Fires struct {
+	Enabled bool
+	// URLs maps a satellite name to its CSV file.
+	URLs map[string]string
 	// UserAgent is derived from Listen.BaseURL.
 	UserAgent       string
 	PollInterval    time.Duration
@@ -640,6 +656,17 @@ func resolve(r *raw) Config {
 			MaxAge:          r.MeteoAlarm.MaxAge.Std(),
 			RequestTimeout:  r.MeteoAlarm.RequestTimeout.Std(),
 			MaxPayloadBytes: *r.MeteoAlarm.MaxPayloadBytes,
+		},
+		Fires: Fires{
+			Enabled:         *r.Fires.Enabled,
+			URLs:            *r.Fires.URLs,
+			UserAgent:       CollectorUserAgent(*r.Listen.BaseURL),
+			PollInterval:    r.Fires.PollInterval.Std(),
+			RetryInterval:   r.Fires.RetryInterval.Std(),
+			StaleAfter:      r.Fires.StaleAfter.Std(),
+			MaxAge:          r.Fires.MaxAge.Std(),
+			RequestTimeout:  r.Fires.RequestTimeout.Std(),
+			MaxPayloadBytes: *r.Fires.MaxPayloadBytes,
 		},
 		Pollen: Pollen{
 			Enabled:         *r.Pollen.Enabled,

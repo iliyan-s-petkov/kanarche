@@ -19,6 +19,7 @@ type raw struct {
 	Pollen     *rawPollen     `yaml:"pollen"`
 	UV         *rawUV         `yaml:"uv"`
 	MeteoAlarm *rawMeteoAlarm `yaml:"meteoalarm"`
+	Fires      *rawFires      `yaml:"fires"`
 	EEA        *rawEEA        `yaml:"eea"`
 	Cloudflare *rawCloudflare `yaml:"cloudflare"`
 	Sea        *rawSea        `yaml:"sea"`
@@ -195,6 +196,18 @@ type rawMeteoAlarm struct {
 	MaxAge          *Duration `yaml:"max_age"`
 	RequestTimeout  *Duration `yaml:"request_timeout"`
 	MaxPayloadBytes *int64    `yaml:"max_payload_bytes"`
+}
+
+// rawFires configures the satellite heat detections; see airbg.yaml fires.
+type rawFires struct {
+	Enabled         *bool              `yaml:"enabled"`
+	URLs            *map[string]string `yaml:"urls"`
+	PollInterval    *Duration          `yaml:"poll_interval"`
+	RetryInterval   *Duration          `yaml:"retry_interval"`
+	StaleAfter      *Duration          `yaml:"stale_after"`
+	MaxAge          *Duration          `yaml:"max_age"`
+	RequestTimeout  *Duration          `yaml:"request_timeout"`
+	MaxPayloadBytes *int64             `yaml:"max_payload_bytes"`
 }
 
 // rawEEA configures the official-station feed. Shaped like rawWind: enabled is
