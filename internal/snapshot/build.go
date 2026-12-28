@@ -119,6 +119,7 @@ type sensorColumns struct {
 	// not a registration date, which upstream does not publish. Same length as
 	// ID. The panel prints them so a reader can tell a box that has reported
 	// for two years from one that appeared this morning.
+	// An official station's LastSeen is the time of its newest fresh measurement.
 	FirstSeen []time.Time `json:"first_seen"`
 	LastSeen  []time.Time `json:"last_seen"`
 	// Metrics holds one column per canonical metric, each the same length as
