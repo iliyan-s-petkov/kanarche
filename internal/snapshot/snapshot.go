@@ -140,6 +140,8 @@ type AreaMeta struct {
 	YearProfile *YearProfile
 	// Week is the last 7 full days of daily PM2.5 means, nil with too few days.
 	Week *Week
+	// HourProfile is the usual PM10 day by local hour, nil with too few days or when the area is not Covered.
+	HourProfile *HourProfile
 	// Km2 is the boundary's size in square kilometres, 0 when unknown.
 	// Read once per snapshot build.
 	Km2 float64
@@ -304,6 +306,8 @@ type Holder struct {
 
 	// who survives across builds so the daily WHO query runs once per UTC day.
 	who whoDaysCache
+	// hours does the same for the hour profile, once per Sofia day.
+	hours hourProfileCache
 }
 
 // NewHolder takes the series configuration because the snapshot serves the
