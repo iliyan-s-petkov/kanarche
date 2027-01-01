@@ -56,18 +56,18 @@ func TestNewsFeedContentHasNoRelativeLinks(t *testing.T) {
 // A post can carry an updated date after today. It must not reach any output.
 func futureUpdatedFS() fstest.MapFS {
 	return fstest.MapFS{
-		"2026-09-fut.en.md": newsFile("Future update", "2026-09-01", "updated: 2027-05-01\n", "published", "Body."),
+		"2026-09-fut.en.md": newsFile("Future update", "2026-09-01", "updated: 2099-05-01\n", "published", "Body."),
 	}
 }
 
 func TestNewsFutureUpdatedNeverLeaks(t *testing.T) {
 	rr := rendererWithPosts(t, futureUpdatedFS())
 	post := fetch(t, rr, "/en/news/2026-09-fut").Body.String()
-	if strings.Contains(post, "2027") {
+	if strings.Contains(post, "2099") {
 		t.Errorf("post page leaks the future updated date")
 	}
 	for name, path := range map[string]string{"feed": "/en/news/feed.xml", "sitemap": "/sitemap.xml", "list": "/en/news"} {
-		if body := fetch(t, rr, path).Body.String(); strings.Contains(body, "2027") {
+		if body := fetch(t, rr, path).Body.String(); strings.Contains(body, "2099") {
 			t.Errorf("%s leaks the future updated date", name)
 		}
 	}
