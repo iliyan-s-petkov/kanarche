@@ -101,10 +101,11 @@ export function legendRows(bands, { noDataColour, noDataLabel, lang, words }) {
 // because the key is drawn once before any scale has loaded, and an (i) that
 // opens an empty dialog is worse than no (i) at all.
 export function renderLegend(el, { title, toggleLabel, bands, noData, info, bandsLabel }) {
-  // Reuse the toggle across moveend refreshes so focus and in-flight clicks keep their target.
-  // It stays attached: removing a focused node drops focus to body.
+  // Reuse the toggle and the (i) across moveend refreshes so focus and in-flight clicks keep their target.
+  // They stay attached: removing a focused node drops focus to body. So do the chrome's own sections.
   let toggle = el.querySelector(':scope > .scale__toggle')
-  for (const n of [...el.childNodes]) if (n !== toggle) n.remove()
+  let label = el.querySelector(':scope > .scale__label')
+  for (const n of el.querySelectorAll(':scope > .scale__bands, :scope > .scale__none')) n.remove()
 
   // The progressive bar replaces the stacked blocks, which is what makes the
   // key small enough to sit ON the map: six named rows are a panel, one 20px
@@ -138,10 +139,14 @@ export function renderLegend(el, { title, toggleLabel, bands, noData, info, band
   toggle.querySelector('.scale__toggle-label').textContent = title
   if (toggle.parentNode !== el) el.appendChild(toggle)
 
-  const label = document.createElement('span')
-  label.className = 'scale__label'
-  label.textContent = title
-  el.appendChild(label)
+  if (!label) {
+    label = document.createElement('span')
+    label.className = 'scale__label'
+    label.appendChild(document.createTextNode(''))
+    toggle.after(label)
+  }
+  // The text node only: the (i) is its sibling.
+  label.firstChild.data = title
 
   // <ol>, not <ul>: the bands are ordered, and the order is the meaning.
   // Highest at the top, the way a thermometer reads — the boundary numbers sit
@@ -194,7 +199,6 @@ export function renderLegend(el, { title, toggleLabel, bands, noData, info, band
 
     list.appendChild(item)
   }
-  el.appendChild(list)
 
   // Outside the bar, because grey is not a step on the scale. Present even for
   // a metric with no band table at all: grey dots are on the map either way.
@@ -208,17 +212,22 @@ export function renderLegend(el, { title, toggleLabel, bands, noData, info, band
   noneLabel.textContent = noData.label
   row.appendChild(noneLabel)
   none.appendChild(row)
-  el.appendChild(none)
+  label.after(list, none)
 
   // Right end of the metric heading row; the fold hides label and (i) together.
-  if (info) {
-    const button = document.createElement('button')
+  let button = label.querySelector('.scale__info')
+  if (!info) {
+    button?.remove()
+    return
+  }
+  if (!button) {
+    button = document.createElement('button')
     button.type = 'button'
     button.className = 'scale__info'
-    button.setAttribute('aria-label', info.label)
-    button.addEventListener('click', info.onOpen)
     label.appendChild(button)
   }
+  button.setAttribute('aria-label', info.label)
+  button.onclick = info.onOpen
 }
 
 // The bar's gradient, and the map's colours, are now one function in ramp.js —
@@ -258,8 +267,8 @@ function swatch(colour, className) {
 // The wind row: a static glyph and a label, shown only while the wind layer is on.
 // Stroke colour comes from .legend-wind-glyph in app.css.
 
-// Built once by the chrome and re-inserted after each repaint, because
-// renderLegend clears the key. Hidden until setWindRow turns it on.
+// Built once by the chrome; renderLegend leaves it in place. Hidden until
+// setWindRow turns it on.
 export function buildWindRow(label) {
   const wrap = document.createElement('p')
   wrap.className = 'scale__wind'
