@@ -838,11 +838,16 @@ describe('installTimelapse', () => {
       : { resolution_km: 15, hexes: [{ lon: 23, lat: 42, values: { P2: 99 } }] })
     const { ui, painted, state, map, ctl } = harness(fetchJSON)
     await refreshHexes(map, state, cfg, fetchJSON)
+    // The gas diamonds step aside for a replay and come back after it.
+    const asked = []
+    state.drawGas = () => asked.push(state.replayOpen)
     ui.button.click()
     await vi.waitFor(() => expect(state.replayOpen).toBe(true))
     expect(getFreshness().replay).toBe(true)
 
     await ctl.reset()
+    expect(asked[0]).toBe(true)
+    expect(asked.at(-1)).toBe(false)
     expect(state.replayOpen).toBe(false)
     expect(getFreshness().replay).toBe(false)
     const before = painted.length

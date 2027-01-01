@@ -243,6 +243,8 @@ type PageData struct {
 	AreaWHODaysHTML template.HTML
 	// AreaYearProfileHTML is the 12 month profile section, empty without a profile.
 	AreaYearProfileHTML template.HTML
+	// AreaOutlook is the today and tomorrow section; nil with nothing to show.
+	AreaOutlook *OutlookBlock
 	// AreaPollen is the pollen table and chip; nil without a forecast.
 	AreaPollen *PollenBlock
 	// WarningProvince is the slug of the province whose weather warnings the area page shows; "" without one.

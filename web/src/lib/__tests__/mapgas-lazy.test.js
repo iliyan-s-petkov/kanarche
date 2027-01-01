@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { createGasNoteLazy } from '../mapgas-lazy.js'
+import { createGasDiamondsLazy, createGasNoteLazy } from '../mapgas-lazy.js'
 import * as real from '../mapgas.js'
 import { readState, writeState, installLayers } from '../maplayers.js'
 
@@ -64,5 +64,88 @@ describe('the gas note', () => {
     fieldset.querySelector('input').click()
     expect(readState()['view:x']).toBe(false)
     expect(readState()['gas-note']).toBe(false)
+  })
+})
+
+describe('the gas diamonds', () => {
+  const stations = [{ code: 'A' }]
+  function wire(fetchJSON) {
+    const set = vi.fn()
+    const load = vi.fn(async () => ({ createGasDiamonds: () => ({ set }) }))
+    const state = { window: '', replayOpen: false }
+    const cfg = { metric: 'NO2' }
+    return { set, load, state, cfg, draw: createGasDiamondsLazy({}, state, cfg, load, fetchJSON) }
+  }
+
+  it('asks for the stations only for a gas', async () => {
+    const fetchJSON = vi.fn(async () => ({ stations }))
+    const { cfg, load, set, draw } = wire(fetchJSON)
+    cfg.metric = 'P2'
+    await draw()
+    expect(load).not.toHaveBeenCalled()
+    expect(fetchJSON).not.toHaveBeenCalled()
+    cfg.metric = 'NO2'
+    await draw()
+    expect(fetchJSON).toHaveBeenCalledWith('/api/v1/stations')
+    expect(set).toHaveBeenLastCalledWith(stations)
+  })
+
+  // The answer holds the latest values and no replay frame or average.
+  it('gives the hexagons back during a replay, for an average and for PM', async () => {
+    const { cfg, state, set, draw } = wire(async () => ({ stations }))
+    for (const [on, off] of [
+      [() => { state.replayOpen = false }, () => { state.replayOpen = true }],
+      [() => { state.window = '' }, () => { state.window = '24h' }],
+      [() => { cfg.metric = 'NO2' }, () => { cfg.metric = 'P2' }],
+    ]) {
+      await draw()
+      expect(set).toHaveBeenLastCalledWith(stations)
+      off()
+      // Not awaited: the grid must be back before a replay paints its first frame.
+      draw()
+      expect(set).toHaveBeenLastCalledWith(null)
+      on()
+    }
+  })
+
+  it('gives the hexagons back when the request fails or the answer is not a list', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const answers = [{ stations }, new Error('503'), { stations }, {}]
+    const { set, draw } = wire(async () => {
+      const a = answers.shift()
+      if (a instanceof Error) throw a
+      return a
+    })
+    for (const want of [stations, null, stations, null]) {
+      await draw()
+      expect(set).toHaveBeenLastCalledWith(want)
+    }
+    expect(error).toHaveBeenCalledTimes(2)
+    error.mockRestore()
+  })
+
+  it('drops an answer that lands after the metric changed', async () => {
+    let land
+    const { cfg, set, draw } = wire(() => new Promise((resolve) => { land = resolve }))
+    const first = draw()
+    await vi.waitFor(() => expect(land).toBeTruthy())
+    cfg.metric = 'P2'
+    await draw()
+    land({ stations })
+    await first
+    expect(set).not.toHaveBeenCalledWith(stations)
+  })
+
+  it('ignores a failure that lands after a newer answer', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    let fail
+    const answers = [new Promise((_, reject) => { fail = reject }), { stations }]
+    const { set, draw } = wire(async () => answers.shift())
+    const first = draw()
+    await draw()
+    fail(new Error('aborted'))
+    await first
+    expect(set).toHaveBeenLastCalledWith(stations)
+    error.mockRestore()
   })
 })

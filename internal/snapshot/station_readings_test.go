@@ -94,6 +94,7 @@ func TestStationReadingsFromTableTimeIgnoresUntabulatedMetrics(t *testing.T) {
 
 // One entry per station, ordered by code: a stale station keeps its entry with no values, a faulty
 // metric is left out, and each value carries its own time.
+// sensor_id is the site id the map opens a panel by, so both devices of a station carry the lowest one.
 func TestStationsPayload(t *testing.T) {
 	now := time.Date(2026, 11, 19, 13, 0, 0, 0, time.UTC)
 	no2At, so2At := now.Add(-time.Hour), now.Add(-3*time.Hour)
@@ -114,7 +115,7 @@ func TestStationsPayload(t *testing.T) {
 	}
 	want := `{"generated_at":"2026-11-19T13:00:00Z","stations":[` +
 		`{"code":"BG0050A","name":"NAME","lat":42.68,"lon":23.31,"values":{` +
-		`"NO2":{"value":31,"time":"2026-11-19T12:00:00Z"},"SO2":{"value":5,"time":"2026-11-19T10:00:00Z"}}},` +
+		`"NO2":{"value":31,"time":"2026-11-19T12:00:00Z","sensor_id":1},"SO2":{"value":5,"time":"2026-11-19T10:00:00Z","sensor_id":1}}},` +
 		`{"code":"BG0052A","name":"NAME2","lat":42.66,"lon":23.4,"values":{}}]}`
 	info, ok := eea.LookupStationInfo("BG0050A")
 	info2, ok2 := eea.LookupStationInfo("BG0052A")

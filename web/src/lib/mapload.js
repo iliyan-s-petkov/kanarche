@@ -44,7 +44,7 @@ import { setPollen } from './mappollen.js'
 import { setUV } from './mapuv.js'
 import { createFiresLazy } from './mapfires-lazy.js'
 import { addWarningLayers, createWarningsLazy } from './mapwarnings-lazy.js'
-import { createGasNoteLazy } from './mapgas-lazy.js'
+import { createGasDiamondsLazy, createGasNoteLazy } from './mapgas-lazy.js'
 import {
   UV_FILL_LAYER_ID, UV_LINE_LAYER_ID, UV_NUMBER_LAYER_ID, UV_SOURCE_ID, UV_NUMBER_SOURCE_ID, uvNumberLayout,
 } from './uv.js'
@@ -488,7 +488,12 @@ export function installMapLoad({ map, state, cfg, chrome, vs, windState, boundar
 
     // A dismissed note is remembered; refreshHexes reports the coverage after each metric, window or view change.
     const gasNote = createGasNoteLazy(map, cfg)
-    state.onCoverage = () => gasNote(state.coverage, cfg.metric)
+    state.onDiamonds = chrome.showDiamonds
+    state.drawGas = createGasDiamondsLazy(map, state, cfg)
+    state.onCoverage = () => {
+      gasNote(state.coverage, cfg.metric)
+      state.drawGas()
+    }
 
     // Wired here rather than in mount(), for the reason the layers menu is: a
     // pick reloads every data layer, and there is nothing to reload until the

@@ -5,7 +5,7 @@ import {
   GRID_MIN_ZOOM_FRACTIONAL, POINT_TIER_MIN_ZOOM_FRACTIONAL, isPhoneInline,
 } from './hexes.js'
 import {
-  OFFICIAL_IMAGE_ID, HEX_LABEL_LAYER_ID, LAYER_ID, OFFICIAL_LAYER_ID, LABEL_LAYER_ID, FAULTY_LAYER_ID,
+  GAS_LAYER_ID, OFFICIAL_IMAGE_ID, HEX_LABEL_LAYER_ID, LAYER_ID, OFFICIAL_LAYER_ID, LABEL_LAYER_ID, FAULTY_LAYER_ID,
   HEX_OUTLINE_LAYER_ID, HEX_POINT_LAYER_ID,
 } from './mapids.js'
 import { MAX_ZOOM_CEILING } from './mapconfig.js'
@@ -248,6 +248,8 @@ export function followContrast(map, cfg) {
     map.setPaintProperty(HEX_POINT_LAYER_ID, 'circle-stroke-width', hexPointPaint(cfg)['circle-stroke-width'])
     map.setPaintProperty(LAYER_ID, 'circle-stroke-width', layerPaint(cfg)['circle-stroke-width'])
     map.setPaintProperty(OFFICIAL_LAYER_ID, 'icon-halo-width', officialPaint(cfg)['icon-halo-width'])
+    // Added the first time a gas is shown.
+    if (map.getLayer?.(GAS_LAYER_ID)) map.setPaintProperty(GAS_LAYER_ID, 'icon-halo-width', officialPaint(cfg)['icon-halo-width'])
   }
   query.addEventListener('change', apply)
   return () => query.removeEventListener('change', apply)
