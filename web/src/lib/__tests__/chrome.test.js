@@ -285,6 +285,15 @@ describe('the pollen key', () => {
     expect(tier.hidden).toBe(true)
     c.showPollen(false)
     expect(tier.hidden).toBe(false)
+    // Station diamonds replace the cells too.
+    c.showDiamonds(true)
+    expect(tier.hidden).toBe(true)
+    c.showLegend({ bands: [], tier: null, metric: 'pm25', scale: null })
+    c.showPollen(true)
+    c.showPollen(false)
+    expect(tier.hidden).toBe(true)
+    c.showDiamonds(false)
+    expect(tier.hidden).toBe(false)
   })
 
   it('is absent from a map that does not offer the layer', () => {

@@ -13,7 +13,7 @@ import { readWindow } from '../lib/mapwindow.js'
 import { provideAreaSelect, provideAddressPin } from '../lib/mapareas.svelte.js'
 import { createAddressPin } from '../lib/addresspin.js'
 import { BOUNDARY_FILL_LAYER_ID, boundsOf, findBoundary } from '../lib/boundaries.js'
-import { LAYER_ID, FAULTY_LAYER_ID, HEX_LAYER_ID, HEX_EXTRUSION_LAYER_ID, HEX_POINT_LAYER_ID, HEX_SOURCE_ID, PAINT_EVENT } from '../lib/mapids.js'
+import { LAYER_ID, FAULTY_LAYER_ID, GAS_LABEL_LAYER_ID, GAS_LAYER_ID, HEX_LAYER_ID, HEX_EXTRUSION_LAYER_ID, HEX_POINT_LAYER_ID, HEX_SOURCE_ID, PAINT_EVENT } from '../lib/mapids.js'
 import { MIN_ZOOM, readConfig } from '../lib/mapconfig.js'
 import { POINT_TIER_MIN_ZOOM } from '../lib/hexes.js'
 import { registerProtocols, mapStyle, installErrorHandler } from '../lib/mapstyle.js'
@@ -47,6 +47,7 @@ import { getFreshness } from '../lib/freshness.svelte.js'
 
 // The flat cells and their tilted columns: one feature, two ways of drawing it.
 const HEX_CELL_LAYERS = [HEX_LAYER_ID, HEX_EXTRUSION_LAYER_ID]
+const GAS_LAYERS = [GAS_LAYER_ID, GAS_LABEL_LAYER_ID]
 
 
 // Empty strings are dropped so MapLibre keeps its English default for them.
@@ -253,6 +254,14 @@ export function mount(el) {
     openDeepLinkedSensor(map, state, cfg, chrome, vs, getJSON, { move: false })
   }
 
+  // A diamond, or the value beside it, opens its station.
+  map.on('click', GAS_LAYERS, (e) => {
+    const id = e.features?.[0]?.properties?.id
+    if (id === undefined || hit(map, e.point, [SEA_LAYER_ID]).length) return
+    seaPanel.close()
+    openCellSensor(id)
+  })
+
   // The cells inherit that click wherever the markers have stepped aside.
   // A cell naming one station opens the panel; a bin of several has none to
   // name, so it selects the area its centre falls nearest instead.
@@ -297,7 +306,7 @@ export function mount(el) {
   // Registered after the layer handlers, which claim clicks that open something.
   map.on('click', (e) => {
     if (vs.sensorId == null || comparing()) return
-    const feats = hit(map, e.point, [LAYER_ID, ...HEX_CELL_LAYERS, SEA_LAYER_ID])
+    const feats = hit(map, e.point, [LAYER_ID, ...GAS_LAYERS, ...HEX_CELL_LAYERS, SEA_LAYER_ID])
     if (feats.some((f) => f.properties?.id != null || f.properties?.sensorId != null)) return
     vs.closeSensor()
   })
@@ -325,7 +334,9 @@ export function mount(el) {
     const id = feature?.id
     if (id === undefined || id === hoveredHexId) return
     markHex(id)
-    const value = feature.properties?.value
+    showReading(feature.properties?.value, e.point)
+  }
+  const showReading = (value, point) => {
     if (typeof value !== 'number') return
     const reading = describeReading(value, {
       bands: bandsFor(state.scales, cfg.metric),
@@ -333,7 +344,7 @@ export function mount(el) {
       unit: cfg.metricUnits[cfg.metric] ?? '',
       lang: cfg.lang,
     })
-    tip.show(tipText(reading), e.point)
+    tip.show(tipText(reading), point)
   }
   // A list item stands in for the pointer: same highlight and card. Nothing is announced,
   // the focused button already reads its own text.
@@ -351,6 +362,14 @@ export function mount(el) {
       clearHexHover()
     })
   }
+  map.on('mousemove', GAS_LAYERS, (e) => {
+    map.getCanvas().style.cursor = 'pointer'
+    showReading(e.features?.[0]?.properties?.value, e.point)
+  })
+  map.on('mouseleave', GAS_LAYERS, () => {
+    map.getCanvas().style.cursor = ''
+    tip.hide()
+  })
   // A refresh replaces the source wholesale, so a held id can land on an
   // unrelated new cell. Reuses the paint event the e2e specs already listen for.
   map.getContainer?.()?.addEventListener?.(PAINT_EVENT, (e) => {
@@ -377,7 +396,7 @@ export function mount(el) {
   // what the ground between them means.
   map.on('click', (e) => {
     if (!boundaryState.on || pollenState.on || uvState.on) return
-    if (hit(map, e.point, [LAYER_ID, ...HEX_CELL_LAYERS, SEA_LAYER_ID]).length) return
+    if (hit(map, e.point, [LAYER_ID, ...GAS_LAYERS, ...HEX_CELL_LAYERS, SEA_LAYER_ID]).length) return
     const slug = boundaryChoice(state, hit(map, e.point, [BOUNDARY_FILL_LAYER_ID])[0])
     if (!slug) return
     state.slug = slug

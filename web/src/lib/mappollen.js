@@ -1,6 +1,8 @@
 // The map-driving seam for the pollen layer; pollen.js holds the pure builders.
 import { getJSON } from './api.js'
+import { hideLayers } from './mapgrid.js'
 import {
+  GAS_LABEL_LAYER_ID, GAS_LAYER_ID,
   HEX_LAYER_ID, HEX_OUTLINE_LAYER_ID, HEX_EXTRUSION_LAYER_ID, HEX_POINT_LAYER_ID, HEX_LABEL_LAYER_ID,
 } from './mapids.js'
 import {
@@ -8,7 +10,7 @@ import {
 } from './pollen.js'
 
 // The grid paints air readings; under the pollen fill it would read as a second, unrelated colour key.
-export const POLLEN_HIDES = [HEX_LAYER_ID, HEX_OUTLINE_LAYER_ID, HEX_EXTRUSION_LAYER_ID, HEX_POINT_LAYER_ID, HEX_LABEL_LAYER_ID]
+export const POLLEN_HIDES = [HEX_LAYER_ID, HEX_OUTLINE_LAYER_ID, HEX_EXTRUSION_LAYER_ID, HEX_POINT_LAYER_ID, HEX_LABEL_LAYER_ID, GAS_LAYER_ID, GAS_LABEL_LAYER_ID]
 const POLLEN_LAYERS = [POLLEN_FILL_LAYER_ID, POLLEN_LINE_LAYER_ID]
 
 // The theme's computed custom property, so the map follows the area page and the dark theme.
@@ -69,7 +71,7 @@ export async function setProvinceLayer(map, st, on, { layers, legend, load, draw
 // On hides the grid and shows the provinces; off restores the grid.
 function show(map, layers, on) {
   for (const id of layers) setVisibility(map, id, on ? 'visible' : 'none')
-  for (const id of POLLEN_HIDES) setVisibility(map, id, on ? 'none' : 'visible')
+  hideLayers(map, 'provinces', POLLEN_HIDES, on)
 }
 
 function setVisibility(map, id, visibility) {

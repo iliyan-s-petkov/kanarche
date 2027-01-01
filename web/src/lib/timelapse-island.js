@@ -55,6 +55,8 @@ export function installTimelapse(map, state, cfg, chrome, fetchJSON = getJSON) {
     getFreshness().setReplay(yes)
     // The fires layer hides during a replay.
     state.onReplay?.()
+    // Frames are per cell, so a gas shows hexagons during a replay.
+    state.drawGas?.()
   }
 
   const clock = new Intl.DateTimeFormat(cfg.lang || 'bg', {

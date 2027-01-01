@@ -15,6 +15,8 @@ import (
 type StationReading struct {
 	Values map[string]float64
 	Times  map[string]time.Time
+	// siteIDs names, per metric, the site of the device that measured it: the id a panel opens by.
+	siteIDs map[string]int64
 	// LastSeen is the newest measurement time among tableMetrics, what the area table prints.
 	LastSeen time.Time
 	// LastReading is the newest usable reading of any pollutant, up to stationHistoryWindow old. Zero when there is none.
@@ -41,20 +43,21 @@ func stationReadingsFrom(registry, fresh []store.SensorReading) map[string]Stati
 			out[sr.StationCode] = StationReading{}
 		}
 	}
-	for _, sr := range fresh {
+	sites := stationIDs(fresh)
+	for i, sr := range fresh {
 		if sr.Source != "eea" || sr.StationCode == "" {
 			continue
 		}
 		r := out[sr.StationCode]
 		if r.Values == nil {
-			r.Values, r.Times = map[string]float64{}, map[string]time.Time{}
+			r.Values, r.Times, r.siteIDs = map[string]float64{}, map[string]time.Time{}, map[string]int64{}
 		}
 		for _, m := range stationMetrics {
 			v, ok := sr.Values[m]
 			if !ok || !sr.LastSeen.After(r.Times[m]) {
 				continue
 			}
-			r.Values[m], r.Times[m] = v, sr.LastSeen
+			r.Values[m], r.Times[m], r.siteIDs[m] = v, sr.LastSeen, sites[i]
 			if slices.Contains(tableMetrics, m) && sr.LastSeen.After(r.LastSeen) {
 				r.LastSeen = sr.LastSeen
 			}
@@ -87,6 +90,8 @@ type stationEntry struct {
 type stationValue struct {
 	Value float64   `json:"value"`
 	Time  time.Time `json:"time"`
+	// SensorID is the site id the map opens the station's panel by.
+	SensorID int64 `json:"sensor_id"`
 }
 
 // stationsPayloadFrom lists every registry station by code, fresh or not. Faulty metrics are left out,
@@ -99,7 +104,7 @@ func stationsPayloadFrom(now time.Time, registry, fresh []store.SensorReading) s
 		info, _ := eea.LookupStationInfo(code)
 		e := stationEntry{Code: code, Name: info.Name, Lat: positions[code].Lat, Lon: positions[code].Lon, Values: map[string]stationValue{}}
 		for m, v := range readings[code].Values {
-			e.Values[m] = stationValue{Value: v, Time: readings[code].Times[m].UTC()}
+			e.Values[m] = stationValue{Value: v, Time: readings[code].Times[m].UTC(), SensorID: readings[code].siteIDs[m]}
 		}
 		out.Stations = append(out.Stations, e)
 	}
