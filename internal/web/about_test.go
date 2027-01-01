@@ -235,7 +235,7 @@ var aboutGuide = []struct {
 	{"read", []string{"layers", "metrics", "legend", "window", "inactive"}},
 	{"find", []string{"search", "areas", "below", "phone"}},
 	{"move", []string{"tilt", "locate"}},
-	{"layers", []string{"warnings", "pollen", "uv", "sea", "wind", "official"}},
+	{"layers", []string{"warnings", "pollen", "uv", "sea", "wind", "official", "fires", "gases"}},
 	{"history", []string{"replay", "charts", "compare", "ranking"}},
 	{"keep", []string{"favourite", "alerts", "share", "csv", "embed", "table"}},
 	{"access", []string{"access"}},

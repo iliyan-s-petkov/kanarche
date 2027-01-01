@@ -22,7 +22,7 @@ const W = 560
 const H = 460
 const MAX_BYTES = 60 * 1024
 
-const LANGS = { bg: { prefix: '', locale: 'bg-BG', uv: 'UV индекс', pollen: 'Прашец', sea: 'Води за къпане' }, en: { prefix: '/en', locale: 'en-GB', uv: 'UV index', pollen: 'Pollen', sea: 'Bathing water' } }
+const LANGS = { bg: { prefix: '', locale: 'bg-BG', uv: 'UV индекс', pollen: 'Прашец', sea: 'Води за къпане', fires: 'Пожари (топлинни сигнали)', gas: 'Озон' }, en: { prefix: '/en', locale: 'en-GB', uv: 'UV index', pollen: 'Pollen', sea: 'Bathing water', fires: 'Fires (heat signals)', gas: 'Ozone' } }
 const THEMES = ['light', 'dark']
 
 // Draws a ring around the box and a numbered badge on its top-left corner.
@@ -185,6 +185,42 @@ const STEPS = {
     const height = Math.max(H, Math.ceil(panel.h + 32))
     const width = Math.round((height * W) / H)
     return { x: panel.x + panel.w + 16 - width, y: Math.max(map.y, panel.y - 16), width, height }
+  },
+  // Needs at least one live signal: the map is centred on the first one in Bulgaria.
+  async fires(page, { prefix, fires }) {
+    const { fires: signals } = await (await fetch(`${BASE}/api/v1/fires`)).json()
+    const at = signals.find((f) => f.lat > 41.2 && f.lat < 44.2 && f.lon > 22.4 && f.lon < 28.6)
+    if (!at) throw new Error('no fire signal in Bulgaria right now')
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.addInitScript((v) => localStorage.setItem('kanarche:map-view', v), JSON.stringify({ lat: at.lat, lng: at.lon, zoom: 11 }))
+    await page.goto(`${BASE}${prefix}/#layers=none`)
+    await settleMap(page)
+    await layerOn(page, fires)
+    const map = await box(page, '#map')
+    const mid = { x: map.x + map.w / 2, y: map.y + map.h / 2 }
+    await page.mouse.click(mid.x, mid.y)
+    await page.locator('.fire-card').waitFor()
+    await page.waitForTimeout(1000)
+    const card = await box(page, '.fire-card')
+    await annotate(page, [{ ...card, n: 2 }, { x: mid.x - 16, y: mid.y - 16, w: 32, h: 32, n: 1 }])
+    const left = Math.min(card.x, mid.x - 20) - 24
+    const width = Math.max(W, Math.ceil(Math.max(card.x + card.w, mid.x + 20) + 24 - left))
+    const height = Math.round((width * H) / W)
+    return { x: left, y: Math.max(map.y, Math.min(card.y - 24, mid.y - height / 2)), width, height }
+  },
+  // Needs fresh official data: without it the map has no diamonds.
+  async gases(page, { prefix, gas }) {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto(`${BASE}${prefix}/`)
+    await settleMap(page)
+    await page.locator('#metric-menu').click()
+    await page.getByRole('radio', { name: gas }).first().check()
+    await page.keyboard.press('Escape')
+    await page.waitForTimeout(4000)
+    const map = await box(page, '#map')
+    await annotate(page, [{ ...(await box(page, '#metric-menu')), n: 1 }])
+    const height = 640
+    return { x: map.x - 16, y: map.y - 8, width: Math.round((height * W) / H), height }
   },
   async table(page, { prefix }) {
     await page.setViewportSize({ width: W, height: 900 })
