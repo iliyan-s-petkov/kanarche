@@ -11,27 +11,36 @@ import (
 // stationHistoryWindow is how far back LastReading looks.
 const stationHistoryWindow = 35 * 24 * time.Hour
 
-// buildStationHistory sets Day24Mean and LastReading of the official stations, with two queries per build.
-// A failed query is logged: the means stay unset, and LastReading keeps what prev knew.
+// stationHoursWindow covers a full day before a measurement that is up to 13 hours old.
+const stationHoursWindow = 37 * time.Hour
+
+// buildStationHistory sets the hourly values, means, devices and last reading of the official stations, with two queries per build.
+// A failed query is logged: hours and means stay unset, and the last reading and devices keep what prev knew.
 func buildStationHistory(ctx context.Context, s *store.Store, prev, snap *Snapshot, now time.Time) {
-	hours, err := s.OfficialHours(ctx, dayMeanMetrics, now.Add(-24*time.Hour), now)
+	hours, err := s.OfficialHours(ctx, stationMetrics, now.Add(-stationHoursWindow), now)
 	if err != nil {
-		slog.Warn("snapshot: station 24h means unavailable", "error", err)
+		slog.Warn("snapshot: station hours unavailable", "error", err)
 	}
 	last, err := s.OfficialLastReadings(ctx, now.Add(-stationHistoryWindow), now)
 	if err != nil {
 		slog.Warn("snapshot: station last readings unavailable, keeping the previous ones", "error", err)
-		last = map[string]time.Time{}
 		if prev != nil {
-			for code, r := range prev.StationReadings {
-				last[code] = r.LastReading
+			for code, old := range prev.StationReadings {
+				r := snap.StationReadings[code]
+				r.LastReading, r.Last = old.LastReading, old.Last
+				snap.StationReadings[code] = r
 			}
 		}
 	}
 
-	for code, at := range last {
+	for code, byMetric := range last {
 		r := snap.StationReadings[code]
-		r.LastReading = at
+		r.Last = byMetric
+		for _, l := range byMetric {
+			if l.Time.After(r.LastReading) {
+				r.LastReading = l.Time
+			}
+		}
 		snap.StationReadings[code] = r
 	}
 	for code, r := range snap.StationReadings {
@@ -40,7 +49,9 @@ func buildStationHistory(ctx context.Context, s *store.Store, prev, snap *Snapsh
 				r.LastReading = at
 			}
 		}
-		for metric, points := range hours[code] {
+		r.Hours = hours[code]
+		for _, metric := range dayMeanMetrics {
+			points := r.Hours[metric]
 			if mean, ok := meanLast24Hours(points, now); ok {
 				if r.Day24Mean == nil {
 					r.Day24Mean = map[string]float64{}

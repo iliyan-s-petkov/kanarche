@@ -127,3 +127,18 @@ func TestStationsPayload(t *testing.T) {
 		t.Errorf("body =\n%s\nwant\n%s", got, want)
 	}
 }
+
+// Faulty follows the device the value comes from.
+func TestStationReadingsMarkTheFaultyDevice(t *testing.T) {
+	old := store.SensorReading{Source: "eea", StationCode: "BG0050A", LastSeen: time.Unix(1000, 0), Values: map[string]float64{"P1": 1}, Faulty: []string{"P1"}}
+	newer := store.SensorReading{Source: "eea", StationCode: "BG0050A", LastSeen: time.Unix(2000, 0), Values: map[string]float64{"P1": 2}}
+	if r := stationReadingsFrom(nil, []store.SensorReading{old, newer})["BG0050A"]; r.Faulty["P1"] {
+		t.Error("a healthy newer value is marked faulty")
+	}
+	old.LastSeen = time.Unix(3000, 0)
+	for _, fresh := range [][]store.SensorReading{{old, newer}, {newer, old}} {
+		if r := stationReadingsFrom(nil, fresh)["BG0050A"]; !r.Faulty["P1"] || r.Values["P1"] != 1 {
+			t.Errorf("reading = %+v, want the faulty device's value marked", r)
+		}
+	}
+}

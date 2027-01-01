@@ -77,6 +77,8 @@ func (rr *Renderer) handlers() map[string]http.Handler {
 		}
 		h["GET "+prefix+"/areas"] = http.HandlerFunc(rr.handleIndex)
 		h["GET "+prefix+rankingPath] = http.HandlerFunc(rr.handleRanking)
+		h["GET "+prefix+stationsPath] = http.HandlerFunc(rr.handleStations)
+		h["GET "+prefix+stationPrefix+"{slug}"] = http.HandlerFunc(rr.handleStation)
 		h["GET "+prefix+uvPath] = http.HandlerFunc(rr.handleUV)
 		h["GET "+prefix+pollenPath] = http.HandlerFunc(rr.handlePollen)
 		h["GET "+prefix+"/area/{slug}"] = http.HandlerFunc(rr.handleArea)

@@ -406,7 +406,7 @@
       <th scope="col">{{$.T "area.updated"}}</th>
     </tr></thead>
     <tbody>{{range .Rows}}
-      <tr><th scope="row">{{.Name}}</th><td class="num">{{.P2}}</td><td class="num">{{.P1}}</td><td class="num">{{.NO2}}</td><td class="num">{{.O3}}</td><td>{{.Updated}}</td></tr>{{end}}
+      <tr><th scope="row"><a class="link" href="{{.URL}}">{{.Name}}</a></th><td class="num">{{.P2}}</td><td class="num">{{.P1}}</td><td class="num">{{.NO2}}</td><td class="num">{{.O3}}</td><td>{{.Updated}}</td></tr>{{end}}
     </tbody>
   </table>
 </div>{{end}}

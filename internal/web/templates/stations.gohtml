@@ -1,0 +1,19 @@
+{{/* /stations: every official station by city. Copy is owner-approved. */}}
+{{define "main"}}
+<div class="frame"><div class="station-page">
+{{template "breadcrumb" .}}
+<div class="page-head">
+  <h1 class="t-title">{{.T "stations.h1"}}</h1>
+  <p>{{.Stations.Intro}}</p>
+</div>
+<div class="station-page__cities">{{range .Stations.Groups}}
+  <section>
+    <h2>{{.Name}}</h2>
+    <ul>{{range .Stations}}
+      <li><a class="link" href="{{.URL}}">{{.Name}}</a> <small>{{.Type}}</small></li>{{end}}
+    </ul>
+  </section>{{end}}
+</div>
+<p class="aq-small station-page__source">{{.T "station.source"}}</p>
+</div></div>
+{{end}}

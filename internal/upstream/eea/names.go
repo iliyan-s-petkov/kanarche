@@ -4,6 +4,7 @@ import (
 	"embed"
 	"encoding/json"
 	"sort"
+	"strings"
 )
 
 //go:embed bg_station_names.json
@@ -65,6 +66,10 @@ type StationInfo struct {
 	Slug, ShortBG, ShortEN string
 	// City is the slug of the city's area page, empty where there is none.
 	City string
+	// PlaceBG and PlaceEN name the town of a station without a city page. Empty for one outside any town.
+	PlaceBG, PlaceEN string
+	// Address is in Bulgarian only.
+	Address string
 }
 
 // LookupStationInfo returns the committed row for an EoI code such as BG0038A.
@@ -73,8 +78,33 @@ func LookupStationInfo(code string) (StationInfo, bool) {
 	if !ok {
 		return StationInfo{}, false
 	}
-	return StationInfo{Code: n.EoI, Name: n.Name, Type: n.Type, Area: n.Area,
-		Slug: n.Slug, ShortBG: n.ShortBG, ShortEN: n.ShortEN, City: n.City}, true
+	info := StationInfo{Code: n.EoI, Name: n.Name, Type: n.Type, Area: n.Area,
+		Slug: n.Slug, ShortBG: n.ShortBG, ShortEN: n.ShortEN, City: n.City, Address: n.Address}
+	if n.City == "" && !strings.HasPrefix(n.Type, "отдалечена") {
+		info.PlaceBG, _, _ = strings.Cut(n.Address, ",")
+		info.PlaceEN = n.ShortEN
+		if info.PlaceBG != n.ShortBG {
+			// The slug is the town, then the station: devnya-izvorite.
+			town, _, _ := strings.Cut(n.Slug, "-")
+			info.PlaceEN = strings.ToUpper(town[:1]) + town[1:]
+		}
+	}
+	return info, true
+}
+
+var stationCodeBySlug = func() map[string]string {
+	out := make(map[string]string, len(bgStationNames))
+	for code, n := range bgStationNames {
+		if n.Slug != "" {
+			out[n.Slug] = code
+		}
+	}
+	return out
+}()
+
+// StationBySlug returns the station whose page has this slug.
+func StationBySlug(slug string) (StationInfo, bool) {
+	return LookupStationInfo(stationCodeBySlug[slug])
 }
 
 // StationCodes lists every committed EoI code, sorted.

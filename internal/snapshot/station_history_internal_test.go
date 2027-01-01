@@ -23,7 +23,7 @@ func TestStationHistoryKeepsLastReadingOnQueryFailure(t *testing.T) {
 	now := time.Date(2026, 12, 28, 12, 0, 0, 0, time.UTC)
 	stopped, fresh := now.AddDate(0, 0, -20), now.Add(-2*time.Hour)
 	prev := &Snapshot{StationReadings: map[string]StationReading{
-		"BG0052A": {LastReading: stopped}, "BG0050A": {LastReading: stopped},
+		"BG0052A": {LastReading: stopped, Last: map[string]store.OfficialLast{"SO2": {SensorID: 7}}}, "BG0050A": {LastReading: stopped},
 	}}
 	snap := &Snapshot{StationReadings: map[string]StationReading{
 		"BG0052A": {}, "BG0050A": {Times: map[string]time.Time{"SO2": fresh}},
@@ -31,6 +31,9 @@ func TestStationHistoryKeepsLastReadingOnQueryFailure(t *testing.T) {
 	buildStationHistory(context.Background(), s, prev, snap, now)
 	if got := snap.StationReadings["BG0052A"].LastReading; !got.Equal(stopped) {
 		t.Errorf("stopped station = %v, want the previous %v", got, stopped)
+	}
+	if got := snap.StationReadings["BG0052A"].Last["SO2"].SensorID; got != 7 {
+		t.Errorf("stopped station device = %d, want the previous 7", got)
 	}
 	if got := snap.StationReadings["BG0050A"].LastReading; !got.Equal(fresh) {
 		t.Errorf("fresh station = %v, want its own %v", got, fresh)

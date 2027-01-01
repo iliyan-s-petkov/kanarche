@@ -1,0 +1,114 @@
+{{/* /station/{slug}: one official station. Copy is owner-approved. */}}
+{{define "chipDot"}}<svg class="chip__dot" viewBox="0 0 14 14" width="14" height="14" aria-hidden="true" focusable="false"><circle cx="7" cy="7" r="6.5" fill="{{.}}" stroke="currentColor"></circle></svg>{{end}}
+
+{{define "stationRow"}}<li class="aq-row{{if not .Unit}} aq-row--none{{end}}"><span class="aq-row__name">{{.Name}}</span> <span class="aq-row__val">{{.Value}}{{with .Unit}} <span class="aq-row__unit">{{.}}</span>{{end}}</span>
+{{if .Scale}}<div class="aq-row__viz"><div class="aq-scale aq-scale--mini">{{.Scale}}</div><span class="aq-row__band">{{template "chipDot" .Colour}}{{.Band}}</span></div>{{end}}
+{{with .Spark}}<div class="aq-row__spark">{{.}}</div>{{end}}
+{{if .Note}}<span class="aq-row__none">{{.Note}}</span>{{end}}
+{{with .Time}}<span class="aq-row__none">{{.}}</span>{{end}}</li>{{end}}
+
+{{define "main"}}{{with .Station}}
+<div class="frame"><div class="station-page">
+{{template "breadcrumb" $}}
+<div class="page-head">
+  <h1 class="t-title">{{.H1}}</h1>
+  <p>{{.Sub}}</p>
+</div>
+
+<div class="aq-top{{if not (and .Lead .Gases)}} aq-top--one{{end}}">
+{{with .Lead}}<section class="aq-panel aq-hero" aria-labelledby="now-h">
+{{with .Colour}}<svg class="aq-hero__bar" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="1" height="1" fill="{{.}}"></rect></svg>{{end}}
+<h2 id="now-h" class="aq-h">{{$.T "station.now"}}</h2>
+{{if .Value}}<div class="aq-head">
+  <p class="aq-now"><span class="aq-now__lead">{{.Name}}</span> <span class="aq-now__val">{{.Value}} <span class="aq-now__unit">{{.Unit}}</span></span></p>
+  <p class="aq-aqi"><span class="chip">{{template "chipDot" .Colour}}{{.Band}}</span></p>
+</div>
+{{.Scale}}
+<p class="aq-small aq-cap">{{$.T "map.legend.source"}} <a class="link" href="{{$.Path "/air-pollution"}}">{{$.T "map.legend.about"}}</a></p>
+{{with $.Station.Extra}}<ul class="aq-rows aq-rows--spark aq-rows--extra">{{range .}}{{template "stationRow" .}}{{end}}</ul>{{end}}
+{{if or .Day .Norms}}<div class="aq-hero__cols">
+{{with .Day}}<section class="aq-day" aria-labelledby="aq-day-h"><h3 id="aq-day-h" class="aq-h">{{$.T "map.window.24h"}} <span class="aq-tag">{{$.Station.Lead.DayTag}}</span></h3>{{.}}</section>{{end}}
+{{with .Norms}}<section class="aq-norms" aria-labelledby="aq-norms-h"><h3 id="aq-norms-h" class="aq-h">{{$.T "area.norms.heading"}}</h3>{{.}}</section>{{end}}
+</div>{{end}}
+{{else if .Name}}<p class="aq-now"><span class="aq-now__lead">{{.Name}}</span> <span>{{$.T "panel.no_value"}}</span></p>
+{{with .Time}}<p class="aq-small">{{.}}</p>{{end}}{{end}}
+<p class="aq-small">{{$.Station.Note}}</p>
+</section>{{end}}
+{{if .Gases}}<div class="aq-side"><section class="aq-panel aq-gases" aria-labelledby="aq-gases-h">
+<h2 id="aq-gases-h" class="aq-h">{{$.T "area.heading.gases"}} <span class="aq-tag">{{$.T "map.window.24h"}}</span></h2>
+<ul class="aq-rows aq-rows--spark">{{range .Gases}}{{template "stationRow" .}}{{end}}</ul>
+{{if not .Lead}}<p class="aq-small aq-cap">{{$.T "map.legend.source"}} <a class="link" href="{{$.Path "/air-pollution"}}">{{$.T "map.legend.about"}}</a></p>
+<p class="aq-small">{{.Note}}</p>{{end}}
+</section></div>{{end}}
+</div>
+
+{{with .MapURL}}<p><a class="btn btn--secondary" href="{{.}}">{{$.T "station.on_map"}}</a></p>{{end}}
+
+{{if .SensorMap}}<section class="area-chart" aria-labelledby="chart-heading">
+  {{/* No data-slug: data-sensor-map says which device each metric comes from. */}}
+  <div id="chart" data-island="chart"
+       data-sensor-map="{{.SensorMap}}"
+       data-metric="{{.Metric}}"
+       data-metrics="{{.Metrics}}"
+       data-area-metrics="{{.Metrics}}"
+       data-area-metric-labels="{{.Labels}}"
+       data-area-metric-units="{{.Units}}"
+       data-period="{{$.DefaultPeriod}}"
+       data-periods="{{$.PeriodsAttr}}"
+       data-period-labels="{{$.PeriodLabelsAttr}}"
+       data-line-colour="{{$.ChartLineColour}}"
+       data-t-metric-legend="{{$.T "metric.legend"}}"
+       data-t-tier="{{$.T "station.tier"}}"
+       data-t-heading="{{$.T "station.history"}}"
+       data-t-period-legend="{{$.T "period.legend"}}"
+       data-t-period-custom="{{$.T "period.custom"}}"
+       data-t-period-from="{{$.T "period.from"}}"
+       data-t-period-to="{{$.T "period.to"}}"
+       data-t-period-now="{{$.T "period.now"}}"
+       data-t-reset="{{$.T "chart.reset"}}"
+       data-t-range-invalid="{{$.T "chart.range_invalid"}}"
+       data-t-empty="{{$.T "chart.empty"}}"
+       data-t-value="{{$.T "chart.axis.value"}}"
+       data-t-time="{{$.T "chart.axis.time"}}"
+       data-t-text-summary="{{$.T "chart.text.summary"}}"
+       data-t-text-none="{{$.T "chart.text.none"}}"
+       data-t-text-caption-by-hour="{{$.T "chart.text.caption_hourly"}}"
+       data-t-text-caption-by-day="{{$.T "chart.text.caption_daily"}}"
+       data-t-csv="{{$.T "chart.csv"}}"
+       data-t-unavailable="{{$.T "map.error.unavailable"}}"></div>
+</section>{{end}}
+
+{{with .Near}}<section>
+<h2 class="readouts__title" id="near-h">{{$.T "station.near"}}</h2>
+<p>{{$.T "station.near_note"}}</p>
+<div class="area-sensors__scroll" tabindex="0" role="region" aria-labelledby="near-h"><table class="table">
+  <thead><tr><th scope="col">{{$.T "station.col.sensor"}}</th><th scope="col" class="num">{{$.T "metric.P1"}}, {{$.T "unit.P1"}}</th><th scope="col" class="num">{{$.T "station.col.distance"}}</th></tr></thead>
+  <tbody>{{range .}}
+    <tr><th scope="row"><a class="link" href="{{.URL}}">{{.Name}}</a></th><td class="num">{{.Value}}</td><td class="num">{{.Distance}}</td></tr>{{end}}
+  </tbody>
+</table></div>
+</section>{{end}}
+
+{{with .Siblings}}<section>
+<h2 class="readouts__title" id="siblings-h">{{$.Station.SiblingsTitle}}</h2>
+<div class="area-sensors__scroll" tabindex="0" role="region" aria-labelledby="siblings-h"><table class="table">
+  <thead><tr><th scope="col">{{$.T "station.col.station"}}</th><th scope="col">{{$.T "station.col.type"}}</th><th scope="col" class="num">{{$.T "station.col.distance"}}</th></tr></thead>
+  <tbody>{{range .}}
+    <tr><th scope="row">{{if .URL}}<a class="link" href="{{.URL}}">{{.Name}}</a>{{else}}<span aria-current="page">{{.Name}}</span>{{end}}</th><td>{{.Type}}</td><td class="num">{{.Distance}}</td></tr>{{end}}
+  </tbody>
+</table></div>
+</section>{{end}}
+
+<ul class="station-page__links">{{range .Links}}
+  <li><a class="link" href="{{.URL}}">{{.Text}}</a></li>{{end}}
+</ul>
+
+<h2 class="readouts__title">{{$.T "station.about"}}</h2>
+<dl class="station-page__about">
+  {{with .Address}}<dt>{{$.T "station.address"}}</dt><dd>{{.}}</dd>{{end}}
+  <dt>{{$.T "station.col.type"}}</dt><dd>{{.Kind}}</dd>
+  {{with .Measures}}<dt>{{$.T "station.measures"}}</dt><dd>{{.}}</dd>{{end}}
+</dl>
+<p class="aq-small station-page__source">{{$.T "station.source"}}</p>
+</div></div>
+{{end}}{{end}}
