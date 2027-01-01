@@ -1530,6 +1530,28 @@ html:has(> body.embed) { block-size: 100%; }
 .aq-more > summary::-webkit-details-marker { display: none; }
 .aq-caveat { border-block-start: 1px solid var(--border-soft); margin-block-start: var(--space-4); }
 .aq-caveat .aq-small:first-of-type { margin-block-start: 0; }
+/* Today and tomorrow. */
+.aq-outlook { margin-block-start: var(--section-gap); }
+.aq-outlook__grid { display: grid; gap: var(--space-4); }
+.aq-dust { color: var(--fg); margin: 0 0 var(--space-3); max-inline-size: var(--prose-measure); }
+.aq-hours__svg { block-size: auto; display: block; inline-size: 100%; max-inline-size: 440px; overflow: visible; }
+.aq-bar { fill: var(--muted); opacity: .5; }
+.aq-bar--win { fill: var(--accent); opacity: 1; }
+.aq-bracket { fill: none; stroke: var(--fg); stroke-width: 1.5; }
+.aq-now-mark { fill: var(--fg); }
+.aq-dir { display: grid; gap: 6px; grid-template-columns: repeat(3, minmax(0, 1fr)); list-style: none; margin: var(--space-2) 0 var(--space-3); padding: 0; }
+.aq-dir li { border: 1px solid var(--border); border-radius: var(--radius); color: var(--muted); font-size: var(--text-compact); line-height: 1.2; overflow-wrap: anywhere; padding: 10px 4px; text-align: center; }
+.aq-dir span { display: block; font-size: 1.25rem; }
+.aq-dir .is-on { background: var(--fg); border-color: var(--fg); color: var(--bg); font-weight: 700; }
+.aq-fc__text { line-height: 1.45; margin: 0; }
+@media (min-width: 720px) {
+  .aq-outlook__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1100px) {
+  .aq-hours:not(:only-child) { align-content: start; column-gap: var(--space-4); display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); }
+  .aq-hours:not(:only-child) .aq-h { grid-column: 1 / -1; }
+  .aq-hours:not(:only-child) .aq-small { align-self: center; margin: 0; }
+}
 .area-year { margin-block: var(--section-gap); }
 .area-year h2 { margin-block: 0 var(--space-2); font-size: var(--text-h2); font-weight: var(--weight-body); }
 .area-year p { max-inline-size: var(--prose-measure); margin-block: var(--space-2) 0; }

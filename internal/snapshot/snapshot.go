@@ -143,6 +143,8 @@ type AreaMeta struct {
 	Week *Week
 	// HourProfile is the usual PM10 day by local hour, nil with too few days or when the area is not Covered.
 	HourProfile *HourProfile
+	// AirForecast is the newest model run by day, not checked for age or hours. Nil without a run.
+	AirForecast []store.AirForecast
 	// Km2 is the boundary's size in square kilometres, 0 when unknown.
 	// Read once per snapshot build.
 	Km2 float64

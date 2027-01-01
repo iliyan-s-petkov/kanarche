@@ -401,6 +401,26 @@ func seedFixtures(t *testing.T, st *store.Store) {
 	if _, err := st.WritePollen(ctx, pollen, now.Add(-time.Hour)); err != nil {
 		t.Fatalf("WritePollen: %v", err)
 	}
+
+	// Modelled PM10 for the same cell, from the start of today in Sofia: tomorrow is half of today.
+	sofia, err := time.LoadLocation("Europe/Sofia")
+	if err != nil {
+		t.Fatalf("LoadLocation: %v", err)
+	}
+	y, m, d := now.In(sofia).Date()
+	tomorrow := time.Date(y, m, d+1, 0, 0, 0, 0, sofia)
+	var air []store.AirHour
+	for at := time.Date(y, m, d, 0, 0, 0, 0, sofia); at.Before(tomorrow.AddDate(0, 0, 2)); at = at.Add(time.Hour) {
+		pm10 := 40.0
+		if !at.Before(tomorrow) {
+			pm10 = 20
+		}
+		air = append(air, store.AirHour{LonC: 2330, LatC: 4270, ValidAt: at, PM10: pm10})
+	}
+	run := store.AirForecastRun{FetchedAt: now.Add(-time.Hour), Zone: "Europe/Sofia", ReachM: 20000, Country: "BG"}
+	if _, err := st.WriteAirForecast(ctx, air, run); err != nil {
+		t.Fatalf("WriteAirForecast: %v", err)
+	}
 }
 
 // seedSensor upserts one sensor at (lon, lat). Every value travels as a bound
