@@ -144,6 +144,10 @@ func (p PageData) stationText(key, name, city string, pairs ...string) string {
 	if city == "" || city == name {
 		key += ".no_city"
 	}
+	// A name that ends in "station" takes the place of the words after it. The first match wins.
+	if strings.HasSuffix(name, " station") {
+		pairs = append(pairs, "{station} monitoring station", name, "{station} station", name)
+	}
 	return p.placeText(key, city, append(pairs, "{station}", name)...)
 }
 

@@ -183,6 +183,9 @@ func TestStationCopyIsTheApprovedCopy(t *testing.T) {
 			"Официални измервания на ИАОС от станция Чайка във Варна: последни стойности и графика за 24 часа и 7 дни.", "Измервателна станция Чайка, Варна"},
 		{"/station/vratsa-railway-station", "Станция Жп гара, Враца: качество на въздуха | Канарче",
 			"Официални измервания на ИАОС от станция Жп гара във Враца: последни стойности и графика за 24 часа и 7 дни.", "Измервателна станция Жп гара, Враца"},
+		// The English name already ends in "station".
+		{"/en/station/vratsa-railway-station", "Railway station, Vratsa: air quality | Kanarche",
+			"Official ExEA measurements from Railway station in Vratsa: latest values and a 24 hour and 7 day chart.", "Railway station, Vratsa"},
 		// The station carries the city's name.
 		{"/station/vidin", "Станция Видин: качество на въздуха | Канарче",
 			"Официални измервания на ИАОС от станция Видин: последни стойности и графика за 24 часа и 7 дни.", "Измервателна станция Видин"},
