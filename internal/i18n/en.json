@@ -955,7 +955,7 @@
   "licences.rzi.unofficial": "Kanarche is not an official source. The official results are on the RHI sites.",
   "licences.rzi.derived": "The data comes from the regional health inspectorates (RHI). Kanarche grants no licence of its own over it. Each value names the RHI of its region as the source. For reuse, see the terms of that RHI.",
   "licences.rzi.changes": "We read the values from PDF and XLS files and normalise them. RHI bathing bans are not shown here. Before you swim, check the current notices on the RHI site. Files that fail our checks are held for manual review.",
-  "licences.pollen.what": "Pollen forecast (CAMS European ensemble), aggregated per area by Kanarche",
+  "licences.pollen.what": "Pollen, PM10 and Saharan dust forecasts (CAMS European ensemble), aggregated per area by Kanarche",
   "licences.uv.what": "UV index forecast, summarised per area by Kanarche",
   "licences.firms.what": "Heat detections from the NOAA-20 and NOAA-21 satellites (VIIRS 375 m)",
   "licences.firms.credit": "We acknowledge the use of data from NASA's Fire Information for Resource Management System (FIRMS), part of NASA's ESDIS.",

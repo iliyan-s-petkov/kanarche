@@ -51,7 +51,7 @@ func TestUVTextsOnOtherPages(t *testing.T) {
 		"/en/areas": {`<a href="/en/uv">UV index today</a></li>
         <li><a href="/en/pollen">Pollen today</a></li>
       </ul>`, ">Open-Meteo wind and UV index<"},
-		"/licences":    {"обобщена по райони от Канарче. Прогноза за UV индекса, обобщена по райони от Канарче. "},
+		"/licences":    {"обобщени по райони от Канарче. Прогноза за UV индекса, обобщена по райони от Канарче. "},
 		"/en/licences": {"aggregated per area by Kanarche. UV index forecast, summarised per area by Kanarche. "},
 		"/terms":       {"Данните за вятъра и UV индекса от Open-Meteo, прогнозите за прашец"},
 		"/en/terms":    {"Open-Meteo wind and UV index data, the CAMS pollen, PM10 and Saharan dust forecasts"},

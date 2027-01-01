@@ -48,7 +48,7 @@ func Attributions(rzi bool) []Attribution {
 		},
 		{
 			Source: "cams-pollen",
-			Text:   "Pollen forecast: Copernicus Atmosphere Monitoring Service (CAMS) European air quality ensemble, via Open-Meteo.com, CC BY 4.0",
+			Text:   "Pollen, PM10 and Saharan dust forecasts: Copernicus Atmosphere Monitoring Service (CAMS) European air quality ensemble, via Open-Meteo.com, CC BY 4.0",
 			URL:    "https://atmosphere.copernicus.eu/charts/packages/cams_air_quality/products/europe-air-quality-forecast-pollens",
 		},
 		{

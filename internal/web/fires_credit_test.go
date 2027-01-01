@@ -15,6 +15,8 @@ func TestSourcePagesCreditFIRMSAndAirForecast(t *testing.T) {
 		"/en/about-the-data": {"Fire Information for Resource Management System (FIRMS)", "Pollen, PM10 and Saharan dust forecasts from CAMS"},
 		"/terms":             {"<li>топлинни сигнали от спътник от системата FIRMS на NASA</li>", "OpenStreetMap, NASA, НИМХ", "условията на NASA LANCE", "прогнозите за прашец, ФПЧ10 и прах от Сахара от CAMS"},
 		"/en/terms":          {"<li>satellite heat detections from NASA&#39;s FIRMS system</li>", "OpenStreetMap, NASA, NIMH", "subject to the NASA LANCE terms", "the CAMS pollen, PM10 and Saharan dust forecasts"},
+		"/licences":          {"Прогнози за прашец, ФПЧ10 и прах от Сахара (европейски ансамбъл на CAMS), обобщени по райони от Канарче"},
+		"/en/licences":       {"Pollen, PM10 and Saharan dust forecasts (CAMS European ensemble), aggregated per area by Kanarche"},
 		"/open-data":         {"условията на NASA LANCE", "прогнозите за прашец, ФПЧ10 и прах от Сахара"},
 		"/en/open-data":      {"subject to the NASA LANCE terms", "pollen, PM10 and Saharan dust forecasts"},
 	} {
