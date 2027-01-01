@@ -53,6 +53,45 @@ func scalePos(bands []api.Band, value float64) float64 {
 	return 1
 }
 
+// scaleMark is one needle on a scale. class is added to the needle's own class.
+type scaleMark struct {
+	value float64
+	class string
+}
+
+// scaleSVG is the coloured bar of a scale with its needles, the last one on top.
+func scaleSVG(bands []api.Band, attrs string, marks ...scaleMark) string {
+	const w = 600.0
+	seg := w / float64(len(bands))
+	var b strings.Builder
+	b.WriteString(`<svg class="aq-scale__bar" viewBox="0 0 600 24" preserveAspectRatio="none" ` + attrs + `>`)
+	for i, band := range bands {
+		fmt.Fprintf(&b, `<rect class="aq-seg" x="%.1f" y="7" width="%.1f" height="10" fill="%s"/>`, float64(i)*seg+2, seg-4, band.Colour)
+	}
+	for _, m := range marks {
+		// Kept 4 units inside, so the needle is whole at both ends.
+		x := clamp(scalePos(bands, m.value)*w, 4, w-4)
+		fmt.Fprintf(&b, `<path class="aq-needle-halo" d="M%.1f 0V24"/><path class="aq-needle%s" d="M%.1f 0V24"/>`, x, m.class, x)
+	}
+	return b.String() + `</svg>`
+}
+
+// scaleEdges are the numbers between the segments of a scale.
+func scaleEdges(bands []api.Band) string {
+	var b strings.Builder
+	for _, band := range bands {
+		edge := ""
+		if band.Upper != nil {
+			edge = edgeText(*band.Upper)
+		}
+		b.WriteString(`<li><span>` + edge + `</span></li>`)
+	}
+	return `<ol class="aq-scale__edges" aria-hidden="true">` + b.String() + `</ol>`
+}
+
+// svgHidden is for a drawing whose facts are printed as text beside it.
+const svgHidden = `aria-hidden="true" focusable="false"`
+
 // scaleHTML is the index scale with its edge numbers and band names. Without a
 // needle it states no value, so it is hidden from screen readers.
 func (p PageData) scaleHTML(metric string, value float64, needle bool) template.HTML {
@@ -60,37 +99,22 @@ func (p PageData) scaleHTML(metric string, value float64, needle bool) template.
 	if len(bands) == 0 {
 		return ""
 	}
-	const w = 600.0
-	seg, class := w/float64(len(bands)), bandClass(metric, value)
-	var b, edges, names strings.Builder
-	b.WriteString(`<div class="aq-scale"><svg class="aq-scale__bar" viewBox="0 0 600 24" preserveAspectRatio="none" `)
-	if needle {
-		alt := p.T("metric."+metric) + " " + formatValue(value, p.Lang) + " " + p.SpokenUnit(metric) + ", " + p.T("band."+bandLabel(metric, value))
-		b.WriteString(`role="img" aria-label="` + htmlEscape(alt) + `">`)
-	} else {
-		b.WriteString(`aria-hidden="true" focusable="false">`)
-	}
+	class := bandClass(metric, value)
+	var names strings.Builder
 	for i, band := range bands {
-		fmt.Fprintf(&b, `<rect class="aq-seg" x="%.1f" y="7" width="%.1f" height="10" fill="%s"/>`, float64(i)*seg+2, seg-4, band.Colour)
-		edge := ""
-		if band.Upper != nil {
-			edge = edgeText(*band.Upper)
-		}
-		edges.WriteString(`<li><span>` + edge + `</span></li>`)
 		on := ""
 		if needle && i == class {
 			on = ` class="is-on"`
 		}
 		names.WriteString(`<li` + on + `>` + htmlEscape(p.T("band."+bandLabelKeys[band.Label])) + `</li>`)
 	}
+	bar := scaleSVG(bands, svgHidden)
 	if needle {
-		// Kept 4 units inside, so the needle is whole at both ends.
-		x := clamp(scalePos(bands, value)*w, 4, w-4)
-		fmt.Fprintf(&b, `<path class="aq-needle-halo" d="M%.1f 0V24"/><path class="aq-needle" d="M%.1f 0V24"/>`, x, x)
+		alt := p.T("metric."+metric) + " " + formatValue(value, p.Lang) + " " + p.SpokenUnit(metric) + ", " + p.T("band."+bandLabel(metric, value))
+		bar = scaleSVG(bands, `role="img" aria-label="`+htmlEscape(alt)+`"`, scaleMark{value: value})
 	}
-	b.WriteString(`</svg><ol class="aq-scale__edges" aria-hidden="true">` + edges.String() +
-		`</ol><ol class="aq-scale__names" aria-hidden="true">` + names.String() + `</ol></div>`)
-	return template.HTML(b.String())
+	return template.HTML(`<div class="aq-scale">` + bar + scaleEdges(bands) +
+		`<ol class="aq-scale__names" aria-hidden="true">` + names.String() + `</ol></div>`)
 }
 
 // The chart box in SVG units. The strip of band colours is left of dayX0.

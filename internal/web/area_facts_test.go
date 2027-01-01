@@ -15,6 +15,8 @@ const nb = "\u00a0"
 
 var factsSectionRE = regexp.MustCompile(`(?s)<section class="area-facts"[^>]*>.*?</section>`)
 
+var svgRE = regexp.MustCompile(`(?s)<svg.*?</svg>`)
+
 // factsText is the visible text of the facts section, one paragraph per line.
 func factsText(t *testing.T, body string) string {
 	t.Helper()
@@ -22,7 +24,7 @@ func factsText(t *testing.T, body string) string {
 	if sec == "" {
 		t.Fatalf("no facts section in page")
 	}
-	sec = strings.ReplaceAll(sec, "</p>", "\n")
+	sec = strings.ReplaceAll(svgRE.ReplaceAllString(sec, ""), "</p>", "\n")
 	return html.UnescapeString(tagRE.ReplaceAllString(sec, ""))
 }
 

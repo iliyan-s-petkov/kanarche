@@ -230,14 +230,3 @@ func (p PageData) PMLink(metric string) template.HTML {
 	}
 	return template.HTML(`<a class="link" href="` + html.EscapeString(p.Path(path)) + `">` + html.EscapeString(p.T("metric."+metric)) + `</a>`)
 }
-
-// linkPMLabels escapes s and links the first PM2.5 and the first PM10 label in it.
-func (p PageData) linkPMLabels(s string) string {
-	out := html.EscapeString(s)
-	for _, m := range []string{"P2", "P1"} {
-		if label := html.EscapeString(p.T("metric." + m)); strings.Contains(out, label) {
-			out = strings.Replace(out, label, string(p.PMLink(m)), 1)
-		}
-	}
-	return out
-}

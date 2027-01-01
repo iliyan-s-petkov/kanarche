@@ -161,12 +161,10 @@ strong, b { font-weight: var(--weight-emphasis); }
 /* Touch phones: the no-coverage notice after the map, before the sections (reordered in the .frame grid). */
 @media (hover: none) {
   .frame > .notice { order: 2; }
-  .frame > .area-now-block, .frame > .area-rest { order: 3; }
+  .frame > .area-rest { order: 3; }
 }
 .area-day { color: var(--fg-2); }
-/* City limit comparison and season paragraph, below the chart. */
-.area-compare p, .area-season, .area-who-days { margin-block: var(--space-2) 0; }
-.area-compare p:last-child { font-size: var(--text-compact); color: var(--fg-2); }
+.area-season, .area-who-days { margin-block: var(--space-2) 0; }
 /* The area page title. */
 .frame:has(> .area-summary) > .page-head:not(.page-head--compact) h1 { font-size: var(--text-h1); font-weight: var(--weight-display); line-height: 1.19; }
 .chip { display: inline-flex; align-items: center; gap: var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-pill); padding: 2px var(--space-3) 2px var(--space-2); background: var(--bg); font-size: var(--text-compact); font-weight: var(--weight-emphasis); }
@@ -1383,8 +1381,6 @@ strong, b { font-weight: var(--weight-emphasis); }
 .readouts { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: var(--space-3); background: none; border-radius: 0; overflow: visible; box-shadow: none; }
 /* The open sensor's row sits above the area's own; the island stacks them. */
 [data-island="readouts"] > div:not([hidden]) + .readouts { margin-top: var(--space-3); }
-.readouts__heading { margin: var(--space-4) 0 var(--space-2); font-size: var(--text-h3); font-weight: var(--weight-emphasis); line-height: 1.3; }
-.readouts__title { margin: 0 0 var(--space-2); font-size: var(--text-h2); font-weight: var(--weight-body); line-height: 1.25; }
 .readout.card {
   display: flex; flex-direction: column; align-items: flex-start; text-align: start; position: relative; overflow: hidden;
   gap: var(--space-1); padding: var(--space-3) var(--space-4); min-inline-size: 0;
@@ -1393,7 +1389,6 @@ strong, b { font-weight: var(--weight-emphasis); }
 .readout__label, .readout__group, .readout__band, .readout__tier { font-size: var(--text-compact); letter-spacing: var(--track-compact); }
 .readout__label, .readout__group, .readout__tier { color: var(--fg-2); }
 .readout__band { font-weight: var(--weight-emphasis); }
-.readout__official { font-size: var(--text-compact); letter-spacing: var(--track-compact); color: var(--fg-2); max-inline-size: 100%; overflow-wrap: anywhere; }
 /* Fixed size: the unit may drop to a second line on a narrow card, the figure never does. */
 .readout.card .readout__value {
   display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-1); max-inline-size: 100%;
@@ -1530,8 +1525,59 @@ html:has(> body.embed) { block-size: 100%; }
 .aq-more > summary::-webkit-details-marker { display: none; }
 .aq-caveat { border-block-start: 1px solid var(--border-soft); margin-block-start: var(--space-4); }
 .aq-caveat .aq-small:first-of-type { margin-block-start: 0; }
+/* Area page panels beside the hero. One column until both fit. */
+.aq-top { display: grid; gap: var(--space-4); margin-block: var(--space-4) var(--space-6); }
+.aq-top > * { min-inline-size: 0; }
+.aq-top > .aq-hero { margin: 0; }
+.aq-side { align-content: start; display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 960px) {
+  .aq-top:has(> .aq-side) { align-items: start; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+}
+.aq-scale--mini { margin: 0; }
+.aq-scale--mini .aq-scale__bar { block-size: 16px; }
+.aq-needle--dash { stroke-dasharray: 4 3; stroke-width: 2; }
+.aq-pm__head { align-items: baseline; display: flex; flex-wrap: wrap; gap: 4px 12px; margin-block-end: var(--space-2); }
+.aq-pm__head .aq-h { margin: 0; }
+.aq-pm__head .chip { margin-inline-start: auto; }
+.aq-pm__val { font-size: var(--text-value); font-variant-numeric: tabular-nums; font-weight: 700; line-height: 1.1; }
+.aq-pm__val .aq-row__unit { font-size: var(--text-compact); }
+.aq-key { color: var(--fg-2); display: flex; flex-wrap: wrap; font-size: var(--text-caption); gap: 4px 16px; list-style: none; margin: var(--space-2) 0 0; padding: 0; }
+.aq-key li { align-items: center; display: flex; gap: 6px; }
+.aq-key svg { flex: none; }
+.aq-rows { list-style: none; margin: 0; padding: 0; }
+.aq-row { align-items: center; border-block-start: 1px solid var(--border-soft); column-gap: var(--space-3); display: grid; grid-template-columns: minmax(0, 1fr) auto; padding-block: 10px; row-gap: 4px; }
+.aq-row:first-child { border-block-start: 0; padding-block-start: 4px; }
+.aq-row:last-child { padding-block-end: 0; }
+.aq-row__name { font-size: var(--text-compact); }
+.aq-row__val { font-variant-numeric: tabular-nums; font-weight: 700; text-align: end; }
+.aq-row__unit { color: var(--muted); font-weight: 400; }
+.aq-row__val .aq-row__unit { font-size: var(--text-caption); }
+.aq-row__band { align-items: center; display: flex; font-size: var(--text-caption); gap: 6px; justify-content: flex-end; min-inline-size: 9.5em; }
+.aq-row__none { color: var(--muted); font-size: var(--text-caption); grid-column: 1 / -1; }
+.aq-weather { padding-inline: var(--space-4); }
+.aq-weather dl { display: grid; gap: var(--space-3); grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; }
+.aq-weather dt { color: var(--muted); font-size: var(--text-caption); }
+.aq-weather dd { font-variant-numeric: tabular-nums; font-weight: 600; margin: 0; }
+/* Limits, days over the guideline and the strip of areas, after the chart. */
+.aq-norms { margin-block-start: var(--space-4); }
+.aq-norms__grid { display: grid; gap: var(--space-4); }
+@media (min-width: 720px) { .aq-norms__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.aq-norm__name { font-size: var(--text-compact); margin: 0 0 2px; }
+.aq-norm__name b { font-size: 1.125rem; font-variant-numeric: tabular-nums; }
+.aq-norm__svg, .aq-rank__svg { block-size: auto; display: block; inline-size: 100%; max-inline-size: 440px; overflow: visible; }
+.aq-share { margin-block-start: var(--space-6); }
+.aq-share__n { margin: 0 0 4px; }
+.aq-share__svg { block-size: 12px; display: block; inline-size: 100%; max-inline-size: 440px; }
+.aq-share .area-who-days { color: var(--fg-2); font-size: var(--text-compact); }
+.aq-rank { margin-block: var(--space-3); }
+.aq-track { fill: var(--surface-2); stroke: var(--border); }
+.aq-fill { fill: var(--accent); }
+.aq-limit { stroke: var(--fg); stroke-width: 2; }
+.aq-dot { fill: var(--muted); opacity: .6; stroke: var(--surface); stroke-width: 1; }
+.aq-dot--me { fill: var(--accent); opacity: 1; stroke-width: 2; }
 /* Today and tomorrow. */
-.aq-outlook { margin-block-start: var(--section-gap); }
+.aq-outlook { margin-block: var(--section-gap) var(--space-4); }
+.readouts__title { margin: 0 0 var(--space-2); font-size: var(--text-h2); font-weight: var(--weight-body); line-height: 1.25; }
 .aq-outlook__grid { display: grid; gap: var(--space-4); }
 .aq-dust { color: var(--fg); margin: 0 0 var(--space-3); max-inline-size: var(--prose-measure); }
 .aq-hours__svg { block-size: auto; display: block; inline-size: 100%; max-inline-size: 440px; overflow: visible; }
@@ -2116,7 +2162,7 @@ body:has(.map:fullscreen, .map--faux-full, .map-sensor-sheet) .back-to-top { dis
   .frame:has(> .page-head:not(.page-head--compact)) > .map-shell,
   .frame:has(> .page-head:not(.page-head--compact)) > .scroll-cue,
   .frame:has(> .page-head:not(.page-head--compact)) > #below-map,
-  .frame:has(> .page-head:not(.page-head--compact)) > .area-now-block,
+  .frame:has(> .page-head:not(.page-head--compact)) > .aq-outlook,
   .frame:has(> .page-head:not(.page-head--compact)) > .area-rest,
   .frame:has(> .page-head:not(.page-head--compact)) > [id$="-alt"],
   .frame:has(> .page-head:not(.page-head--compact)) > .weather-warnings,
@@ -2605,8 +2651,7 @@ li:has(> .combobox__group) + li:has(> .combobox__group) { border-block-start: 1p
 .sea-chart__toggle:hover { background: var(--surface); }
 .sea-chart__toggle:focus-visible { box-shadow: var(--focus-ring); }
 
-/* Area page sections: Сега above the map, sensors section after the chart. */
-.area-now-section { margin-block-start: var(--section-gap); }
+/* Area page: sensors section after the chart. */
 .area-sensors-sec { margin-block-start: var(--section-gap); }
 .area-sensors-sec > h2 { margin: 0 0 var(--space-2); font-size: var(--text-h2); font-weight: var(--weight-body); line-height: 1.25; }
 .sensors-h3 { margin: 0; font-size: var(--text-h3); font-weight: var(--weight-emphasis); line-height: 1.25; }

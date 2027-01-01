@@ -70,16 +70,6 @@ func TestSpokenUnitsAttrMapsSymbolToWords(t *testing.T) {
 	}
 }
 
-func TestReadoutCellCarriesTheSpokenUnit(t *testing.T) {
-	got := areaReadoutsFor(t, "en", area("oblast", 111, map[string]float64{"P2": 3.2, "temperature": 14.0}))
-	if got[0].UnitSpoken != "micrograms per cubic metre" {
-		t.Errorf("PM2.5 cell spoken unit = %q", got[0].UnitSpoken)
-	}
-	if got[1].UnitSpoken != "degrees Celsius" {
-		t.Errorf("temperature cell spoken unit = %q", got[1].UnitSpoken)
-	}
-}
-
 func homePageData(t *testing.T, lang string) PageData {
 	t.Helper()
 	at := time.Date(2026, 9, 27, 12, 0, 0, 0, time.UTC)

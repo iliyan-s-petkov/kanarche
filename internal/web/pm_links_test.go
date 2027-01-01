@@ -26,7 +26,7 @@ func TestAreaStationTableHeadersLinkToPMPages(t *testing.T) {
 	}
 }
 
-// The 24 hour comparison on a city page links each PM label once, in its first sentence.
+// The 24 hour comparison on a city page links each PM label once, above its bar.
 func TestAreaCompareLinksPMLabels(t *testing.T) {
 	rr := renderer(t, compareFixture(t, time.Now()))
 	for path, want := range map[string][]string{
@@ -34,11 +34,11 @@ func TestAreaCompareLinksPMLabels(t *testing.T) {
 		"/en/area/plovdiv": {pmAnchor("/en/pm25", "PM2.5"), pmAnchor("/en/pm10", "PM10")},
 	} {
 		body := fetch(t, rr, path).Body.String()
-		i := strings.Index(body, `<div class="area-compare">`)
+		i := strings.Index(body, `<section class="aq-norms"`)
 		if i < 0 {
 			t.Fatalf("%s: no comparison block", path)
 		}
-		block := body[i : i+strings.Index(body[i:], "</div>")]
+		block := body[i : i+strings.Index(body[i:], "</section>")]
 		for _, w := range want {
 			if got := strings.Count(block, w); got != 1 {
 				t.Errorf("%s: %q appears %d times in the comparison, want 1", path, w, got)

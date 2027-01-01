@@ -396,33 +396,26 @@
      data-t-dir-w="{{.T "nearby.dir.w"}}"
      data-t-dir-nw="{{.T "nearby.dir.nw"}}"></div>{{end}}
 
-{{/* The figures strip, given a []Readout. Shared because the home page and an
-     area page draw the same cells from different sums, and a second copy of
-     this markup is how the two start rendering differently. A card is its
+{{/* The figures strip, given a []Readout. A card is its
      figure, the health class word and a bar in the class colour; a figure with
-     no health band gets neither. The home cards keep a tier line (DESIGN.md
-     §9.1), the area cards do not because the section sub-line says it once.
-     A card with a Heading starts a new group: an H3 and its own grid. */}}
-{{define "readouts"}}{{range readoutGroups .}}{{with (index . 0).Heading}}<h3 class="readouts__heading">{{.}}</h3>
-{{end}}<div class="readouts">
+     no health band gets neither. The cards keep a tier line (DESIGN.md
+     §9.1). */}}
+{{define "readouts"}}<div class="readouts">
 {{range .}}{{$spoken := .UnitSpoken}}  <div class="readout card">
     <span class="readout__label">{{with readoutMetric .Label}}<span class="readout__metric">{{.}} · </span>{{end}}{{readoutRest .Label}}</span>
     <span class="readout__value">{{.Value}}{{with .Unit}} <span class="readout__unit"{{if $spoken}} aria-hidden="true"{{end}}>{{.}}</span>{{end}}{{with .UnitSpoken}}<span class="visually-hidden"> {{.}}</span>{{end}}</span>
 {{with .Band}}    <span class="readout__band">{{.}}</span>
-{{end}}{{with .Source}}    <span class="readout__official">{{.}}</span>
-{{end}}{{with .Official}}    <span class="readout__official">{{.}}</span>
 {{end}}{{if .Tier}}    <span class="readout__tier">{{.Tier}}</span>
 {{end}}{{with .BandColour}}    {{/* SVG presentation attribute, not an inline style: style-src is 'self' with no 'unsafe-inline', so a style attribute would be dropped and the bar would never paint. */}}<svg class="readout__bar" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="1" height="1" fill="{{.}}"></rect></svg>
 {{end}}  </div>
 {{end}}</div>
-{{end}}{{end}}
+{{end}}
 
 {{/* The strip plus the island that swaps it while a sensor is open, given the
      page. The server's cells stay in the DOM and are hidden rather than
      replaced, so closing the sensor restores exactly what was rendered here
      instead of a second implementation's guess at it. */}}
 {{define "readouts-island"}}<div data-island="readouts"
-     data-sensor-row="{{if .SensorReadoutRow}}on{{else}}off{{end}}"
      data-metrics="{{.MetricsAttr}}"
      data-metric-labels="{{.MetricLabelsAttr}}"
      data-metric="{{.DefaultMetric}}"
@@ -446,7 +439,7 @@
      data-t-band-poor="{{.T "band.poor"}}"
      data-t-band-very-poor="{{.T "band.very_poor"}}"
      data-t-band-extremely-poor="{{.T "band.extremely_poor"}}"
-  >{{with .StripReadouts}}{{template "readouts" .}}{{end}}</div>{{end}}
+  >{{with .Readouts}}{{template "readouts" .}}{{end}}</div>{{end}}
 
 {{/* The "more below" strip under the map; web/src/lib/scrollcue.js scrolls to #below-map. */}}
 {{define "scrollCue"}}<a class="scroll-cue" href="#below-map" aria-label="{{.T "map.more_below"}}"><svg viewBox="0 0 16 18" width="14" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2"><path class="scroll-cue__chevron" d="M3 3l5 4.5L13 3"/><path class="scroll-cue__chevron" d="M3 9l5 4.5L13 9"/></svg></a>{{end}}

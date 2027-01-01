@@ -3,6 +3,7 @@ package web_test
 import (
 	"strings"
 	"testing"
+	"time"
 )
 
 // The sensor card is the kit's .place-host slot: a card under the map, in the
@@ -43,43 +44,20 @@ func TestSensorPanelComesAfterTheMapAndItsFreshnessOverlay(t *testing.T) {
 // card), then how much over time (the chart), then the sensors. The card sits
 // right above the chart: with a sensor open the chart renders nothing and the
 // card is the view, so the two stay adjacent.
-func TestReadoutsComeBeforeTheMapAndTheChartComesLast(t *testing.T) {
+func TestPanelsComeBeforeTheMapAndTheChartAfterIt(t *testing.T) {
 	rr := renderer(t, rankingSnapshot())
 	body := fetch(t, rr, "/en/area/high").Body.String()
 
-	readoutAt := strings.Index(body, `data-island="readouts"`)
+	summaryAt := strings.Index(body, `class="area-summary `)
 	mapAt := strings.Index(body, `id="area-map"`)
 	panelAt := strings.Index(body, `class="place-host"`)
 	chartAt := strings.Index(body, `id="chart"`)
 
-	if mapAt < 0 || panelAt < 0 || chartAt < 0 || readoutAt < 0 {
-		t.Fatalf("the area page is missing one of its parts: readouts=%d map=%d panel=%d chart=%d", readoutAt, mapAt, panelAt, chartAt)
+	if mapAt < 0 || panelAt < 0 || chartAt < 0 || summaryAt < 0 {
+		t.Fatalf("the area page is missing one of its parts: summary=%d map=%d panel=%d chart=%d", summaryAt, mapAt, panelAt, chartAt)
 	}
-	if !(readoutAt < mapAt && mapAt < panelAt && panelAt < chartAt) {
-		t.Errorf("the area page order is wrong: readouts=%d map=%d panel=%d chart=%d", readoutAt, mapAt, panelAt, chartAt)
-	}
-}
-
-// The section order of the redesign: header, health, Now, map, history, sensors,
-// then the rest. Each is found by its heading id so a reordered template fails here.
-func TestAreaSectionsFollowTheDesignOrder(t *testing.T) {
-	rr := renderer(t, cardsSnapshot())
-	body := fetch(t, rr, "/en/area/pleven").Body.String()
-
-	ids := []string{`id="area-health-h"`, `id="area-now-h"`, `id="area-map-h"`, `id="chart"`, `id="sensors-h"`}
-	prev := -1
-	for _, id := range ids {
-		at := strings.Index(body, id)
-		if at < 0 {
-			t.Fatalf("the area page lost %s", id)
-		}
-		if at < prev {
-			t.Errorf("%s is out of order (at %d, previous section at %d)", id, at, prev)
-		}
-		prev = at
-	}
-	if at := strings.Index(body, `class="area-summary"`); at < 0 || at > strings.Index(body, `id="area-now-h"`) {
-		t.Error("the lead summary does not come before the Now section")
+	if !(summaryAt < mapAt && mapAt < panelAt && panelAt < chartAt) {
+		t.Errorf("the area page order is wrong: summary=%d map=%d panel=%d chart=%d", summaryAt, mapAt, panelAt, chartAt)
 	}
 }
 
@@ -90,8 +68,8 @@ func TestAreaSectionsAreLabelledWithHeadings(t *testing.T) {
 	body := fetch(t, rr, "/en/area/pleven").Body.String()
 
 	for _, want := range []string{
-		`<section class="area-now-section" aria-labelledby="area-now-h">`,
-		`<h2 id="area-now-h"`,
+		`<section class="aq-panel aq-pm" aria-labelledby="aq-pm-h">`,
+		`<h2 id="aq-pm-h"`,
 		`<section class="area-chart" aria-labelledby="chart-heading">`,
 		`<section class="area-sensors-sec" aria-labelledby="sensors-h">`,
 		`<h2 id="sensors-h">Sensors</h2>`,
@@ -119,7 +97,7 @@ func TestSensorPanelCarriesTheSourceInvalidFlagLabel(t *testing.T) {
 }
 
 // The no-coverage notice does NOT travel with the chart. It says why the page
-// has no numbers, so it belongs beside the readouts it explains — printed at
+// has no numbers, so it belongs beside the summary it explains — printed at
 // the foot it would arrive after the reader has already given up.
 func TestNoCoverageNoticeStaysAboveTheMap(t *testing.T) {
 	rr := renderer(t, fixture(t))
@@ -135,22 +113,24 @@ func TestNoCoverageNoticeStaysAboveTheMap(t *testing.T) {
 	}
 }
 
-// The readings strip comes before the map shell on desktop: the reader sees
-// how much first, then where. Phones lift the map above it with CSS order.
-func TestReadoutsStripComesBeforeTheMap(t *testing.T) {
-	rr := renderer(t, rankingSnapshot())
-	body := fetch(t, rr, "/en/area/high").Body.String()
-
-	mapAt := strings.Index(body, `id="area-map"`)
-	readoutAt := strings.Index(body, `data-island="readouts"`)
-
-	if mapAt < 0 {
-		t.Fatal("the area page lost its map")
+// The lower half reads chart, limits, days over the guideline, sensors, facts, year,
+// questions, and the links to other areas come last.
+func TestAreaSectionOrder(t *testing.T) {
+	snap := whoDaysFixture(t, whoDays(100, 12))
+	snap.GeneratedAt = time.Now()
+	for slug, meta := range snap.KnownSlugs {
+		meta.Day24Mean = map[string]float64{"P2": 18.26, "P1": 31.04}
+		meta.Values = map[string]float64{"P2": 18, "P1": 31}
+		snap.KnownSlugs[slug] = meta
 	}
-	if readoutAt < 0 {
-		t.Fatal("the area page lost its readouts strip")
-	}
-	if readoutAt > mapAt {
-		t.Errorf("the readouts strip comes after the map: readouts=%d map=%d", readoutAt, mapAt)
+	body := fetch(t, renderer(t, snap), "/area/plovdiv").Body.String()
+	last := -1
+	for _, part := range []string{`id="area-health-h"`, `class="aq-side"`, `id="area-map-h"`, `id="area-map"`, `class="area-chart"`, `class="aq-norms"`, `class="aq-share"`, `class="area-sensors-sec"`,
+		`class="area-facts"`, `class="area-season"`, `class="faq"`, `class="faq__more"`, `class="area-links"`} {
+		at := strings.Index(body, part)
+		if at < last || at < 0 {
+			t.Errorf("%s is missing or out of order: %d after %d", part, at, last)
+		}
+		last = at
 	}
 }

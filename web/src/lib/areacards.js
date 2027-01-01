@@ -92,7 +92,7 @@ const SOURCE_LABEL = {
   'sensor.community': 'sourceCommunity',
 }
 
-// areaSourceCards mirrors AreaReadouts' breakdown group: one card per row.
+// areaSourceCards is the breakdown by source: one card per row.
 // areaSourceStats owns the "is there a breakdown at all" decision, so a lone
 // row here is a network whose neighbour is silent on this metric.
 export function areaSourceCards(rows, { metricLabel, scale, lang, t }) {

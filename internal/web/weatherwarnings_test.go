@@ -67,7 +67,7 @@ func TestAreaPageHoldsAHiddenWarningsBoxForItsProvince(t *testing.T) {
 			t.Errorf("box lacks %s", w)
 		}
 	}
-	if head, summary := strings.Index(body, `<div class="page-head">`), strings.Index(body, `<div class="area-summary"`); head > at || at > summary {
+	if head, summary := strings.Index(body, `<div class="page-head">`), strings.Index(body, `<div class="area-summary `); head > at || at > summary {
 		t.Errorf("box at %d, want between the heading at %d and the summary at %d", at, head, summary)
 	}
 	if strings.Contains(fetch(t, rr, "/embed/area/sofia").Body.String(), "weather-warnings") {

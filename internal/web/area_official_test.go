@@ -1,6 +1,7 @@
 package web
 
 import (
+	"regexp"
 	"testing"
 
 	"kanarche.eu/internal/snapshot"
@@ -18,50 +19,30 @@ func officialArea() AreaRow {
 	return a
 }
 
-func cardFor(t *testing.T, lang string, a AreaRow, metric string) Readout {
-	t.Helper()
-	label := areaPage(t, lang, a).T("metric." + metric)
-	for _, c := range areaReadoutsFor(t, lang, a) {
-		if c.Label == label {
-			return c
+func TestOfficialLine(t *testing.T) {
+	citizenOnly := area("city", 5, map[string]float64{"P2": 12.4})
+	citizenOnly.HeadlineSources = map[string]string{"P2": "community"}
+	citizenOnly.BySource = map[string]snapshot.SourceEntry{"sensor_community": {N: 5, Values: map[string]float64{"P2": 12.4}}}
+	unknown := officialArea()
+	unknown.HeadlineSources = nil
+
+	for _, c := range []struct {
+		name, lang, metric string
+		area               AreaRow
+		want               string
+	}{
+		{"beside a citizen figure", "en", "P2", officialArea(), "ИАОС stations: 18.0 µg/m³"},
+		{"in Bulgarian", "bg", "P2", officialArea(), "Станции на ИАОС: 18,0 µg/m³"},
+		{"official fallback", "en", "P1", officialArea(), "ИАОС stations"},
+		{"citizens only", "en", "P2", citizenOnly, ""},
+		{"unknown source", "en", "P2", unknown, ""},
+	} {
+		got := areaPage(t, c.lang, c.area).officialLine(c.area, c.metric)
+		if got = spokenRE.ReplaceAllString(got, ""); got != c.want {
+			t.Errorf("%s: %q, want %q", c.name, got, c.want)
 		}
 	}
-	t.Fatalf("no card for %s", metric)
-	return Readout{}
 }
 
-func TestOfficialRowUnderCitizenHeadline(t *testing.T) {
-	c := cardFor(t, "en", officialArea(), "P2")
-	if c.Official != "ИАОС stations: 18.0 µg/m³" || c.Source != "" {
-		t.Errorf("Official=%q Source=%q", c.Official, c.Source)
-	}
-	if bg := cardFor(t, "bg", officialArea(), "P2"); bg.Official != "Станции на ИАОС: 18,0 µg/m³" {
-		t.Errorf("bg Official=%q", bg.Official)
-	}
-}
-
-func TestEEAFallbackLabelsTheCardAndDropsTheRow(t *testing.T) {
-	c := cardFor(t, "en", officialArea(), "P1")
-	if c.Source != "ИАОС stations" || c.Official != "" {
-		t.Errorf("Source=%q Official=%q", c.Source, c.Official)
-	}
-}
-
-func TestCitizenOnlyAreaHasNeitherLabelNorRow(t *testing.T) {
-	a := area("city", 5, map[string]float64{"P2": 12.4})
-	a.HeadlineSources = map[string]string{"P2": "community"}
-	a.BySource = map[string]snapshot.SourceEntry{"sensor_community": {N: 5, Values: map[string]float64{"P2": 12.4}}}
-	c := cardFor(t, "en", a, "P2")
-	if c.Source != "" || c.Official != "" {
-		t.Errorf("Source=%q Official=%q", c.Source, c.Official)
-	}
-}
-
-func TestUnknownHeadlineSourceGetsNoOfficialRow(t *testing.T) {
-	a := officialArea()
-	a.HeadlineSources = nil
-	c := cardFor(t, "en", a, "P2")
-	if c.Official != "" || c.Source != "" {
-		t.Errorf("Official=%q Source=%q", c.Official, c.Source)
-	}
-}
+// spokenRE is what a sighted reader does not see: the spoken unit and the tags.
+var spokenRE = regexp.MustCompile(`<span class="visually-hidden">[^<]*</span>|<[^>]*>`)

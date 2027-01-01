@@ -92,8 +92,8 @@ export function createSideDock(frame, { closeLabel = '', moreLabel = '', moreSho
   const areaText = doc.createElement('span')
   area.appendChild(areaText)
   el.appendChild(area)
-  // The island only skips its sensor row on the area page, where the card says it all.
-  const figures = () => doc.querySelector('[data-island="readouts"]:not([data-sensor-row="off"])')
+  // The area page has no readouts island, there the card says it all.
+  const figures = () => doc.querySelector('[data-island="readouts"]')
 
   function paintArea(vs) {
     const lang = doc.documentElement.getAttribute('lang') || 'bg'

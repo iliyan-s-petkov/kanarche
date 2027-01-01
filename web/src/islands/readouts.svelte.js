@@ -4,9 +4,7 @@
 // server's cards below them, always. The lower row is never rebuilt in JS —
 // that would be a second implementation of numbers the page already carries,
 // free to drift from them — and closing the panel only has to drop the row
-// above it. The top row is server-gated: `data-sensor-row="off"` (the area
-// page) skips it entirely, since that page's strip and sensor card already
-// state what it would restate.
+// above it.
 import { mount as mountComponent, unmount } from 'svelte'
 import Readouts from '../components/Readouts.svelte'
 import { areaStats, areaSourceStats, areaName } from '../lib/areastats.js'
@@ -20,7 +18,6 @@ export { areaName }
 
 export function mount(el, doc = document) {
   const d = el.dataset
-  if (d.sensorRow === 'off') return () => {}
   const lang = doc.documentElement.getAttribute('lang') || 'bg'
   const metrics = parseMetricList(d.metrics)
   const labels = zipLabels(metrics, parseMetricList(d.metricLabels))
