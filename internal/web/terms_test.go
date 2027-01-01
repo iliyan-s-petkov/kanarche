@@ -105,11 +105,11 @@ func TestAreaSummaryShowsIndicativeHint(t *testing.T) {
 	rr := renderer(t, areaPageFixture(t))
 	for path, want := range map[string]string{"/area/sofia": areaHintBG, "/en/area/sofia": areaHintEN} {
 		body := fetch(t, rr, path).Body.String()
-		start := strings.Index(body, `class="area-summary"`)
+		start := strings.Index(body, `class="area-summary `)
 		if start < 0 {
 			t.Fatalf("%s has no area summary", path)
 		}
-		end := strings.Index(body[start:], `class="area-now-block"`)
+		end := strings.Index(body[start:], `id="area-map"`)
 		if end < 0 || !strings.Contains(body[start:start+end], want) {
 			t.Errorf("%s area summary lacks %q", path, want)
 		}

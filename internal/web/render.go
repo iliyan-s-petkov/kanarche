@@ -239,6 +239,8 @@ type PageData struct {
 	// AreaCompareHTML and AreaSeasonHTML are the city-only limit comparison and season paragraph.
 	AreaCompareHTML template.HTML
 	AreaSeasonHTML  template.HTML
+	// AreaPanelsHTML is the PM10, gas and weather column beside the hero, empty without values.
+	AreaPanelsHTML template.HTML
 	// AreaWHODaysHTML is the year of days over the WHO guideline, empty under minWHODays.
 	AreaWHODaysHTML template.HTML
 	// AreaYearProfileHTML is the 12 month profile section, empty without a profile.
@@ -499,16 +501,6 @@ type Readout struct {
 	// count, so no bar claims a class that no index publishes.
 	Band       string
 	BandColour string
-	// Weather puts the card in the weather group, and Heading, on the first
-	// card of a group only, names that group for the H3 above it.
-	Weather bool
-	Heading string
-	// Source names the official stations when the figure is their median
-	// because no citizen sensor reports the metric. Official is the secondary
-	// line "<official stations>: <value> <unit>" under a citizen figure. At
-	// most one of the two is set.
-	Source   string
-	Official string
 }
 
 // readoutMetricSep joins a metric name to the rest of a Readout's Label (see
@@ -517,7 +509,6 @@ const readoutMetricSep = " · "
 
 // templateFuncs are helpers available to every page template.
 var templateFuncs = template.FuncMap{
-	"readoutGroups": readoutGroups,
 	// readoutMetric and readoutRest split a Readout's Label back into its
 	// metric prefix and the rest, so the template can wrap the prefix in its
 	// own span without a new field on Readout or a second copy of the i18n
@@ -612,91 +603,6 @@ func (p PageData) Readouts() []Readout {
 	}
 }
 
-// StripReadouts is whichever set the page in hand draws, so the one island
-// wrapper in base.gohtml serves both without either template naming the other's
-// field.
-func (p PageData) StripReadouts() []Readout {
-	if p.Area != nil {
-		return p.AreaReadouts()
-	}
-	return p.Readouts()
-}
-
-// SensorReadoutRow reports whether the readouts island should also mount its
-// own client-side row for the open sensor. False on an area page: its strip
-// already states the area's medians and the sensor card already states the
-// open sensor's readings, so the row would restate both. True everywhere else
-// the readouts-island partial appears, including the index page, where the
-// strip is national rather than area-scoped and the row is additive.
-func (p PageData) SensorReadoutRow() bool {
-	return p.Area == nil
-}
-
-// weatherMetrics are the metrics the Weather group holds: the meteo scale tables.
-// Everything else the area reports is a pollutant, noise included.
-var weatherMetrics = map[string]bool{"temperature": true, "humidity": true, "pressure": true}
-
-// AreaReadouts is the card grid at the top of one area's page: one card per
-// metric the area actually reports, pollutants first and weather second.
-//
-// One card per metric the area reports, rather than a fixed set: which
-// instruments an area carries is a property of the area, and an empty card
-// would claim the site looked and found the air unmeasurable when no sensor
-// there carries that instrument. The cards follow the site's canonical metric
-// order so the page is byte-identical between two requests, with the default
-// metric first. The hero states the default metric when it has a value, so it
-// gets no card then.
-//
-// Nil for an uncovered area. It publishes no average at all, and the page
-// already says so in a sentence; cards beside that notice would contradict it.
-func (p PageData) AreaReadouts() []Readout {
-	if p.Area == nil || !p.Area.Covered {
-		return nil
-	}
-
-	var pollutants, weather []Readout
-	cell := func(m string) {
-		v, ok := p.Area.Values[m]
-		if !ok {
-			return
-		}
-		c := Readout{
-			Label:      p.T("metric." + m),
-			Value:      formatValue(v, p.Lang),
-			Unit:       p.T("unit." + m),
-			UnitSpoken: p.readoutUnitSpoken(m),
-			Weather:    weatherMetrics[m],
-		}
-		c.band(p, m, v)
-		c.officialSource(p, m)
-		if c.Weather {
-			weather = append(weather, c)
-		} else {
-			pollutants = append(pollutants, c)
-		}
-	}
-
-	// The default metric leads, then the rest in canonical order. Canonical
-	// order is alphabetical, which would put PM10 in the first card while the
-	// chart, the map and the province list on the same site show PM2.5.
-	if !p.Area.HasValue {
-		cell(p.DefaultMetric)
-	}
-	for _, m := range p.Metrics {
-		if m != p.DefaultMetric {
-			cell(m)
-		}
-	}
-
-	if len(pollutants) > 0 {
-		pollutants[0].Heading = p.T("area.heading.pollutants")
-	}
-	if len(weather) > 0 {
-		weather[0].Heading = p.T("area.heading.weather")
-	}
-	return append(pollutants, weather...)
-}
-
 // headlineSourceOf says whose median the area's figure for metric m is.
 func (r AreaRow) headlineSourceOf(m string) string {
 	if s, ok := r.HeadlineSources[m]; ok {
@@ -705,18 +611,24 @@ func (r AreaRow) headlineSourceOf(m string) string {
 	return r.HeadlineSource
 }
 
-// officialSource marks the card for metric m. A fallback figure is labelled as
-// the official stations'. A citizen figure gets the official median beneath it
-// when the area has one, and an area without an official station gets nothing.
-func (c *Readout) officialSource(p PageData, m string) {
-	name := p.T("source.name.eea")
-	if p.Area.headlineSourceOf(m) == "eea" {
-		c.Source = name
-		return
+// officialValue is the official stations' median of m when the area's own figure
+// for it is the citizen median.
+func (r AreaRow) officialValue(m string) (float64, bool) {
+	v, ok := r.BySource["eea"].Values[m]
+	return v, ok && r.headlineSourceOf(m) == "community"
+}
+
+// officialLine names the official stations when the figure for m is their median, or
+// adds their median to a citizen figure. An area without an official station gets "".
+func (p PageData) officialLine(row AreaRow, m string) string {
+	name := htmlEscape(p.T("source.name.eea"))
+	if row.headlineSourceOf(m) == "eea" {
+		return name
 	}
-	if v, ok := p.Area.BySource["eea"].Values[m]; ok && p.Area.headlineSourceOf(m) == "community" {
-		c.Official = name + ": " + formatValue(v, p.Lang) + " " + p.T("unit."+m)
+	if v, ok := row.officialValue(m); ok {
+		return name + ": " + htmlEscape(formatValue(v, p.Lang)) + " " + p.unitMarkup(m)
 	}
+	return ""
 }
 
 // Citizens is the sensor count behind the citizen median.
@@ -729,19 +641,6 @@ func (a AreaRow) MedianCount(source string) int {
 		return c
 	}
 	return min(a.Official, a.SensorCount)
-}
-
-// readoutGroups splits cards at each one that carries a Heading, so the template
-// draws one grid per group with its H3 above it. A strip with no headings is one group.
-func readoutGroups(cards []Readout) [][]Readout {
-	var groups [][]Readout
-	for _, c := range cards {
-		if c.Heading != "" || len(groups) == 0 {
-			groups = append(groups, nil)
-		}
-		groups[len(groups)-1] = append(groups[len(groups)-1], c)
-	}
-	return groups
 }
 
 // silentReadout states the silent count against every province there is: 9 of
@@ -992,7 +891,7 @@ func (p PageData) PeriodShortLabelsAttr() string { return strings.Join(p.PeriodS
 // areaMeasuredMetrics is the metric keys the chart offers for this one area:
 // the default metric first if this area measures it, then whichever of the
 // rest this area actually reports, in canonical order — the same rule
-// AreaReadouts cells by, including the default: a menu entry that cannot
+// the panels use, including the default: a menu entry that cannot
 // plot is worse than one fewer entry. Kept separate from
 // Metrics/MetricLabels/MetricUnits above, which are the site's whole
 // vocabulary (what the top switcher and the map offer) — a metric this area

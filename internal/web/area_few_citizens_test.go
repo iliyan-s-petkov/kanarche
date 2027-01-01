@@ -40,7 +40,14 @@ func TestAreaPageWithoutPM25FromOneCitizenSensor(t *testing.T) {
 		if !strings.Contains(body, `<p class="area-now">`+want.none+`</p>`) {
 			t.Errorf("%s: now sentence is not %q", path, want.none)
 		}
-		for _, bad := range []string{want.wrong, want.value, `class="aq-aqi"`, `class="chip"`, `class="aq-needle"`, "NaN", "&lt;nil&gt;", ": null"} {
+		// The official PM10 has a class of its own beside the hero, the hero has none.
+		hero := body[strings.Index(body, `class="area-summary `):strings.Index(body, `class="aq-side"`)]
+		for _, bad := range []string{`class="aq-aqi"`, `class="chip"`, `class="aq-needle"`} {
+			if strings.Contains(hero, bad) {
+				t.Errorf("%s: hero contains %q", path, bad)
+			}
+		}
+		for _, bad := range []string{want.wrong, want.value, "NaN", "&lt;nil&gt;", ": null"} {
 			if strings.Contains(body, bad) {
 				t.Errorf("%s: page contains %q", path, bad)
 			}

@@ -231,6 +231,7 @@ func (rr *Renderer) handleArea(w http.ResponseWriter, r *http.Request) {
 	data.AreaNowHTML = data.areaHeroHTML(row)
 	data.AreaDayHTML = data.areaDayHTML(row)
 	data.AreaHealthHTML = data.areaHealthHTML(row)
+	data.AreaPanelsHTML = data.areaPanelsHTML(row)
 	if cityLike(row.Kind) {
 		data.AreaCompareHTML = data.areaCompareHTML(row)
 		data.AreaSeasonHTML = data.areaSeasonHTML()

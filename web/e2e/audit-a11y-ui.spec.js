@@ -156,6 +156,10 @@ test.describe('U01: the open attribution card overlaps nothing', () => {
         await page.setViewportSize({ width: 390, height: 844 })
         await page.goto(lang)
         await page.waitForSelector('.maplibregl-ctrl-attrib')
+        // The map's load handler strips compact-show; a click before it is undone.
+        await mapSettled(page)
+        await page.waitForFunction(() => document.querySelector('[data-island="map"]').__map.loaded())
+        await expect(page.locator('.maplibregl-ctrl-attrib')).not.toHaveClass(/maplibregl-compact-show/)
         await page.locator('.maplibregl-ctrl-attrib-button').click()
         await expect(page.locator('.maplibregl-ctrl-attrib')).toHaveClass(/maplibregl-compact-show/)
         const rects = await page.evaluate(() => {

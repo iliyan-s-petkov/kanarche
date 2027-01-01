@@ -1,6 +1,7 @@
 package web
 
 import (
+	"html/template"
 	"sort"
 	"strconv"
 	"strings"
@@ -30,6 +31,8 @@ type AreaFacts struct {
 	Place   string
 	Network string
 	Rank    string
+	// RankHTML draws Rank: one dot per area on a shared axis.
+	RankHTML template.HTML
 	// Density and Nearby come from the snapshot only and are not part of the FAQ.
 	Density string
 	Nearby  string
@@ -126,6 +129,7 @@ func (rr *Renderer) areaFacts(p PageData, meta snapshot.AreaMeta, snap *snapshot
 	f.Density = p.densityFact(meta, snap)
 	f.Nearby = rr.nearbyFact(p, meta, snap)
 	if f.Rank != "" {
+		f.RankHTML = rr.rankStripHTML(p, meta, snap)
 		f.kindPlain = p.factText(districtKey("area.facts.kind_plain."+meta.Kind, p.Area.DistrictCity))
 	}
 	return f

@@ -113,15 +113,6 @@ func TestWHODaysOnEveryKind(t *testing.T) {
 	}
 }
 
-func TestWHODaysAfterSeasonOnCityPages(t *testing.T) {
-	rr := renderer(t, whoDaysFixture(t, whoDays(100, 12)))
-	body := fetch(t, rr, "/area/plovdiv").Body.String()
-	season, who := strings.Index(body, `class="area-season"`), strings.Index(body, `class="area-who-days"`)
-	if season < 0 || who < season {
-		t.Errorf("season at %d, who days at %d", season, who)
-	}
-}
-
 func TestWHODaysAbsentWithoutSummary(t *testing.T) {
 	rr := renderer(t, areaPageFixture(t))
 	if whoDaysBlock(fetch(t, rr, "/area/plovdiv").Body.String()) != "" {

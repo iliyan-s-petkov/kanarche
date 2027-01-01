@@ -451,34 +451,16 @@ func (p PageData) normHTML(r snapshot.StationReading, metric string) template.HT
 	if !ok {
 		return ""
 	}
-	who, eu := float64(whoDay10), float64(euDay10)
+	who, eu := whoDay10, euDay10
 	if metric == "P2" {
-		who, eu = float64(whoDay25), float64(euDay25)
+		who, eu = whoDay25, euDay25
 	}
-	const left, width = 4.0, 332.0
-	top := max(max(who, eu)*1.25, mean)
-	pos := func(v float64) float64 { return left + clamp(v/top, 0, 1)*width }
-
 	name, value := p.T("metric."+metric), formatValue(mean, p.Lang)
-	fill := strings.NewReplacer("{value}", value, "{metric}", name, "{limit}", edgeText(who))
+	fill := strings.NewReplacer("{value}", value, "{metric}", name, "{limit}", strconv.Itoa(who))
 	text := htmlEscape(fill.Replace(p.T("station.mean24")) + " " + fill.Replace(p.T("station.who")))
 
-	var b strings.Builder
-	fmt.Fprintf(&b, `<div class="aq-norm"><p class="aq-norm__name">%s <b>%s</b> <span class="aq-row__unit">%s</span></p>`, htmlEscape(name), value, p.unitMarkup(metric))
-	fmt.Fprintf(&b, `<svg class="aq-norm__svg" viewBox="0 0 340 46" role="img" aria-label="%s"><rect class="aq-track" x="4" y="24" width="332" height="10" rx="2"/><rect class="aq-fill" x="4" y="24" width="%.1f" height="10" rx="2"/>`,
-		text, max(0, pos(mean)-left))
-	limit := func(v float64, key string) {
-		fmt.Fprintf(&b, `<path class="aq-limit" d="M%.1f 18V40"/><text class="aq-tick" x="%.1f" y="12" text-anchor="middle">%s %s</text>`,
-			pos(v), pos(v), htmlEscape(p.T(key)), edgeText(v))
-	}
-	if who == eu {
-		limit(who, "area.norms.both")
-	} else {
-		limit(who, "area.norms.who")
-		limit(eu, "area.norms.eu")
-	}
-	b.WriteString(`</svg><p class="aq-small">` + text + `</p></div>`)
-	return template.HTML(b.String())
+	return template.HTML(`<div class="aq-norm"><p class="aq-norm__name">` + htmlEscape(name) + ` <b>` + value + `</b> <span class="aq-row__unit">` + p.unitMarkup(metric) + `</span></p>` +
+		p.normSVG(mean, who, eu, `role="img" aria-label="`+text+`"`) + `<p class="aq-small">` + text + `</p></div>`)
 }
 
 // stationChart lists the metrics the chart can draw, each from its own device, the one shown on top first.

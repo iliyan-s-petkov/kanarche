@@ -76,7 +76,6 @@ function page({ docked = false, readouts = false, follow = true } = {}) {
   if (readouts) {
     const island = document.createElement('div')
     island.dataset.island = 'readouts'
-    island.dataset.sensorRow = 'on'
     island.id = 'readouts-under-map'
     document.body.appendChild(island)
   }
@@ -840,14 +839,6 @@ describe('the panel area line', () => {
 
   it('is hidden where the page has no area figures under the map', async () => {
     await open({ readouts: false })
-    expect(line().hidden).toBe(true)
-  })
-
-  it('is hidden when the readouts island skips the sensor row', async () => {
-    await open()
-    document.querySelector('[data-island="readouts"]').dataset.sensorRow = 'off'
-    ctx.vs.openSensor(102)
-    await settle()
     expect(line().hidden).toBe(true)
   })
 

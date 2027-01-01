@@ -53,6 +53,45 @@ func scalePos(bands []api.Band, value float64) float64 {
 	return 1
 }
 
+// scaleMark is one needle on a scale. class is added to the needle's own class.
+type scaleMark struct {
+	value float64
+	class string
+}
+
+// scaleSVG is the coloured bar of a scale with its needles, the last one on top.
+func scaleSVG(bands []api.Band, attrs string, marks ...scaleMark) string {
+	const w = 600.0
+	seg := w / float64(len(bands))
+	var b strings.Builder
+	b.WriteString(`<svg class="aq-scale__bar" viewBox="0 0 600 24" preserveAspectRatio="none" ` + attrs + `>`)
+	for i, band := range bands {
+		fmt.Fprintf(&b, `<rect class="aq-seg" x="%.1f" y="7" width="%.1f" height="10" fill="%s"/>`, float64(i)*seg+2, seg-4, band.Colour)
+	}
+	for _, m := range marks {
+		// Kept 4 units inside, so the needle is whole at both ends.
+		x := clamp(scalePos(bands, m.value)*w, 4, w-4)
+		fmt.Fprintf(&b, `<path class="aq-needle-halo" d="M%.1f 0V24"/><path class="aq-needle%s" d="M%.1f 0V24"/>`, x, m.class, x)
+	}
+	return b.String() + `</svg>`
+}
+
+// scaleEdges are the numbers between the segments of a scale.
+func scaleEdges(bands []api.Band) string {
+	var b strings.Builder
+	for _, band := range bands {
+		edge := ""
+		if band.Upper != nil {
+			edge = edgeText(*band.Upper)
+		}
+		b.WriteString(`<li><span>` + edge + `</span></li>`)
+	}
+	return `<ol class="aq-scale__edges" aria-hidden="true">` + b.String() + `</ol>`
+}
+
+// svgHidden is for a drawing whose facts are printed as text beside it.
+const svgHidden = `aria-hidden="true" focusable="false"`
+
 // scaleHTML is the index scale with its edge numbers and band names. Without a
 // needle it states no value, so it is hidden from screen readers.
 func (p PageData) scaleHTML(metric string, value float64, needle bool) template.HTML {
@@ -61,47 +100,26 @@ func (p PageData) scaleHTML(metric string, value float64, needle bool) template.
 		return ""
 	}
 	class := bandClass(metric, value)
-	var edges, names strings.Builder
+	var names strings.Builder
 	for i, band := range bands {
-		edge := ""
-		if band.Upper != nil {
-			edge = edgeText(*band.Upper)
-		}
-		edges.WriteString(`<li><span>` + edge + `</span></li>`)
 		on := ""
 		if needle && i == class {
 			on = ` class="is-on"`
 		}
 		names.WriteString(`<li` + on + `>` + htmlEscape(p.T("band."+bandLabelKeys[band.Label])) + `</li>`)
 	}
-	return template.HTML(`<div class="aq-scale">` + p.scaleBar(metric, value, needle) +
-		`<ol class="aq-scale__edges" aria-hidden="true">` + edges.String() +
-		`</ol><ol class="aq-scale__names" aria-hidden="true">` + names.String() + `</ol></div>`)
+	return template.HTML(`<div class="aq-scale">` + p.scaleBar(metric, value, needle) + scaleEdges(bands) +
+		`<ol class="aq-scale__names" aria-hidden="true">` + names.String() + `</ol></div>`)
 }
 
 // scaleBar is the coloured bar of scaleHTML on its own.
 func (p PageData) scaleBar(metric string, value float64, needle bool) string {
-	const w = 600.0
 	bands := eaqiBands(metric)
-	seg := w / float64(len(bands))
-	var b strings.Builder
-	b.WriteString(`<svg class="aq-scale__bar" viewBox="0 0 600 24" preserveAspectRatio="none" `)
-	if needle {
-		alt := p.T("metric."+metric) + " " + formatValue(value, p.Lang) + " " + p.SpokenUnit(metric) + ", " + p.T("band."+bandLabel(metric, value))
-		b.WriteString(`role="img" aria-label="` + htmlEscape(alt) + `">`)
-	} else {
-		b.WriteString(`aria-hidden="true" focusable="false">`)
+	if !needle {
+		return scaleSVG(bands, svgHidden)
 	}
-	for i, band := range bands {
-		fmt.Fprintf(&b, `<rect class="aq-seg" x="%.1f" y="7" width="%.1f" height="10" fill="%s"/>`, float64(i)*seg+2, seg-4, band.Colour)
-	}
-	if needle {
-		// Kept 4 units inside, so the needle is whole at both ends.
-		x := clamp(scalePos(bands, value)*w, 4, w-4)
-		fmt.Fprintf(&b, `<path class="aq-needle-halo" d="M%.1f 0V24"/><path class="aq-needle" d="M%.1f 0V24"/>`, x, x)
-	}
-	b.WriteString(`</svg>`)
-	return b.String()
+	alt := p.T("metric."+metric) + " " + formatValue(value, p.Lang) + " " + p.SpokenUnit(metric) + ", " + p.T("band."+bandLabel(metric, value))
+	return scaleSVG(bands, `role="img" aria-label="`+htmlEscape(alt)+`"`, scaleMark{value: value})
 }
 
 // The chart box in SVG units. The strip of band colours is left of dayX0.

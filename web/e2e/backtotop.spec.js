@@ -173,9 +173,10 @@ test('393x873: an open sensor sheet hides the button even when scrolled past the
   await ctx.close()
 })
 
-test('393x873: below the map exactly one floating up button shows, and it returns to the map', async ({ browser }) => {
+test('393x873: below the map exactly one floating up button shows, and it returns to the top', async ({ browser }) => {
   const ctx = await browser.newContext(VIEWPORTS[1].opts)
-  for (const path of ['/', '/en/area/sofia']) {
+  // The area page opens with its current value, and the map comes after the panels.
+  for (const [path, first] of [['/', '.map-shell'], ['/en/area/sofia', '.aq-hero']]) {
     const page = await ctx.newPage()
     await page.goto(path)
     await padPageFoot(page)
@@ -185,7 +186,7 @@ test('393x873: below the map exactly one floating up button shows, and it return
     await expect(page.locator('button[class*="back-to-"]:visible')).toHaveCount(1)
     await page.locator(BTN).click()
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
-    const top = await page.evaluate(() => document.querySelector('.map-shell').getBoundingClientRect().top)
+    const top = await page.evaluate((sel) => document.querySelector(sel).getBoundingClientRect().top, first)
     expect(top).toBeGreaterThanOrEqual(0)
     expect(top).toBeLessThan(873)
     await page.close()

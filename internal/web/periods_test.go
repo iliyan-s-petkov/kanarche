@@ -62,7 +62,7 @@ func TestPeriodShortLabelsCoverTheOneHourPeriod(t *testing.T) {
 //
 // "high" rather than "silent": the area-scoped metric list is gated on the
 // area actually measuring the metric (see areaMeasuredMetrics), same as
-// AreaReadouts gates its cells, and "silent" measures nothing. "high"
+// the panels gate their rows, and "silent" measures nothing. "high"
 // measures P2 the default metric, so it still pins all three heading parts.
 func TestChartIslandCarriesTheHeadingParts(t *testing.T) {
 	rr := renderer(t, rankingSnapshot())

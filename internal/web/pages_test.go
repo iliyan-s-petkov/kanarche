@@ -111,13 +111,8 @@ func TestHandWrittenStaticIsImmutableOnlyWhenStamped(t *testing.T) {
 	}
 }
 
-// The per-network breakdown this test used to cover was removed along with
-// areaSourceGroups; these two assertions describe behaviour that is still
-// current and isn't covered elsewhere against the full rendered body:
-//   - the blended headline figure, in the hero sentence
-//   - data-t-source-row-one, emitted unconditionally by the shared
-//     readouts-island partial, which still renders on the area page
-func TestAreaPageRendersTheBlendedHeadlineAndSourceRowAttribute(t *testing.T) {
+// The hero sentence prints the blended figure, not one network's.
+func TestAreaPageRendersTheBlendedHeadline(t *testing.T) {
 	snap := &snapshot.Snapshot{
 		GeneratedAt: time.Date(2026, 9, 20, 12, 0, 0, 0, time.UTC),
 		KnownSlugs: map[string]snapshot.AreaMeta{
@@ -142,9 +137,6 @@ func TestAreaPageRendersTheBlendedHeadlineAndSourceRowAttribute(t *testing.T) {
 
 	if !strings.Contains(body, `PM2.5 25.0 `) {
 		t.Error("rendered page does not contain the blended headline figure 25.0")
-	}
-	if !strings.Contains(body, `data-t-source-row-one="`) {
-		t.Error("rendered page does not carry the data-t-source-row-one attribute")
 	}
 }
 

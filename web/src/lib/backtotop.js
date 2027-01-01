@@ -4,11 +4,11 @@ export function createBackToTop({ doc = document, win = window, IO = win.Interse
   const target = doc.querySelector('.map-shell') ?? doc.querySelector('.back-to-top-sentinel')
   if (!btn || !target || !IO) return null
 
-  // The observed band is the lower half of the viewport; a target above it (bottom <= band top) shows the button.
-  // A hero map that never leaves the viewport still qualifies; a target below the fold does not.
+  // The observed band runs from mid-viewport down past the fold; a target above it (bottom <= band top) shows the button.
+  // The observer fires only on a change, so a map below the fold must count as inside for a jump over it to register.
   const observer = new IO(([entry]) => {
     btn.classList.toggle('back-to-top--visible', !entry.isIntersecting && entry.boundingClientRect.bottom <= entry.rootBounds.top)
-  }, { threshold: 0, rootMargin: '-50% 0px 0px 0px' })
+  }, { threshold: 0, rootMargin: '-50% 0px 1000000px 0px' })
   observer.observe(target)
 
   btn.addEventListener('click', () => {
