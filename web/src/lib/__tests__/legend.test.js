@@ -251,6 +251,24 @@ describe('renderLegend', () => {
     el.remove()
   })
 
+  it('gives a kept (i) the new title, name and handler, and drops it with the scale', () => {
+    const el = draw()
+    const paint = (title, info) => renderLegend(el, { title, toggleLabel: 'y', info, ...legendRows(BANDS, OPTS) })
+    const first = vi.fn()
+    const second = vi.fn()
+    paint('one', { label: 'a', onOpen: first })
+    paint('two', { label: 'b', onOpen: second })
+    const buttons = el.querySelectorAll('.scale__info')
+    expect(buttons).toHaveLength(1)
+    buttons[0].click()
+    expect(first).not.toHaveBeenCalled()
+    expect(second).toHaveBeenCalledOnce()
+    expect(buttons[0].getAttribute('aria-label')).toBe('b')
+    expect(el.querySelector('.scale__label').textContent).toBe('two')
+    paint('three', null)
+    expect(el.querySelector('.scale__info')).toBeNull()
+  })
+
   // A reader who folded the key away must not have it reopened under them by
   // the next refresh. The state lives on the <details>, which the renderer does
   // not touch — this is the assertion that keeps it that way.
