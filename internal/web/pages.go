@@ -2,6 +2,7 @@ package web
 
 import (
 	"io/fs"
+	"math"
 	"net/http"
 	"slices"
 	"sort"
@@ -584,8 +585,9 @@ func (rr *Renderer) rowFrom(meta snapshot.AreaMeta, lang string) AreaRow {
 // province rows and the country readouts sit on the same screen and printing
 // 12,4 in one and 12.4 in the other would read as two different measurements.
 // One decimal everywhere, so a column of them stays aligned.
+// math.Round takes halves away from zero, as the map's Intl formatting does.
 func formatValue(v float64, lang string) string {
-	s := strconv.FormatFloat(v, 'f', 1, 64)
+	s := strconv.FormatFloat(math.Round(v*10)/10, 'f', 1, 64)
 	if lang == i18n.DefaultLang {
 		s = strings.Replace(s, ".", ",", 1)
 	}
