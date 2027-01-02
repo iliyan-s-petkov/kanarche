@@ -130,6 +130,65 @@ test('the triangle works from the keyboard and Escape gives the focus back', asy
   await ctx.close()
 })
 
+test('the triangle takes the pointer from the hexagon underneath and gives it back', async ({ browser }) => {
+  test.setTimeout(120_000)
+  const cell = (page) => page.evaluate(() => {
+    const map = document.querySelector('[data-island="map"]').__map
+    const f = map.queryRenderedFeatures({ layers: ['kanarche-hex-fill'] })[0]
+    if (!f) return null
+    const ring = f.geometry.coordinates[0].slice(1)
+    return [0, 1].map((i) => ring.reduce((sum, p) => sum + p[i], 0) / ring.length)
+  })
+  const first = await open(browser, DESKTOP, '/en/', [])
+  await mapSettled(first.page)
+  await expect.poll(() => cell(first.page), { timeout: 30_000 }).not.toBeNull()
+  const [x, y] = await cell(first.page)
+  await first.ctx.close()
+
+  // One warned province, drawn as a small square around a hexagon, so its triangle sits on that hexagon.
+  const { ctx, page } = await open(browser, DESKTOP, '/en/', [warning()])
+  const d = 0.001
+  await page.route('**/api/v1/boundaries', (route) => route.fulfill({ json: { type: 'FeatureCollection', features: [{
+    type: 'Feature', properties: { slug: 'smolyan-oblast', name_bg: 'Смолян', name_en: 'Smolyan' },
+    geometry: { type: 'Polygon', coordinates: [[[x - d, y - d], [x + d, y - d], [x + d, y + d], [x - d, y + d], [x - d, y - d]]] },
+  }] } }))
+  await page.reload()
+  await mapSettled(page)
+  await expect(pins(page)).toHaveCount(1, { timeout: 30_000 })
+  const state = () => page.evaluate(() => {
+    const map = document.querySelector('[data-island="map"]').__map
+    return {
+      hex: map.queryRenderedFeatures({ layers: ['kanarche-hex-fill'] }).some((f) => f.state.hover),
+      tips: [...document.querySelectorAll('.hex-tip')].filter((t) => !t.hidden).map((t) => t.textContent),
+    }
+  })
+  const box = await pins(page).boundingBox()
+  const [cx, cy] = [box.x + box.width / 2, box.y + box.height / 2]
+  // Just outside the triangle's button. At a high zoom the hexagon is wider than the button.
+  const beside = [box.x - 4, cy]
+  const onHex = { hex: true, tips: [expect.stringContaining('PM2.5')] }
+  await page.mouse.move(...beside)
+  await expect.poll(state).toEqual(onHex)
+  await page.mouse.move(cx, cy, { steps: 5 })
+  await expect.poll(state).toEqual({ hex: false, tips: [EN.pin] })
+  await shot(page, 'hover-pin')
+  await page.mouse.move(...beside, { steps: 5 })
+  await expect.poll(state).toEqual(onHex)
+
+  // The wind is drawn in the same box and later; the triangle stays above it.
+  const above = await pins(page).evaluate((el) => {
+    const wind = document.createElement('canvas')
+    wind.style.cssText = 'position:absolute;inset:0;width:100%;height:100%'
+    el.parentElement.append(wind)
+    const r = el.getBoundingClientRect()
+    const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)
+    wind.remove()
+    return el.contains(top)
+  })
+  expect(above).toBe(true)
+  await ctx.close()
+})
+
 test('the layer switches off, stays off after a reload, and comes back', async ({ browser }) => {
   test.setTimeout(120_000)
   const { ctx, page } = await open(browser, DESKTOP, '/en/', [warning()])

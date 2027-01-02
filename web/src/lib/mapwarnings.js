@@ -1,6 +1,7 @@
 // The map-driving seam for the weather warnings: province borders, triangles and the card a triangle opens.
 import { Marker } from 'maplibre-gl'
 import { getJSON } from './api.js'
+import { createHexTip } from './hextip.js'
 import { createCard } from './mapcard.js'
 import { WARNINGS_CASING_LAYER_ID, WARNINGS_LINE_LAYER_ID, WARNINGS_SOURCE_ID } from './mapwarnings-lazy.js'
 import { interiorPoint } from './uv.js'
@@ -10,9 +11,25 @@ import { borderFeatures, byProvince, provinceName, warningBox, warningIcon, warn
 export function createWarnings(map, cfg, chrome, { load, fetchJSON = getJSON } = {}) {
   const card = createCard(map, cfg)
   const pins = new Map()
+  // The name card of the triangle under the pointer, made on the first hover.
+  let tip = null
+  let hovered = null
   let boundaries = null
   let stop = null
   let turn = 0
+
+  const unhover = () => {
+    hovered = null
+    tip?.hide()
+  }
+  const hover = (pin) => {
+    if (card.isFor(pin)) return
+    hovered = pin
+    tip ??= createHexTip(map.getContainer())
+    const { x, y } = map.project(pin.at)
+    // The card's own gap is measured from a point; the triangle is taller than that.
+    tip.show(pin.label, { x, y: y - 8 })
+  }
 
   const pinFor = (feature) => {
     const slug = feature.properties.slug
@@ -30,9 +47,14 @@ export function createWarnings(map, cfg, chrome, { load, fetchJSON = getJSON } =
     button.addEventListener('click', (e) => {
       // Not a click on the map: the province or sensor under the triangle must not open.
       e.stopPropagation()
+      unhover()
       if (card.isFor(pin)) card.close()
       else card.open(pin)
     })
+    // The triangle is inside the map's own box: without this the hexagon under it lights up too.
+    button.addEventListener('mousemove', (e) => e.stopPropagation())
+    button.addEventListener('mouseenter', () => hover(pin))
+    button.addEventListener('mouseleave', unhover)
     pin.marker = new Marker({ element: button }).setLngLat(pin.at).addTo(map)
     pins.set(slug, pin)
     return pin
@@ -44,15 +66,15 @@ export function createWarnings(map, cfg, chrome, { load, fetchJSON = getJSON } =
       pin.marker.remove()
       pins.delete(slug)
       if (card.isFor(pin)) card.close()
+      if (hovered === pin) unhover()
     }
     for (const feature of boundaries?.features ?? []) {
       const warnings = groups.get(feature.properties?.slug)
       if (!warnings) continue
       const pin = pinFor(feature)
       pin.content = () => warnings.map((w) => warningBox(w, cfg.t.warnings, cfg.lang))
-      const label = `${warningTitle(cfg.t.warnings, warnings[0].level)}, ${pin.name}`
-      pin.button.setAttribute('aria-label', label)
-      pin.button.title = label
+      pin.label = `${warningTitle(cfg.t.warnings, warnings[0].level)}, ${pin.name}`
+      pin.button.setAttribute('aria-label', pin.label)
       pin.button.replaceChildren(warningIcon(warnings[0].level))
       if (card.isFor(pin)) card.refresh()
     }
