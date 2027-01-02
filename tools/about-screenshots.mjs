@@ -22,7 +22,7 @@ const W = 560
 const H = 460
 const MAX_BYTES = 60 * 1024
 
-const LANGS = { bg: { prefix: '', locale: 'bg-BG', uv: 'UV индекс', pollen: 'Прашец', sea: 'Води за къпане', fires: 'Пожари (топлинни сигнали)', gas: 'Озон' }, en: { prefix: '/en', locale: 'en-GB', uv: 'UV index', pollen: 'Pollen', sea: 'Bathing water', fires: 'Fires (heat signals)', gas: 'Ozone' } }
+const LANGS = { bg: { prefix: '', locale: 'bg-BG', uv: 'UV индекс', pollen: 'Прашец', sea: 'Води за къпане', fires: 'Пожари (топлинни сигнали)', gas: 'Озон', warnings: 'Предупреждения за времето' }, en: { prefix: '/en', locale: 'en-GB', uv: 'UV index', pollen: 'Pollen', sea: 'Bathing water', fires: 'Fires (heat signals)', gas: 'Ozone', warnings: 'Weather warnings' } }
 const THEMES = ['light', 'dark']
 
 // Draws a ring around the box and a numbered badge on its top-left corner.
@@ -208,11 +208,14 @@ const STEPS = {
     const height = Math.round((width * H) / W)
     return { x: left, y: Math.max(map.y, Math.min(card.y - 24, mid.y - height / 2)), width, height }
   },
-  // Needs fresh official data: without it the map has no diamonds.
-  async gases(page, { prefix, gas }) {
+  // Needs fresh official data: without it the map has no diamonds. Warning triangles would cover them.
+  async gases(page, { prefix, gas, warnings }) {
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.goto(`${BASE}${prefix}/`)
     await settleMap(page)
+    await page.locator('.map__layers .colmenu__btn').click()
+    await page.locator('.map__layers').getByLabel(warnings, { exact: true }).uncheck()
+    await page.keyboard.press('Escape')
     await page.locator('#metric-menu').click()
     await page.getByRole('radio', { name: gas }).first().check()
     await page.keyboard.press('Escape')
