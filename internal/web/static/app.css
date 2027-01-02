@@ -2617,7 +2617,9 @@ li:has(> .combobox__group) + li:has(> .combobox__group) { border-block-start: 1p
 .warning-icon--yellow { fill: var(--weather-yellow); }
 .warning-icon--orange { fill: var(--weather-orange); }
 .warning-icon--red { fill: var(--weather-red); }
-.warning-pin { inline-size: 40px; block-size: 40px; padding: 4px; border: 0; border-radius: var(--radius); background: none; cursor: pointer; }
+/* Above the wind, which is drawn later in the same box. */
+.warning-pin { z-index: 1; inline-size: 40px; block-size: 40px; padding: 4px; border: 0; border-radius: var(--radius); background: none; cursor: pointer; }
+.warning-pin:hover .warning-icon, .warning-pin[aria-expanded="true"] .warning-icon { transform: scale(1.25); }
 .warning-pin:focus-visible { box-shadow: var(--focus-ring); }
 .warning-card {
   position: absolute; z-index: 4; inline-size: min(330px, calc(100% - 60px)); max-block-size: calc(100% - 24px); overflow-y: auto;
