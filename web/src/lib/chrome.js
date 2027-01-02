@@ -451,7 +451,7 @@ export function mountChrome(el, cfg) {
     hint.hidden = !text
   })
 
-  // renderLegend clears the key, so the wind row is re-inserted after each repaint.
+  // showLegend adds it to the key on the first paint.
   const windRow = buildWindRow(cfg.t.legendWind)
   // Set from the sea list response; empty means no Datahub class is shown.
   let seaSupplementURL = ''
@@ -503,10 +503,10 @@ export function mountChrome(el, cfg) {
       // claim, the dialog would open on nothing.
       info: scale ? { label: cfg.t.legendAbout, onOpen: () => scaleDialog.show(scale, metricName) } : null,
     })
-    legend.appendChild(windRow)
-    if (seaRows) legend.appendChild(seaRows)
-    if (pollenRows) legend.appendChild(pollenRows)
-    if (uvRows) legend.appendChild(uvRows)
+    // Only once: moving an attached section drops focus from its (i).
+    for (const row of [windRow, seaRows, pollenRows, uvRows]) {
+      if (row && row.parentNode !== legend) legend.appendChild(row)
+    }
     applyProvinceLegend()
     // Bootstrap call: keep the server-rendered caption.
     if (tier === null) return

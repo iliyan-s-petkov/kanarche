@@ -240,6 +240,27 @@ describe('the pollen key', () => {
     expect(key().hidden).toBe(true)
   })
 
+  // The key repaints on every map refresh; a detached button drops focus to body and loses Enter.
+  it('keeps keyboard focus on the (i) buttons across a repaint', () => {
+    const el = document.createElement('div')
+    el.dataset.pollenLayer = 'true'
+    el.dataset.tPollenLegend = 'Pollen forecast'
+    document.body.appendChild(el)
+    const cfg = readConfig(el)
+    cfg.t.pollen.info = { label: 'About pollen' }
+    const c = mountChrome(el, cfg)
+    const scale = { bands: [] }
+    const paint = () => c.showLegend({ bands: [{ upper: null, colour: '#c33', label: 'Poor' }], tier: null, metric: 'P2', scale })
+    paint()
+    for (const selector of ['.scale__label > .scale__info', '.scale__pollen .scale__info']) {
+      const button = el.querySelector(selector)
+      button.focus()
+      expect(document.activeElement).toBe(button)
+      paint()
+      expect(document.activeElement).toBe(button)
+    }
+  })
+
   // The owner's rule: with pollen on, the key is pollen only; the metric's title, bar and no-data row go.
   it('hides the metric key while pollen is on, through repaints, and restores it when off', () => {
     const { el, c } = mount(true)
