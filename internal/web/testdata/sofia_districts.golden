@@ -263,11 +263,11 @@ facts:
 faq visible: Колко чист е въздухът в район Надежда в сравнение с другите райони? | Район Надежда сега е на 6-то място от 6 района по ФПЧ2.5, считано от най-чистия въздух. Стойността е 13,5 µg/m³, а медианата за всички 6 е 9,8 µg/m³. Стойностите са от граждански сензори.
 faq visible: Има ли официална станция в район Надежда? | В район Надежда има 9 граждански сензора и няма официална станция на ИАОС.
 faq visible: Каква територия обхваща страницата за район Надежда? | Район Надежда е един от 6 района на София. Обхваща 20 км². По площ е на 1-во място, считано от най-големия.
-faq visible: Замърсен ли е въздухът в район Надежда днес? | Към 27.09.2026, 15:00 ч. медианата на ФПЧ2.5 в район Надежда е 13,5 µg/m³, а на ФПЧ10 е 20,2 µg/m³. По Европейския индекс за качество на въздуха това е клас „задоволително“. Можете да се занимавате с обичайните си дейности на открито.
+faq visible: Замърсен ли е въздухът в район Надежда днес? | Към 27.09.2026, 15:00 ч. медианата на ФПЧ2.5 в район Надежда е 13,5 µg/m³, а на ФПЧ10 е 20,3 µg/m³. По Европейския индекс за качество на въздуха това е клас „задоволително“. Можете да се занимавате с обичайните си дейности на открито.
 faq jsonld: Колко чист е въздухът в район Надежда в сравнение с другите райони? | Район Надежда сега е на 6-то място от 6 района по ФПЧ2.5, считано от най-чистия въздух. Стойността е 13,5 µg/m³, а медианата за всички 6 е 9,8 µg/m³. Стойностите са от граждански сензори.
 faq jsonld: Има ли официална станция в район Надежда? | В район Надежда има 9 граждански сензора и няма официална станция на ИАОС.
 faq jsonld: Каква територия обхваща страницата за район Надежда? | Район Надежда е един от 6 района на София. Обхваща 20 км². По площ е на 1-во място, считано от най-големия.
-faq jsonld: Замърсен ли е въздухът в район Надежда днес? | Към 27.09.2026, 15:00 ч. медианата на ФПЧ2.5 в район Надежда е 13,5 µg/m³, а на ФПЧ10 е 20,2 µg/m³. По Европейския индекс за качество на въздуха това е клас „задоволително“. Можете да се занимавате с обичайните си дейности на открито.
+faq jsonld: Замърсен ли е въздухът в район Надежда днес? | Към 27.09.2026, 15:00 ч. медианата на ФПЧ2.5 в район Надежда е 13,5 µg/m³, а на ФПЧ10 е 20,3 µg/m³. По Европейския индекс за качество на въздуха това е клас „задоволително“. Можете да се занимавате с обичайните си дейности на открито.
 links:
 
 
@@ -324,11 +324,11 @@ The nearest Sofia districts to Nadezhda district are Lyulin (2.0 km south-west, 
 faq visible: How clean is the air in Nadezhda district compared with other Sofia districts? | Nadezhda district currently ranks 6th of 6 Sofia districts for PM2.5, counting from the cleanest air. The value is 13.5 µg/m³ and the median for all 6 is 9.8 µg/m³. The values come from citizen sensors.
 faq visible: Is there an official monitoring station in Nadezhda district? | Nadezhda district has 9 citizen sensors and no official station of the Executive Environment Agency.
 faq visible: What area does the page for Nadezhda district cover? | Nadezhda district is one of the 6 districts of Sofia. It covers 20 km². It ranks 1st by size, counting from the largest.
-faq visible: Is the air in Nadezhda district polluted today? | As of Sep 27, 2026, 15:00 the median PM2.5 in Nadezhda district is 13.5 µg/m³ and PM10 is 20.2 µg/m³. On the European Air Quality Index that is fair. Enjoy your usual outdoor activities.
+faq visible: Is the air in Nadezhda district polluted today? | As of Sep 27, 2026, 15:00 the median PM2.5 in Nadezhda district is 13.5 µg/m³ and PM10 is 20.3 µg/m³. On the European Air Quality Index that is fair. Enjoy your usual outdoor activities.
 faq jsonld: How clean is the air in Nadezhda district compared with other Sofia districts? | Nadezhda district currently ranks 6th of 6 Sofia districts for PM2.5, counting from the cleanest air. The value is 13.5 µg/m³ and the median for all 6 is 9.8 µg/m³. The values come from citizen sensors.
 faq jsonld: Is there an official monitoring station in Nadezhda district? | Nadezhda district has 9 citizen sensors and no official station of the Executive Environment Agency.
 faq jsonld: What area does the page for Nadezhda district cover? | Nadezhda district is one of the 6 districts of Sofia. It covers 20 km². It ranks 1st by size, counting from the largest.
-faq jsonld: Is the air in Nadezhda district polluted today? | As of Sep 27, 2026, 15:00 the median PM2.5 in Nadezhda district is 13.5 µg/m³ and PM10 is 20.2 µg/m³. On the European Air Quality Index that is fair. Enjoy your usual outdoor activities.
+faq jsonld: Is the air in Nadezhda district polluted today? | As of Sep 27, 2026, 15:00 the median PM2.5 in Nadezhda district is 13.5 µg/m³ and PM10 is 20.3 µg/m³. On the European Air Quality Index that is fair. Enjoy your usual outdoor activities.
 links:
 
 
