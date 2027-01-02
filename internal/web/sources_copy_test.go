@@ -44,7 +44,7 @@ func TestSourcesCopyKeys(t *testing.T) {
 
 func TestFooterListsPollenSource(t *testing.T) {
 	rr := renderer(t, fixture(t))
-	for path, label := range map[string]string{"/en/": "CAMS pollen forecast", "/": "Прогноза за прашец CAMS"} {
+	for path, label := range map[string]string{"/en/": "CAMS pollen and PM10 forecasts", "/": "Прогнози на CAMS за прашец и ФПЧ10"} {
 		foot := footerOf(t, fetch(t, rr, path).Body.String())
 		if !strings.Contains(foot, `href="`+camsChart+`"`) || !strings.Contains(foot, label) {
 			t.Errorf("%s footer lacks the CAMS pollen entry %q", path, label)
@@ -56,8 +56,8 @@ func TestAboutDataPollenAndBathingSections(t *testing.T) {
 	rr := renderer(t, fixture(t))
 	type want struct{ heading, pollenBody, bathingBody, sources string }
 	cases := map[string]want{
-		"/en/about-the-data": {"Pollen is a model forecast", "We do not measure pollen.", "Bathing sites and classes come from the EEA WISE", "Pollen forecast from CAMS (Copernicus Atmosphere Monitoring Service) via Open-Meteo.com (CC BY 4.0)."},
-		"/about-the-data":    {"Прашецът е прогноза от модел", "Не измерваме прашец.", "Местата за къпане и техните класове идват", "Прогноза за прашец от CAMS"},
+		"/en/about-the-data": {"Pollen is a model forecast", "We do not measure pollen.", "Bathing sites and classes come from the EEA WISE", "Pollen, PM10 and Saharan dust forecasts from CAMS (Copernicus Atmosphere Monitoring Service) via Open-Meteo.com (CC BY 4.0)."},
+		"/about-the-data":    {"Прашецът е прогноза от модел", "Не измерваме прашец.", "Местата за къпане и техните класове идват", "Прогнози за прашец, ФПЧ10 и прах от Сахара от CAMS"},
 	}
 	for path, w := range cases {
 		body := fetch(t, rr, path).Body.String()

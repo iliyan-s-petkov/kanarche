@@ -89,12 +89,12 @@ func TestMeteoAlarmIsNamedInFooterAboutAndTerms(t *testing.T) {
 		"/terms": {
 			"<li>предупреждения за времето, издадени от Националния институт по метеорология и хидрология (НИМХ), чрез MeteoAlarm</li>",
 			"Предупрежденията за времето от MeteoAlarm са под лиценз CC BY 4.0.",
-			"Copernicus, Open-Meteo, OpenStreetMap, НИМХ или MeteoAlarm,",
+			"Copernicus, Open-Meteo, OpenStreetMap, NASA, НИМХ или MeteoAlarm,",
 		},
 		"/en/terms": {
 			"<li>weather warnings issued by the National Institute of Meteorology and Hydrology (NIMH), via MeteoAlarm</li>",
 			"MeteoAlarm weather warnings are under CC BY 4.0.",
-			"Copernicus, Open-Meteo, OpenStreetMap, NIMH or MeteoAlarm,",
+			"Copernicus, Open-Meteo, OpenStreetMap, NASA, NIMH or MeteoAlarm,",
 		},
 	} {
 		body := html.UnescapeString(fetch(t, rr, path).Body.String())

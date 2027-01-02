@@ -28,6 +28,10 @@ func TestAttributionsNameBothNetworksAndTheirMaps(t *testing.T) {
 			}
 			seen[a.Source] = true
 		}
+		// The forecast covers PM10 and dust as well as pollen.
+		if a.Source == "cams-pollen" && !strings.HasPrefix(a.Text, "Pollen, PM10 and Saharan dust forecasts: ") {
+			t.Errorf("CAMS credit = %q", a.Text)
+		}
 		if a.Text == "" {
 			t.Errorf("attribution %q has no text", a.Source)
 		}
